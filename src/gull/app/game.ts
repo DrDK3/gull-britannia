@@ -58,6 +58,7 @@ import { tideReaches } from '../game/tideMask';
 import { coverToInt16, dropToInt16, gridToInt16, loadCollision } from '../view/collisionData';
 import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
+import { nightLook, type Night6 } from '../view/night6'; // (skies, D662)
 import { CAMERA_LABEL, GULL_CAMERAS, GULL_FLOOR_Y, GullScene, type GullCamera, type GullPose, type PrintPending } from '../view/gullScene';
 import { captureHeights, gatherPosts, gatherScenery, type CaptureArea } from '../view/heightCapture';
 import { addSceneryLists, listSolids, type SceneryList } from '../game/scenery'; // handoff: (solids)
@@ -124,6 +125,7 @@ import { FreeFlight } from '../game/free';
 import { Mission7 } from '../game/m7'; // (the lead, O-40) the signal from a gull
 import { Mission8 } from '../game/m8'; // (the lead, O-67) the casemate's gun, out of true
 import { traverseGun } from '../../render/landmarks67/passages';
+import { lightBattery } from '../view/batteryInside';
 import type { DecodeView } from '../game/decode';
 import type { SurveyRecord, Threshold } from '../game/survey';
 import { loadSettings, saveSettings, type Settings } from './settings';
@@ -1041,6 +1043,9 @@ export class GullGame {
     return this.startEpoch + this.time * 1000 * (this.mission?.skyRate ?? 1);
   }
 
+  /** (skies, D662) Which of File 6's nights is drawn (view/night6.ts): 'today' until the owner has chosen; a script's to turn, never a player's. */
+  night6: Night6 = 'today';
+
   /** The sun's clock (ms): a file may run its sun faster than the rest of its sky (Mission.sunRate; File 6's sets as it plays). */
   private sunEpochMs(): number {
     const m = this.mission;
@@ -1052,7 +1057,11 @@ export class GullGame {
     const sky = (this.conditions?.env.sky ?? presetSky('fair')).at(this.time);
     // handoff: m5. A mission with weather of its own (File 5's mist) sets how far the scene sees.
     const vis = this.mission?.visibility();
-    return { sky: vis !== undefined ? { ...sky, visibilityM: vis } : sky, sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg, evening: this.evening };
+    const w = { sky: vis !== undefined ? { ...sky, visibilityM: vis } : sky, sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg, evening: this.evening };
+    // (skies, D662) File 6's darker nights, for pictures only: nothing in play turns the switch from 'today'.
+    const night = this.mission?.id === 'm6' ? nightLook(this.night6, this.mission.elapsed) : undefined;
+    if (!night) return w;
+    return { ...w, sunElevationDeg: night.sunElevationDeg, sunAzimuthDeg: night.sunAzimuthDeg, sky: { ...w.sky, cloud: night.cloud ?? w.sky.cloud, lowCloud: night.lowCloud ?? w.sky.lowCloud }, night };
   }
 
   // ------------------------------------------------------------------ screens
@@ -2774,7 +2783,11 @@ export class GullGame {
     if (!m) this.goodsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (goods)
     if (!m) this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (trains) under the title too
     // (the lead, O-67) The Old Battery's gun stands as File 8 has it: put out of true by the gull, squared by Pichugin.
-    if (this.dart?.batteryInside) traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
+    // handoff: (interiors) and its rooms have the hour's light at their ports; File 8 begins in one.
+    if (this.dart?.batteryInside) {
+      traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
+      lightBattery(this.dart.batteryInside, this.dart.daylight, v.camera.position, m instanceof Mission8);
+    }
     this.sound.step(playing ? m : undefined, dt, this.st.screen === 'results' || this.st.screen === 'briefing' ? this.st.screen : 'title'); // handoff: (sound)
     const cam = v.camera.position;
     // (soundstage) The ear: between the camera's eye and the gull, facing as the picture does, and never banked (sound/stage/ear.ts).

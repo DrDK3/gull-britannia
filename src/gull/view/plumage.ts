@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { tiltGLSL } from '../../render/closeDetail';
 import { SUN_THROUGH } from '../../render/materialFx';
 import { shared } from '../../render/dispose';
-import { RIG_LAMP, RIG_WRAP } from './rig';
+import { RIG_ALONG, RIG_LAMP, RIG_WRAP } from './rig';
 
 /** What a vertex of the hero is (`aPlume.w`), and what its other three numbers are for each. */
 export const PLUME = {
@@ -74,6 +74,7 @@ const PARS = /* glsl */ `
 uniform float uRigWrap;
 uniform mat4 uRigLampBox;
 uniform vec3 uRigLamp;
+uniform vec3 uRigAlong[ 16 ];
 uniform vec3 uSunDirView;
 uniform vec3 uSunLight;
 uniform float uGullSunlit;
@@ -291,7 +292,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
-      uRigWrap: RIG_WRAP, uRigLampBox: RIG_LAMP.box, uRigLamp: RIG_LAMP.colour,
+      uRigWrap: RIG_WRAP, uRigLampBox: RIG_LAMP.box, uRigLamp: RIG_LAMP.colour, uRigAlong: RIG_LAMP.along,
       uSunDirView: SUN_THROUGH.uSunDirView, uSunLight: SUN_THROUGH.uSunLight,
       uGullSunlit: GULL_LIGHT.sunlit, uGullWater: GULL_LIGHT.overWater, uGullBlink: GULL_LIGHT.blink, uGullGaze: GULL_LIGHT.gaze,
     });
@@ -329,7 +330,10 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 	if ( uRigLamp.x + uRigLamp.y + uRigLamp.z > 0.0 ) {
 		vec3 rigBox = ( uRigLampBox * vec4( vRigWorld, 1.0 ) ).xyz;
 		float rigIn = step( max( abs( rigBox.x ), max( abs( rigBox.y ), abs( rigBox.z ) ) ), 1.0 );
-		reflectedLight.indirectDiffuse += uRigLamp * rigIn * ( 0.55 + 0.45 * normal.y ) * material.diffuseColor;
+		${RIG_ALONG}
+		reflectedLight.indirectDiffuse += rigLight * rigIn * ( 0.55 + 0.45 * normal.y ) * material.diffuseColor;
+		reflectedLight.directDiffuse *= 1.0 - 0.9 * rigIn;
+		reflectedLight.directSpecular *= 1.0 - 0.9 * rigIn;
 	}`,
       )
       .replace(
@@ -351,7 +355,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 	#include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'gull-plumage-1';
+  m.customProgramCacheKey = () => 'gull-plumage-3';
   GULL = shared(m);
   return m;
 }

@@ -65,6 +65,28 @@ export class Atlas {
     return this;
   }
 
+  /**
+   * (interiors) Draw every region's edge out into the bare sheet round it, `n` pixels: a floor is laid in tiles, and from
+   * across a room the sheet's white showed between them as a dotted line. (Regions themselves are as they were painted.)
+   */
+  bleed(n = 4): this {
+    const c = this.ctx;
+    if (!c || !this.canvas || typeof document === 'undefined') return this;
+    const was = document.createElement('canvas');
+    [was.width, was.height] = [this.w, this.h];
+    const k = was.getContext('2d');
+    if (!k) return this;
+    k.drawImage(this.canvas, 0, 0);
+    for (const { x, y, w, h } of this.regions.values()) {
+      c.drawImage(was, x, y, w, 1, x, y - n, w, n);
+      c.drawImage(was, x, y + h - 1, w, 1, x, y + h, w, n);
+      c.drawImage(was, x, y, 1, h, x - n, y, n, h);
+      c.drawImage(was, x + w - 1, y, 1, h, x + w, y, n, h);
+    }
+    for (const { x, y, w, h } of this.regions.values()) c.drawImage(was, x, y, w, h, x, y, w, h);
+    return this;
+  }
+
   /** The uv of a point in a region: u across it (0 left), v up it (0 at its foot), as GL reads the texture. */
   uv(name: string, u: number, v: number): [number, number] {
     const r = this.regions.get(name);
