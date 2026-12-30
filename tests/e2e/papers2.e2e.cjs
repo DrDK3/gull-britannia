@@ -66,11 +66,12 @@ const { check, finish } = tally();
   const onTitle = () => waitFor(page, () => !!document.querySelector('.gb-menu-files'), null, 30000);
   /** File 1, finished or lost for the test, to its first page. */
   const file1 = async (lost) => {
-    if ((await page.evaluate(() => window.__gull.game.state.gate)) !== 'ready') {
+    // (After "Try again" the file is up already, and flying.)
+    if ((await page.evaluate(() => window.__gull.game.state.screen)) !== 'playing') {
       await page.evaluate(() => window.__gull.game.startOperation('m1'));
       await waitGate(page, 'ready', 120000);
     }
-    await page.evaluate(() => window.__gull.game.begin('keys'));
+    if ((await page.evaluate(() => window.__gull.game.state.gate)) !== 'flying') await page.evaluate(() => window.__gull.game.begin('keys'));
     await waitGate(page, 'flying');
     await page.evaluate((lost) => {
       const g = window.__gull.game;
@@ -129,7 +130,7 @@ const { check, finish } = tally();
     }
 
     check(`${by}: File 1 lost, the report comes first`, await file1(true));
-    await does('the report, lost', 'Try again', () => waitGate(page, 'ready', 60000));
+    await does('the report, lost', 'Try again', () => waitScreen(page, 'playing', 60000));
     await on(true);
     await does('the results, lost', 'Back to the files', () => waitScreen(page, 'title', 30000));
 
@@ -149,7 +150,7 @@ const { check, finish } = tally();
     await on(false);
     await does('the results', 'Proceed to File 2', () => waitScreen(page, 'briefing', 30000));
     await on(false);
-    await does('the results', 'Try again', () => waitGate(page, 'ready', 60000));
+    await does('the results', 'Try again', () => waitScreen(page, 'playing', 60000));
     await page.evaluate(() => window.__gull.game.toTitle());
     await waitScreen(page, 'title');
   }

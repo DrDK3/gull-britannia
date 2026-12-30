@@ -166,13 +166,19 @@ What moved or went:
 
 ## The three small things from stage 1
 
-1. **The telephone's front page** now has the sentence too, under the tag. It is in a file of its own (`src/gull/app/since.ts`), so that page still fetches none of the story. LANDING
+1. **The telephone's front page** now has the sentence too, under the tag. It is in a file of its own (`src/gull/app/since.ts`), so that page still fetches none of the story. It fits: at 390×844 it is 72 px high, the film's whole frame is still on the first screen, nothing scrolls sideways and the text is 16 px. "Try anyway" was well below the first screen already and goes from 1,904 to 1,988 px down. The `launch` suite's checks of the page pass. In exchange, on a telephone on its side the title inside the game leaves the sentence out: the front page has just said it, and there it pushed File 1 under the fold.
 2. **Handoffs** are marked `// handoff: (landfall)` in `gullRig.ts`, `gullModel.ts`, `recipes.ts`, `fx/defs/gull.ts`, `audio.ts` and `App.tsx`.
-3. **The item's mark.** MARK
+3. **The item's mark.** Kept as it is. The rule for the HUD is about words, and the mark's name is in the HUD's own type (16.2 px at 1080 lines, 14 px at 667×375). Measured in a browser at 4 m: at 1080 lines 17.8 × 22.7 px, its ring 11.3 px across; at 667×375, 15.4 × 19.6 and 9.7. From the stylesheet, not measured: within reach, or hidden by something, 24 × 31 and 21 × 27. The objective's pin beside it is a filled drop of 27.5 × 38.9 (23.8 × 33.6) with its distance, and hides within 6 m, where the mark takes over; the mark is an open ring. The two cannot be taken for each other. It is not something to press, so the least size of a target does not apply.
 
 ## Tests
 
-TESTS
+- `tests/gull/papers.test.ts` (8, exit 0): the rule on the four saves, that it changes none, the added line, two pages for every file won and lost, one primary button on each with the focus, the order of the results, and File 6 won and lost. `text` 7, `story` 16, `playbill` 5, `withdrawn` 3, `medals` 17, `fieldbook` 18, `photographs` 27, `danger` 7, `coach` 16, `card` 11, `lastCarbon` 10, `ordersDesk` 4, `ordersPlate` 2: all pass, exit 0. Type check, lint and build: exit 0.
+- `papers` (new browser suite, 44 checks): four saves as an earlier build left them, seeded in the browser. For each: the buttons and their order; every record compared before the title, after it, and after a finished File 1's two pages (byte for byte, or read through and found only added to). Tab reaches every button of the results; at 960×540 the first screenful has the ending, the debrief's first lines and the primary button.
+- `papers2` (new): every button of both titles and of both pages, won and lost, pressed by the keyboard alone and then by a tap, at 667×375 (55 of 55 here).
+- `padmenus` gains a round of the D-pad over every button of the title before and after File 1, the report and the results (105 of 105 on CI). On this machine, with other agents' work running, a tap of the fake pad moved two places and some of the suite's checks failed, the settings' tabs among them, which this work does not touch; on CI's machines it has passed both times.
+- `campaign`, `fold`, `a11y`, `a11yends`, `a11yfiles`, `a11ylast`, `book`, `medals`, `launch`: the steps changed, no check taken away. Those that were made of the debrief's own sheet are made of the results; `a11ylast` also holds the epilogue before the debrief and the debrief before the figures; `campaign` that only File 6 has one.
+- **The onboarding check** (first possible input, under 10 s) read 5.1 s and 5.4 s on this branch's two full runs. Nothing was added between the title and that input.
+- **CI:** run 52637210145 (the source as handed over, without `papers2` and the pad's round) passed whole. On run 52641442953 every job passed but `papers2`, whose own step was wrong (it took the title for the Ready gate); that is put right, and the last run is named in the hand-back. The longest suites touched took 8 to 13 minutes.
 
 ## Every line a player reads that is new or changed
 
@@ -186,7 +192,21 @@ TESTS
 
 ## Pictures
 
-PICTURES
+In `docs/screenshots/landfall/papers/`; those with `phone` are 667×375, the rest 1280×720.
+
+- The title on a first visit: `before-title-first`, `after-title-first`, `before-phone-title-first`, `after-phone-title-first`; with File 1 done: `after-title-done`, `after-phone-title-done`.
+- File 1 won: `after-file1-won-1`, `after-file1-won-2`, `after-file1-won-2-lower`; lost: `after-file1-lost-1`, `after-file1-lost-2`; and each with `after-phone-`.
+- File 6's results with the epilogue: `after-file6-2`, `after-file6-2-lower`. The other way, with a page between: `after-file6-other-way-2of3` (a mock-up made in the page; its third page would be `after-file6-2-lower`). Each with `after-phone-` too.
+- The telephone's front page: `landing-390`.
+
+The points and times in them are a file finished by a script, not a flight.
+
+## What is left
+
+- On a telephone on its side the results' foot takes two rows, so little of the page shows at once, as with the sheets before it. "More below" says so.
+- Old picture scripts under `tools/` still press "On to the debrief" and "Skip to the review"; they are not part of any check.
+- `EndOfFile.tsx` had not moved on `lead/b10` when this was finished; the report's text comes from the record as before, so new words for it need nothing here.
+- No command was refused.
 
 ## Decisions, built as recommended and open
 
