@@ -85,6 +85,7 @@ The programs are unchanged: everything is drawn in the props' one material. The 
 ## What was run
 
 - `cove` 12 tests; `items` 73, `figuresView` 10, `castleFolk` 8, `survey` 44, `orders` 19, `fieldbook` 18, `story` 16, `text` 6, `playbill` 5, `roofs12` 8, `beak` 22, `danger` 7: all pass. Every other test that opens free flight (43 files): all pass, `strangerFinds8` once with more time than the shared machine first allowed it.
+- After merging the lead's branch with Phase 1, `trouble on purpose` and the opening roofs in it: `cove`, `castleFolk`, `items`, `figuresView` again, type check and lint: pass.
 - File 1 is as it was: `m1pilot` 6, `strangerFinishes1` 1, `firststarts1` 1, `firststarts2` 2.
 - `npm run typecheck`, `npm run lint`: 0. The full suite and the browser suites run on CI.
 - Looked at: Balanced (all pictures) and Smooth (`smooth.jpg`). **Not looked at: Ultra and night.** Ultra ran the software browser out of memory on this machine, and the night pictures were still waiting for the one shared browser when I stopped. The cove has no light of its own, so its colours after dark are the town's lamps on matt paint.
