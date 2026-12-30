@@ -1,0 +1,14 @@
+[
+  { "name": "01_nest", "at": 40, "look": [-745, 1008, 76], "hud": 1, "leg": "the nest to the College" },
+  { "name": "02_river_up", "at": 2700, "look": [-640, 1000, 60], "leg": "the river to the College" },
+  { "name": "03_climb", "at": 7100, "look": [-745, 1005, 76], "leg": "the hill to the Commandant's window" },
+  { "name": "04_down_to_jetty", "at": 10300, "look": [-266, 440, 6], "leg": "the College to the pontoon" },
+  { "name": "05_queue", "at": 13100, "leg": "the shelter to Borovsky" },
+  { "name": "06_to_office", "at": 13850, "look": [-302, 187, 15], "leg": "the rail to the Harbour Office" },
+  { "name": "07_wimbush", "at": 16700, "look": [-292, 5, 12], "leg": "Mrs Wimbush and the moon side" },
+  { "name": "08_down_river", "at": 18200, "look": [546, -691, 22], "hud": 1, "leg": "the river to the castle" },
+  { "name": "09_light", "at": 23400, "look": "boat", "leg": "the castle, the light coming down" },
+  { "name": "10_chain", "at": 29300, "look": "boat", "leg": "the boat at the chain" },
+  { "name": "11_dorothy", "at": 30170, "look": [485, -597, 5], "leg": "the castle to the Dorothy May" },
+  { "name": "12_end", "at": 31600, "look": [0, 100, 20], "leg": "the end, up the river" }
+]

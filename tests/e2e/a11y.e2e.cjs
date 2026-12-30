@@ -1,14 +1,16 @@
-// End-to-end: accessibility of the screens a player reads and operates, checked with axe-core. Part 1 of 3: the menus,
-// File 1's briefing, the Ready gate and the pause menu, in one page load.
+// End-to-end: accessibility of the screens a player reads and operates, checked with axe-core. Part 1 of 5: the menus
+// and File 1's briefing, in one page load.
 //
-//  h. No serious or critical violation on the title, settings, controls, Form 7G, briefing, Ready gate, pause (each
-//     page) and the restart confirmation.
+//  h. No serious or critical violation on the title, settings, controls, Form 7G and the briefing (with the full
+//     dossier open).
 //
-// The ends of files are in a11yends.e2e.cjs, Files 3 to 5 in a11yfiles.e2e.cjs, File 6 in a11ylast.e2e.cjs (each suite is its own CI job). Each
-// scan holds the picture still (lib.cjs, still): with the town being drawn, a scan took two minutes on CI.
+// The Ready gate and the pause menu are in a11ypause.e2e.cjs (B-36: together they took 20 minutes of a 30-minute limit
+// on a slow CI machine), the ends of files in a11yends.e2e.cjs, Files 3 to 5 in a11yfiles.e2e.cjs, File 6 in
+// a11ylast.e2e.cjs (each suite is its own CI job). Each scan holds the picture still (lib.cjs, still): with the town
+// being drawn, a scan took two minutes on CI.
 //
 //   node tests/e2e/a11y.e2e.cjs <url>
-const { launch, openGame, tally, waitGate, waitScreen, waitFor, clickNow, drawn, scanner } = require('./lib.cjs');
+const { launch, openGame, tally, waitScreen, waitFor, clickNow, drawn, scanner } = require('./lib.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
@@ -61,29 +63,6 @@ const { check, finish } = tally();
   await clickNow(page, 'Read full dossier');
   await shown('.gb-brief-full');
   await scan('briefing, full dossier');
-
-  await clickNow(page, 'Begin operation');
-  await waitGate(page, 'ready');
-  await scan('Ready gate');
-  await clickNow(page, 'Keyboard only');
-  await waitGate(page, 'flying');
-  await page.keyboard.press('Escape');
-  await waitGate(page, 'paused');
-  await shown('.gb-orders-page');
-  await scan('pause: orders');
-  for (const [tab, sel] of [
-    ['Controls', '.gb-controls-list'],
-    ['Radio log', '.gb-log'],
-    ['Settings', '.gb-settings'],
-  ]) {
-    await clickNow(page, tab);
-    await shown(sel);
-    await scan(`pause: ${tab.toLowerCase()}`);
-  }
-  await clickNow(page, 'Restart operation');
-  await shown('[role="alertdialog"]');
-  await scan('pause: confirm restart');
-  await clickNow(page, 'Cancel');
 
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await browser.close();
