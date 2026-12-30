@@ -19,6 +19,7 @@ import { windOf } from './flight/wind';
 import { FLAP_HEARING, Guard, GuardState } from './guard';
 import { Mode, RADIUS as GULL_RADIUS, type Perch } from './gull';
 import { ItemState, type Item } from './items';
+import { M1Trouble } from './m1trouble';
 import { M1Watch } from './m1watch';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
 import { APPROACHES, type Approach } from './scoring';
@@ -206,6 +207,8 @@ export class Mission1 extends Mission {
   private teaSpilled = false;
   /** The baker, the corporal, the courier and his clock (m1watch.ts). */
   watch!: M1Watch;
+  /** (O-129) The chains of cause and effect, what Borovsky remembers, and the log his report is written from. */
+  trouble?: M1Trouble;
   private hintTimer = 0;
   lunchDone = false;
   delivered = false;
@@ -444,6 +447,8 @@ export class Mission1 extends Mission {
     this.mug = this.addProp({ id: 'mug', kind: 'mug', pos: v3(br.e, br.n, bh2 + 0.9), yaw: 0, data: { spilled: false, saucer: again } });
     this.mugTarget = this.addTarget({ kind: again ? 'thing' : 'tea', radius: 0.6, pos: () => this.mug.pos, guard: s, active: () => this.mug.visible !== false && !this.teaSpilled, ...(again ? { owner: { id: 'saucer' } } : {}) });
 
+    if (!again) this.trouble = new M1Trouble(this, M1);
+
     // Objectives. (sitting) The second sitting has no lessons, and every order is open from the first second.
     const first = again ? 'active' : 'hidden';
     if (!again) {
@@ -562,6 +567,7 @@ export class Mission1 extends Mission {
     this.cook.phase += dt;
     if (this.cook.anim === 'flail' && (this.cook.speech?.t ?? 0) <= 0.4) this.cook.anim = 'stir';
     for (const n of this.npcs) if (n.id === 'lapin' || n.id === 'filin') n.phase += dt; // handoff: (squad)
+    this.trouble?.tick(dt);
     this.tickFriend();
     this.tickSugar();
     if (this.sitting === 2) this.tickSecond();
@@ -780,7 +786,12 @@ export class Mission1 extends Mission {
 
   override onGuardAlert(g: Guard): void {
     super.onGuardAlert(g);
-    if (g === this.watch.baker) this.watch.fetch('baker'); // (sitting) in the second sitting only
+    if (g === this.watch.baker) {
+      this.watch.fetch('baker'); // (sitting) in the second sitting only
+      // (O-129) She has seen it go.
+      const it = this.beak;
+      if (it && (it === this.pasty || it === this.trouble?.another)) this.trouble?.robbed('gull');
+    } else if (g === this.sentry) this.trouble?.log.note(this.elapsed, 'seen', 'borovsky');
   }
 
   /** (sitting) Seen close by, the marker is the fort's wall, out of his way, whatever is still to be taken. */
@@ -895,6 +906,7 @@ export class Mission1 extends Mission {
       this.sfx('huh', this.clerk.pos, 0, 0.8);
     }
     if (it === this.dispatch && this.objectiveState('dispatch') === 'active') {
+      this.trouble?.log.note(this.elapsed, [this.sentry, this.watch.corporal].some((x) => x.noticing && !x.offDuty && !x.isBusy()) ? 'dispatch.seen' : 'dispatch.gone', 'borovsky', this.sentry.distractionKind() === 'water' ? 1 : 2);
       this.completeObjective('dispatch');
       this.setObjective('deliver', 'active');
       this.sayLine('m1.got_dispatch');
@@ -908,6 +920,7 @@ export class Mission1 extends Mission {
       this.garrison.callForRange();
       this.watch.carbonCry();
     }
+    this.trouble?.taken(it);
     if (it === this.pasty) this.sayLineOnce('pasty', 'm1.pasty');
     if (it === this.sugar && !this.sugarSent) {
       this.cook.anim = 'flail';
@@ -952,6 +965,7 @@ export class Mission1 extends Mission {
     if (this.sugarSent || home || !this.running || this.completed) return;
     if (s.state !== GuardState.Routine || !s.atStep || s.routine[s.routineStep]?.label !== 'tea') return;
     this.sugarSent = true;
+    this.trouble?.log.note(this.elapsed, 'sugar', 'borovsky');
     s.startDistraction('sugar');
     this.sayLine('m1.sugar');
   }
@@ -1005,7 +1019,14 @@ export class Mission1 extends Mission {
     }
   }
 
+  /** (O-129) A call with food lying by brings the cove's gulls down on it. */
+  protected override onLongCall(): void {
+    this.trouble?.called();
+  }
+
   protected override onTargetHit(t: PoopTarget): void {
+    if (t === this.trouble?.kerbTarget) this.trouble.spoil('gull');
+    else if (t.guard === this.sentry) this.trouble?.log.note(this.elapsed, t.kind === 'tea' ? 'tea' : 'tunic', 'borovsky');
     if (t === this.mugTarget && this.sitting === 2) {
       // (sitting) On the saucer: an incident, as the tea was, and it moves nobody.
       this.sayLineOnce('saucer', 'm1.second.lid');
