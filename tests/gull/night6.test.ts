@@ -18,6 +18,7 @@ import { toast } from '../../src/gull/game/story';
 import { dist, dist2d, v3, type V3 } from '../../src/gull/game/world';
 import { fresh, inAtTheWindow } from './m6pilot';
 import { realTown } from './realtown';
+import { Stranger } from './stranger';
 
 const DT = 1 / 60;
 const say = (key: string) => toast('m6', key);
@@ -206,6 +207,51 @@ describe('File 6: the plan at the Colonel’s window (W-1)', () => {
       expect(m.warrantHow).toBe('doze');
       expect(m.stats.spotted, `seed ${seed}`).toBe(0);
       expect(m.elapsed - t, `seed ${seed}: in and out`).toBeLessThan(PLAN_6.doze + 3);
+    }
+  });
+
+  it('(B-28) on the wing’s roof over his window the plan is off and down, awake or asleep, and never "in with {forward}"', () => {
+    const m = mission();
+    standAt(m, pav(2, 4, PAV_FLOOR + 3.8), 0);
+    run(m, 0.5);
+    expect(m.gull.mode).toBe(Mode.Ground);
+    expect(m.gull.pos.h, 'on the roof').toBeGreaterThan(PAV_PLAN.rail.top + PLAN_6.over + 1);
+    let dozes = 0;
+    let wakes = 0;
+    for (let i = 0; i < 120 * 60; i++) {
+      m.step(DT, { ...NO_CONTROLS });
+      m.takeEvents();
+      if (m.officeClear()) dozes++;
+      else if (!m.asleep) wakes++;
+      expect(m.planKey(), `at ${m.elapsed.toFixed(1)}`).toBe('planOver');
+      expect(m.prompt()).toBe(say('planOver'));
+    }
+    expect(dozes, 'the window was open for some of it').toBeGreaterThan(60);
+    expect(wakes).toBeGreaterThan(60);
+    // A step lower, on the balustrade, the plan is the window's as before.
+    standAt(m, balustrade(), 0);
+    run(m, 0.2);
+    expect(['planGo', 'planWait', 'planLate']).toContain(m.planKey());
+  });
+
+  it('(B-28) the literal stranger on that roof is down on the balustrade by his window inside half a minute', () => {
+    for (const seed of [7, 1000]) {
+      const m = mission(seed);
+      m.skipTutorial();
+      run(m, 0.5);
+      standAt(m, pav(2, 4, PAV_FLOOR + 3.8), 0);
+      const s = new Stranger(m);
+      const seen: string[] = [];
+      s.each = () => {
+        const p = s.coach.prompt()?.text ?? '';
+        if (seen.at(-1)?.split(' | ')[1] !== p) seen.push(`${m.elapsed.toFixed(0)} ${m.gull.pos.h.toFixed(1)} | ${p}`);
+      };
+      const rail = balustrade();
+      const down = () => m.gull.mode === Mode.Ground && m.gull.pos.h < PAV_PLAN.rail.top + PLAN_6.over && dist2d(m.gull.pos, rail) < 3;
+      const t0 = m.elapsed;
+      while (!down() && m.elapsed < t0 + 30) s.play(m.elapsed + 0.25);
+      expect(down(), `seed ${seed}:\n${seen.slice(0, 30).join('\n')}`).toBe(true);
+      expect(seen.some((x) => x.endsWith(say('planOver'))), `seed ${seed}`).toBe(true);
     }
   });
 

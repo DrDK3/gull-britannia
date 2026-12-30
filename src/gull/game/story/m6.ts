@@ -69,6 +69,7 @@ export const M6_STORY: FileStory = {
     standing: 'gulls regarded after dark',
     dorothy: 'The Dorothy May is on a buoy off the castle steps. The ring goes in her pot.',
     planAir: 'Look at the marker and hold {land}: down beside the Colonel’s window.',
+    planOver: 'Not from up here. {flap} off, then look at the marker and hold {land}: down beside the Colonel’s window.',
     planWait: 'The Colonel is awake. Wait here for his head to drop. Or spoil his tea.',
     planLate: 'Not this doze: he wakes too soon, or the orderly is due with the tea. Wait for the next.',
     planGo: 'His head is down. In at his window with {forward}, then {interact}: two pulls.',

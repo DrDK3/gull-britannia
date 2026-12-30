@@ -9,11 +9,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Coach } from '../../src/gull/game/coach';
-import { NO_CONTROLS } from '../../src/gull/game/gull';
+import { NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
 import { IN_GO, M4_WATER, Mission4, OUT_GO, OUT_WAIT_A } from '../../src/gull/game/m4';
-import { DECK, SPOT } from '../../src/gull/game/m4boat';
+import { DECK, FLOOR, SPOT } from '../../src/gull/game/m4boat';
 import { M3_STORY, M4_STORY } from '../../src/gull/game/story';
 import { v3 } from '../../src/gull/game/world';
 import { realTown } from './realtown';
@@ -241,6 +241,30 @@ describe('File 4: the plan after Golubev is tagged (middles: he does not leave h
       expect(p?.text).toContain('on his log');
     }
     expect(m.watch.golubev.tagged).toBe(false);
+  });
+
+  it('(B-29) beside the wheel on the boards, untagged, with Golubev at his set: the plan, never "nearby, get closer"', () => {
+    const m = new Mission4(realTown(M4_WATER), 7).init();
+    m.start();
+    m.skipTutorial();
+    for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+    m.takeEvents();
+    // On the office's boards, a walk from the table with the machine on it: in the prompt's range, out of the beak's.
+    const at = m.inside({ a: SPOT.wheel.a + 2.4, c: SPOT.wheel.c + 1.6 }, FLOOR);
+    m.gull.spawn(v3(at.e, at.n, at.h + RADIUS + 0.02), 0, 0);
+    let plans = 0;
+    for (let i = 0; i < 6 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      m.takeEvents();
+      if (i < 20) continue;
+      const p = m.prompt();
+      expect(p, `at ${m.elapsed.toFixed(1)}`).not.toContain('nearby');
+      if (PLAN.includes(p)) plans++;
+    }
+    expect(m.watch.golubev.tagged).toBe(false);
+    expect(m.compartment()).toBe('wireless');
+    expect(m.wheel.state).toBe(ItemState.Placed);
+    expect(plans, 'the plan was on the screen').toBeGreaterThan(200);
   });
 
   it('(V-12) Golubev’s plate: no window at his set; with his log, "Looking away" and seconds that are true', () => {

@@ -793,11 +793,13 @@ export class Mission4 extends Mission {
     if (!this.running || this.wheel.state !== ItemState.Placed || this.beak) return base;
     // (middles) On the pipe over his office the plan is on screen tagged or not: at his set, under the pipe run, Golubev
     // cannot be seen from it, and is tagged only once his log takes him out by the door.
-    if (this.objectiveState('scout') !== 'done' && !(this.onPipes() && this.compartment() === 'wireless')) return base;
+    // (middles) "The wheel nearby" is no plan: from the pipe over the desk the plan says what to do about Golubev first.
+    // (lead, B-29) Nor is it one beside the wheel anywhere else below, tagged or not: under "get closer" a player went
+    // to lift it with Golubev at his set, who hears it come off.
+    const wheelNear = !!base?.startsWith(`${this.wheel.name} nearby — `);
+    if (this.objectiveState('scout') !== 'done' && !wheelNear && !(this.onPipes() && this.compartment() === 'wireless')) return base;
     // (U-5) Once Golubev is tagged, the plan, unless something nearer is on offer (a snatch, the samovar, the lever).
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
-    // (middles) "The wheel nearby" is no plan: from the pipe over the desk the plan says what to do about Golubev first.
-    const wheelNear = !!base?.startsWith(`${this.wheel.name} nearby — `);
     if (base && !wheelNear && !(p?.hint && base === `${p.name} — ${p.hint}`)) return base;
     return toast('m4', this.planKey());
   }

@@ -213,9 +213,10 @@ const OVERHEARD = new Set(['m6.chain', 'm6.ferry', 'm6.marshal', 'm6.golubev']);
  * (W-1) The plan at the Colonel's window. "Go" wants his doze to have `doze` s yet to run and the orderly `orderly` s
  * yet at the College door (in at the window, two pulls and out take a walking gull six or seven); the plan is on the
  * screen within `near` m of the wing; the marker stands on the window (`sill`, in the wing's frame: the way in) until
- * the gull is within `at` m of it, and on the terrace before it (`out`) for a gull that should come out.
+ * the gull is within `at` m of it, and on the terrace before it (`out`) for a gull that should come out. (B-28) A gull
+ * on its feet more than `over` m above the balustrade's top is over the window, not at it.
  */
-export const PLAN_6 = { doze: 9, orderly: 10, near: 30, at: 1, step: 4.5, sill: { a: 3.5, c: 4.0 }, out: { a: 4.4, c: 4.0 }, rail: { a: 5.5, c: 6.2 } } as const;
+export const PLAN_6 = { doze: 9, orderly: 10, near: 30, at: 1, step: 4.5, over: 1.2, sill: { a: 3.5, c: 4.0 }, out: { a: 4.4, c: 4.0 }, rail: { a: 5.5, c: 6.2 } } as const;
 /**
  * (W-1) Up the wind in the gale: the prompt says how (low, the wingbeat held) while a flying gull's marker is more than
  * `off` m away (on the plan) and the air where the gull is blows `head` m/s or more from where the marker lies. At the
@@ -230,7 +231,7 @@ export const UPWIND = { head: 6, off: 25, near: 14, hold: 6 } as const;
 export const MARK_LANDS = { assist: 10, within: 60 } as const;
 /** (W-1) Within this of Borovsky on its feet but not on the rail before him (m), a gull is told the hop up to it. */
 export const RAIL_HOP_M = 15;
-export type Plan6 = 'planAir' | 'planWait' | 'planLate' | 'planGo' | 'planEmpty' | 'planAwake' | 'planOut';
+export type Plan6 = 'planAir' | 'planOver' | 'planWait' | 'planLate' | 'planGo' | 'planEmpty' | 'planAwake' | 'planOut';
 
 /** How the warrant was taken. */
 export type WarrantHow = 'doze' | 'tea' | 'asked' | 'away' | 'other';
@@ -1333,6 +1334,9 @@ export class Mission6 extends Mission {
     }
     const quiet = this.grushkovGone || this.asleep;
     if (inside) return quiet ? (this.grushkovGone ? 'planEmpty' : 'planGo') : 'planAwake';
+    // (lead, B-28) On its feet over his window (the wing's own roof, a College roof behind it): {forward} leads nowhere
+    // from up there, and a player told "in at his window with {forward}" walked the leads until he woke. Off, and down.
+    if (this.gull.pos.h > PAV_PLAN.rail.top + PLAN_6.over) return 'planOver';
     if (this.officeClear()) return this.grushkovGone ? 'planEmpty' : 'planGo';
     return this.asleep ? 'planLate' : 'planWait';
   }
