@@ -31,10 +31,10 @@ function watch(p: One['p'] | Two['p'], at: () => V3, seconds: number, until: () 
   return is;
 }
 /** In low and slow from where it is, to hang about 12 m off a place at `over` metres above it, until something is so (at most `s` seconds). */
-function closeIn(p: One['p'] | Two['p'], mid: V3, until: () => boolean, over = 5, s = 12): void {
+function closeIn(p: One['p'] | Two['p'], mid: V3, until: () => boolean, over = 5, s = 12, gap = 13): void {
   const g = p.g;
   for (let i = 0; i < s * 60 && !until(); i++) {
-    const near = Math.hypot(mid.e - g.pos.e, mid.n - g.pos.n) < 13;
+    const near = Math.hypot(mid.e - g.pos.e, mid.n - g.pos.n) < gap;
     p.lookAt(mid);
     p.step({ back: near || g.airSpeed > 8, flap: g.pos.h < mid.h + (near ? over : over - 1) });
   }
@@ -125,29 +125,27 @@ export const FLIGHTS: Record<string, (m: never, snap: Snap) => string[]> = {
     const T = m.dispatch.home.pos;
     const s = m.sentry;
     const calm = () => s.state === 0;
+    // Away over the river after each; and in close, to see what he has done about it, when he has.
+    const look = (until: () => boolean, name: string) => {
+      p.cruiseTo(v3(T.e + 34, T.n - 3, T.h + 7), 8, 40, 20);
+      p.circle(90, T.h + 9, () => until() && s.pos.e < T.e + 6);
+      p.cruiseTo(v3(T.e + 22, T.n - 2, T.h + 5), 6, 20, T.h + 7);
+      closeIn(p, T, () => far(p, T) < 11, 3.2, 8, 9);
+      snap(name);
+    };
+    const away = () => {
+      p.climbOut(0.3, T.h + 18, 6);
+      behind(f);
+      p.circle(60, 30, calm);
+    };
     for (let k = 1; k <= 5; k++) {
       dive(f);
-      if (k === 5) {
-        behind(f);
-        p.circle(45, 30);
-      }
-      p.landOn(perch(m, 'brixham:mast'), 40);
-      if (k === 3) {
-        watch(p, () => T, 60, () => shown(m, 'no-gulls'), 1);
-        snap('6a-bold-notice');
-      }
-      if (k === 4) {
-        watch(p, () => T, 90, () => calm() && s.anim === 'sit', 0.8);
-        snap('6b-bold-chair');
-        watch(p, () => T, 12, () => calm() && s.anim !== 'sit' && s.pos.n < T.n - 0.9, 0);
-        snap('6c-bold-round-the-table');
-      }
-      watch(p, () => T, 40, calm, 3);
-      p.takeOff();
+      away();
+      if (k === 3) look(() => calm() && shown(m, 'no-gulls'), '6a-bold-notice');
+      if (k === 4) look(() => calm() && s.anim === 'sit', '6b-bold-chair');
+      if (k === 5) look(() => calm() && m.watch.covered && s.anim === 'sit', '6d-bold-mug');
+      if (k > 2) away();
     }
-    p.landOn(perch(m, 'brixham:mast'), 40);
-    watch(p, () => T, 60, () => m.watch.covered && s.anim === 'sit', 0.8);
-    snap('6d-bold-mug');
     return p.log;
   },
 

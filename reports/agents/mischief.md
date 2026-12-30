@@ -197,18 +197,20 @@ Seen / questions / highest rung over eight dives. "Sent for" is the dive on whic
 
 | Seed | Before the mend | Now | Sent for |
 | --- | --- | --- | --- |
-| 7 | 5 / 10 / 3 | 5 / 9 / 3 | no |
-| 1967 | 6 / 12 / 3 | 6 / 12 / 3 | 8th |
-| 11 | 4 / 7 / 3 | 6 / 6 / 3 | 6th |
-| 23 | 3 / 4 / 1 | 5 / 8 / 3 | 7th |
+| 7 | 5 / 10 / 3 | 6 / 10 / 3 | 8th |
+| 1967 | 6 / 12 / 3 | 5 / 11 / 3 | 8th |
+| 11 | 4 / 7 / 3 | 5 / 6 / 3 | 6th |
+| 23 | 3 / 4 / 1 | 5 / 7 / 3 | no |
 | 42 | 6 / 10 / 3 | 5 / 10 / 3 | 7th |
 | 3 | 5 / 8 / 3 | 5 / 7 / 3 | 5th |
-| 58 | 5 / 8 / 3 | 4 / 8 / 3 | 7th |
+| 58 | 5 / 8 / 3 | 5 / 9 / 3 | no |
 | 101 | 4 / 8 / 3 | 4 / 8 / 3 | 5th |
 | 404 | 5 / 8 / 3 | 4 / 6 / 2 | no |
-| 2024 | 5 / 11 / 3 | 5 / 11 / 3 | 8th |
+| 2024 | 5 / 11 / 3 | 4 / 9 / 3 | 6th |
 
 Lowest sightings 3 before, 4 now; the last rung on nine starts in ten; seed 404 got milder. The first dive is seen at most once on every seed and is never worse than the first rung, but for 2024 (rung 2: the gull goes home 15 m past him twelve seconds later, and he asks again). `boldness.test.ts` holds all of this.
+
+**Picture 6b's leg in the table** was not a pose: his chair is behind the table and his post before it, and he walked through. He now goes round the end, both ways (`trouble1` watches for it). The table above has that in it.
 
 ## C. What a stranger has met before each chain
 
@@ -224,7 +226,7 @@ Each is one line of colour through the mission's own `say`: into a quiet radio, 
 
 ## D. Decisions for the owner (each built as recommended, each open)
 
-- **D674.** The minute he will not turn his back. A diver who never waits now has the courier sent for on eight starts in ten, on the fifth to the eighth dive. Gentler is one number: `TROUBLE.sitS`.
+- **D674.** The minute he will not turn his back. A diver who never waits now has the courier sent for on seven starts in ten, on the fifth to the eighth dive. Gentler is one number: `TROUBLE.sitS`.
 - **D675.** The count opens the lectern with no strike, as the samovar and the banner already do, and it is the quickest of the three: a player who knows it can finish File 2 in a minute and see no bombing. I would leave it, since a first-time player will not find it first.
 - **D676.** With the count in it, File 2's paper is her return of gulls, in place of "The Gull Question"; any other File 2 run keeps the memorandum.
 - **D677.** The other sentry takes 13 s to turn to the lectern (`COUNT.lateS`). Shorter is harder; much longer and there is no risk.
