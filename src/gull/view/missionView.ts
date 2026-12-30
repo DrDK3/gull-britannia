@@ -34,6 +34,7 @@ import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
 import { M9Effects } from './m9effects';
 import { M9_PROPS, buildM9Prop, levelLighter, syncM9Prop } from './m9props';
+import { TROUBLE_PROPS, buildTroubleProp, syncTroubleProp } from './troubleProps';
 import { M9_CONDITIONS, Mission9 } from '../game/m9';
 import { GRIP_AHEAD, SEEN, buildItem, buildOpenTin, holdItem, seenScale, showOpenTin, type ThrownKind } from './items';
 import { buildPayoffProp, syncPayoffProp } from './payoffProps';
@@ -325,6 +326,8 @@ function buildProp(p: Prop, roof?: (e: number, n: number) => number): THREE.Obje
   if (M7_PROPS.has(p.kind)) return buildM7Prop(p);
   // File 9's periscope, records lighter, dinghy, guard boats and searchlights (m9props.ts).
   if (M9_PROPS.has(p.kind)) return buildM9Prop(p);
+  // (O-129) File 1's wet kerb, bucket, board, notice and colander (troubleProps.ts).
+  if (TROUBLE_PROPS.has(p.kind)) return buildTroubleProp(p);
   const g = new THREE.Group();
   switch (p.kind) {
     case 'nest': {
@@ -1227,6 +1230,7 @@ export class MissionView {
       else if (M6_PROPS.has(p.kind)) syncM6Prop(o, p, dt, Math.max(0, Math.min(1, this.lampLight)), camera);
       else if (M7_PROPS.has(p.kind)) syncM7Prop(o, p, dt);
       else if (M9_PROPS.has(p.kind)) syncM9Prop(o, p, dt, this.still, camera, m instanceof Mission9 && m.times.burst >= 0 ? m.elapsed - m.times.burst : 0);
+      else if (TROUBLE_PROPS.has(p.kind)) syncTroubleProp(o, p);
       else if (p.kind === 'peg') {
         const peg = o.getObjectByName('peg');
         const pulls = (p.data?.pulls as number) ?? 0;
