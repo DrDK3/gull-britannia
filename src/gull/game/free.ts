@@ -255,6 +255,8 @@ export class FreeFlight extends Mission {
       const x = this.objective(`order:${o.key}`);
       if (!x) continue;
       x.text = w.line(o, w.isDone(o.key) ? undefined : w.roundNext(o, (id) => this.spots.get(id)));
+      // (shakedown) The marker is on the paper until it is carried: "Take a paper to Bayard's Cove Fort · 495 m" was read on the Fort.
+      if (o.kind.id === 'delivery' && !w.isDone(o.key) && this.paper && this.beak !== this.paper) x.text = x.text.replace(/^Take a paper to /, 'Fetch the paper for ');
       x.state = w.isDone(o.key) ? 'done' : this.ordersPin || (o.kind.id === 'delivery' && this.beak === this.paper) ? 'active' : 'hidden';
       x.target = o.kind.id === 'delivery' ? () => this.aimOf(o) : undefined;
     }

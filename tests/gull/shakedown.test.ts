@@ -296,4 +296,21 @@ describe('what a new player waits beside (shakedown)', () => {
     expect(m.gull.mode).toBe(Mode.Ground);
     expect(worst).toBeLessThan(1.3);
   });
+  it('free flight: a delivery says to fetch the paper until it is in the beak, and then where it goes', () => {
+    const { m, p } = layOrders(['delivery:bandstand']);
+    p.step();
+    const line = () => m.currentOrder()!.text;
+    expect(line()).toMatch(/^Fetch the paper for the bandstand/i);
+    const paper = m.items.find((x) => x.kind === 'minute')!;
+    p.flyTo(v3(paper.pos.e, paper.pos.n, paper.pos.h + 5), 12, 90);
+    for (let i = 0; i < 40 * 60 && !m.beak; i++) {
+      p.lookAt(paper.pos);
+      if (m.findGrabbable()) m.press('interact');
+      p.step(m.gull.mode === Mode.Ground ? { forward: !m.findGrabbable() } : { land: true });
+    }
+    expect(m.beak?.kind).toBe('minute');
+    // (The bill is made up four times a second.)
+    for (let i = 0; i < 30; i++) p.step();
+    expect(line()).toMatch(/^Take a paper to /);
+  });
 });
