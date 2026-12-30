@@ -8,7 +8,7 @@
  * - A part's sound is kept only from a few seconds before it is played until it has been. On a small machine (`lean`) it
  *   is kept at 32 kHz.
  */
-import { findMark, type Clip, type ClipPart, type Format, type Piece, type ScoreManifest } from './manifest';
+import { findMark, frontOf, type Clip, type ClipPart, type Format, type Piece, type ScoreManifest } from './manifest';
 
 /** A part ready to be played: its sound, and where in it the mark is (s). */
 export interface Ready {
@@ -197,7 +197,7 @@ export class Shelf {
       (buffer) => {
         if (this.shut || as !== this.format || this.ready.get(key) !== 'coming') return;
         const t0 = performance.now();
-        const at = findMark(buffer.getChannelData(0), buffer.sampleRate, this.manifest!.mark);
+        const at = findMark(frontOf(buffer), buffer.sampleRate, this.manifest!.mark);
         this.longestMs = Math.max(this.longestMs, performance.now() - t0);
         this.ready.set(key, { buffer, mark: at });
         this.held += buffer.length * buffer.numberOfChannels * 4;

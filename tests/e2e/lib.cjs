@@ -162,32 +162,84 @@ async function still(page, fn) {
 }
 
 /**
- * Reload the page. The picture is stopped first: on a software renderer a frame holds the page's main thread for
- * seconds, and a navigation waits its turn behind it. If a reload does not go through it is tried again, and the
- * log says how long the page took to answer, so a failure tells something.
+ * What the browser's processes are doing, for the log of a reload that hangs: each renderer's memory, and each of its
+ * threads with its state and the processor time it took in a second (hundredths). Linux alone.
+ */
+function browserAtWork() {
+  try {
+    const { execSync } = require('child_process');
+    const out = [];
+    const read = (pid) =>
+      Object.fromEntries(
+        fs.readdirSync(`/proc/${pid}/task`).map((x) => {
+          const s = fs.readFileSync(`/proc/${pid}/task/${x}/stat`, 'utf8');
+          const r = s.slice(s.lastIndexOf(')') + 2).split(' ');
+          let at = '';
+          try {
+            at = fs.readFileSync(`/proc/${pid}/task/${x}/wchan`, 'utf8');
+          } catch {
+            // Not ours to read.
+          }
+          return [x, { name: s.slice(s.indexOf('(') + 1, s.lastIndexOf(')')), state: r[0], cpu: +r[11] + +r[12], at }];
+        }),
+      );
+    const all = execSync("ps -eo pid,rss,args | grep -E 'type=(renderer|gpu-process|utility)' | grep -v grep || true").toString().trim().split('\n').filter(Boolean);
+    for (const l of all) {
+      const [pid, rss] = l.trim().split(/\s+/);
+      const a = read(pid);
+      execSync('sleep 1');
+      const b = read(pid);
+      out.push(`${/type=([\w-]+)/.exec(l)[1]} ${pid}, ${Math.round(+rss / 1024)} MB: ${Object.entries(b).filter(([k, v]) => k === pid || v.cpu > (a[k]?.cpu ?? 0) || /Audio|Worker/.test(v.name)).map(([k, v]) => `${v.name} ${v.state} ${v.at} +${v.cpu - (a[k]?.cpu ?? 0)}`).join('; ')}`);
+    }
+    return [execSync('free -m').toString().split('\n')[1], ...out].join('\n      ');
+  } catch (e) {
+    return `(could not be read: ${e.message})`;
+  }
+}
+
+/**
+ * Wait until the graphics process has drawn every frame it has been given; how long that took (ms), or undefined if it
+ * had not after `ms`. A fence is asked about, so the page itself is not held.
+ */
+async function pictureDone(page, ms = 300000) {
+  const t0 = Date.now();
+  const asked = await page.evaluate(() => {
+    const gl = window.__gull?.game?.view?.renderer?.getContext?.();
+    if (!gl?.fenceSync) return false;
+    window.__fence = { gl, sync: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) };
+    gl.flush();
+    return true;
+  });
+  if (!asked) return 0;
+  const done = await waitFor(page, () => window.__fence.gl.getSyncParameter(window.__fence.sync, window.__fence.gl.SYNC_STATUS) === window.__fence.gl.SIGNALED, undefined, ms, 250);
+  return done ? Date.now() - t0 : undefined;
+}
+
+/**
+ * Reload the page. The picture is stopped first, and the frames already given to the graphics process are waited for:
+ * a document does not go before they are drawn, and on CI's software renderer those of a file just begun took 85 to
+ * 113 s, and once more than the 120 s a reload has (measured in the `sound` suite, 30 December 2026: the four threads
+ * of the drawing at work, every thread of the page and of its sound idle). So the wait for the picture has a limit of
+ * its own, and the reload's is for the page: its scripts, its workers and its sound letting go. The log of one that
+ * hangs says what the browser was doing.
  */
 async function reload(page, ms = 120000) {
-  for (let attempt = 1; ; attempt++) {
-    const t0 = Date.now();
-    const stopped = await Promise.race([
-      page
-        .evaluate(() => {
-          const g = window.__gull?.game;
-          if (g) cancelAnimationFrame(g.raf);
-          return true;
-        })
-        .catch(() => false),
-      new Promise((r) => setTimeout(() => r(false), 30000)),
-    ]);
-    const answered = Date.now() - t0;
-    try {
-      await page.reload({ waitUntil: 'commit', timeout: ms });
-      if (attempt > 1) console.log(`note: the reload went through on try ${attempt}`);
-      return;
-    } catch (e) {
-      console.log(`note: reload ${attempt} did not go through in ${ms} ms (the page ${stopped ? `stopped its picture in ${answered} ms` : 'did not answer in 30 s'}): ${String(e.message).split('\n')[0]}`);
-      if (attempt >= 3) throw e;
-    }
+  await page.evaluate(() => {
+    const g = window.__gull?.game;
+    if (g) cancelAnimationFrame(g.raf);
+  });
+  const drawn = await pictureDone(page);
+  if (drawn === undefined) throw new Error('the frames already asked for were not drawn in five minutes');
+  const crashed = () => console.log('note: the page crashed');
+  page.on('crash', crashed);
+  const slow = setTimeout(() => console.log(`note: a reload has not gone through in 40 s; the browser:\n      ${browserAtWork()}`), 40000);
+  const t0 = Date.now();
+  try {
+    await page.reload({ waitUntil: 'commit', timeout: ms });
+    console.log(`note: reloaded in ${Date.now() - t0} ms, after ${drawn} ms for the frames already asked for`);
+  } finally {
+    clearTimeout(slow);
+    page.off('crash', crashed);
   }
 }
 

@@ -57,7 +57,27 @@ export const barOf = (p: Piece, c?: Clip): number => ((c?.beats ?? p.beats) * 60
 export const beatOf = (p: Piece, c?: Clip): number => 60 / (c?.bpm ?? p.bpm);
 
 /** How much of the front of a part is searched for its mark (s): coders put up to 0.055 s before it, and the music begins at 0.1. */
-const SEARCH_S = 0.085;
+export const SEARCH_S = 0.085;
+
+/** The mark's own shape at a rate, made once. */
+let made: { rate: number; hz: number; ms: number; shape: Float32Array } | undefined;
+function shapeOf(rate: number, mark: ScoreManifest['mark']): Float32Array {
+  if (made?.rate === rate && made.hz === mark.hz && made.ms === mark.ms) return made.shape;
+  const len = Math.floor((mark.ms / 1000) * rate);
+  const shape = new Float32Array(len);
+  for (let i = 0; i < len; i++) shape[i] = (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (len - 1))) * Math.sin((2 * Math.PI * mark.hz * i) / rate);
+  made = { rate, hz: mark.hz, ms: mark.ms, shape };
+  return shape;
+}
+
+/** The front of a decoded part, copied out: only this much of its sound is ever read by the page. */
+export function frontOf(buffer: AudioBuffer): Float32Array {
+  const n = Math.min(buffer.length, Math.ceil((SEARCH_S + 0.01) * buffer.sampleRate));
+  if (!buffer.copyFromChannel) return buffer.getChannelData(0).subarray(0, n);
+  const x = new Float32Array(n);
+  buffer.copyFromChannel(x, 0);
+  return x;
+}
 
 /**
  * Where a part's mark is (s from the head of what was decoded). A coder adds some milliseconds of its own at the front
@@ -68,9 +88,8 @@ export function findMark(x: Float32Array, rate: number, mark: ScoreManifest['mar
   const n = Math.min(x.length, Math.floor(SEARCH_S * rate));
   let top = 0;
   for (let i = 1; i < n; i++) if (Math.abs(x[i]!) > Math.abs(x[top]!)) top = i;
-  const len = Math.floor((mark.ms / 1000) * rate);
-  const shape = new Float32Array(len);
-  for (let i = 0; i < len; i++) shape[i] = (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (len - 1))) * Math.sin((2 * Math.PI * mark.hz * i) / rate);
+  const shape = shapeOf(rate, mark);
+  const len = shape.length;
   const fit = (at: number): number => {
     let s = 0;
     for (let i = 0; i < len; i++) s += (x[at + i] ?? 0) * shape[i]!;
