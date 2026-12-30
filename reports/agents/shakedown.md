@@ -115,6 +115,32 @@ Page to title: 28 to 35 s here (a software renderer). Title to flying: two click
 | File | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | free |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Call, s | 0.6 | 0.8 | 1.1 | 2.0 to 2.2 | 1.1 | 1.1 to 1.7 | 0.5 | 0.3 | 0.6 | 0.0 |
-| Drawn, s | | 4.1 | 4.8 | 5.1 | 4.6 | 4.4 to 6.4 | 3.5 | 3.3 | 3.1 | 1.2 |
+| Drawn, s | not taken | 4.1 | 4.8 | 5.1 | 4.6 | 4.4 to 6.4 | 3.5 | 3.3 | 3.1 | 1.2 |
 
 File 4's is the slowest.
+
+## What was not played
+
+The four rooms and Files 2 and 3 were played by the literal player (it does what the prompt says, in the browser, a picture at each new prompt), not by hand. File 2's count and File 3's call were not started by me. The thumb runs were with the old build. Sounds were read from the game's own list, not listened to. The mends were looked at in a rebuilt game for the Ready card, File 1 to the pot and File 3's start (`z_a`); the rest are held by tests alone, so a look at 2, 3 and 11 in play would be worth having.
+
+## Checks
+
+Each alone, all exit 0, passed counts in brackets: shakedown (12), strangerFinishes1 (1), 2 (1), 34 (2), 5 (1), 6 (2), 7a (10), 7b (10), 8 (2), 9 (1), openings (11), trouble1 (27), trouble2 (9), trouble4 (5), troubleReports (5), boldness (2), firstlanding (32), papers (9), cove (13), story (16), text (7), playbill (5), coach (17), coachair (7), coachJets (3), coachvoice (1), priority (3), orders (19), ordersPlate (2), ordersPilot (11), m1 (16), m1take (4), m1pilot (6), m1friend (6), planprompt34 (16), jetsFiles (16), second (28), secondStarts1 (2), m2 (6), m2real (3), m3 (30), m3pilot (9), m4 (25), m4pilot (7), keptcolour (8), danger (7), turns (7), delivery (6). Type check, lint and build: 0.
+
+On the way `second` and `secondStarts1` failed once (exit 1): the new second line of `m1.lunch_done` was asked of the second sitting, which has one. Mended before the merge; both pass above.
+
+CI on `6a5070f` (every mend, with `lead/b10` merged): success, every unit part and browser suite. Nothing under `public/geo/` was touched and nothing was baked. No command was refused. No `// handoff:`; outside the game's own files I changed one line of `tests/e2e/padmenus.e2e.cjs` (the pad's button is "Fly") and one of `tools/unit-parts.cjs`. No decision number was used.
+
+## Three things next, for a new player
+
+1. The table from a roof: either let {land} from 30 m choose the table when the prompt has just said "land on the table", or make the first "go" longer.
+2. Quiet after the theft: between the table and the pot, one line from Mother and no more.
+3. File 5's first two and a half minutes: give the wait something to do, or shorten it.
+
+## For the owner's eye
+
+`24_onroof`, `67_dropped8`, `09_plus5`, `21_cove70`, `f_gutter2`, `p_02ready` and `z_ready_pad` (before and after), `m5_10`, `m4_13`, `c_2near` (the cove, which is the best of it).
+
+## For CLAUDE.md
+
+- **A new player's first hour has a test of its own (`tests/gull/shakedown.test.ts`).** The first roof's radio, prompt and marker are all about lunch, and the cove is said when lunch is eaten (`m1.lunch_done`; `Mission1.offered` keeps the next chip off the screen till the gull has left). The sentry is named only when he has been in the view (`SENTRY_SAID`), and is asked to be scouted from any footing within 120 m, perch or not (`TAG_FROM_M`, `atPapers` in `coach.ts`). A file's own thing lost out of the beak and lying more than 1.5 m above or below is said by `Mission.lostWords`; a file with its own words for it overrides that. `Mission.quietSky` holds the jets off for a file's first look at its ground. The reminder to walk waits until the gull has flown (`Reminder.flown`). In free flight an order whose thing drives off (tank, chalk, ride) gives up the marker sooner than one that stays put (`DRIVES`), and a delivery's line says "Fetch the paper for" until it is carried. A common creature's plate is not shown in a File 1 that has not been closed (`sightingsPlated`). The Ready card's words for a pad are in `steerWords.ts`.
