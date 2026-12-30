@@ -335,6 +335,10 @@ export const RADIO_ROOM_S = 12;
  * was done (File 3's "Home, Scrumpy", a second after the tin was home).
  */
 export const MOOT_LEAD_S = 0.5;
+/** (shakedown) A thing lost from the beak is above or below the gull by more than this (m), or level with it. */
+const LOST_LEVEL_M = 1.5;
+/** (shakedown) What is said of a thrown cap is said within this long of it (s), or not at all. */
+const CAP_FRESH_S = 5;
 /**
  * Colour that keeps (W-12; `aside` in story/types.ts): one line into a quiet radio, the next no sooner than `gap`
  * seconds after it has been read, none that has waited longer than `life`, and none in a clock's last `clock` seconds.
@@ -2089,7 +2093,9 @@ export abstract class Mission implements GullHost, GuardHost {
         this.thrown.splice(i, 1);
         this.sfx('bonk', this.gull.pos, 2, 0.8);
         this.knockGull(from, t.vel, 5);
-        this.sayLineOnce('cap_hit', 'common.cap_hit');
+        // (shakedown) About the cap that has just landed: it was said 8 s later, in clear air, behind the sighting's own lines.
+        const hitAt = this.elapsed;
+        this.sayLineOnce('cap_hit', 'common.cap_hit', 0, undefined, () => this.elapsed - hitAt > CAP_FRESH_S);
         continue;
       }
       const hit = this.world.raycast(from, to);
@@ -2753,11 +2759,36 @@ export abstract class Mission implements GullHost, GuardHost {
     }
     const g = this.findGrabbable();
     if (g) return `[E] Snatch ${bareName(g.name)}`;
+    const lost = this.lostWords();
+    if (lost) return lost;
     if (this.danger.on) return ''; // (landfall, O-128 1c) what is not in reach, and what a perch is for, wait
     const n = this.nearestItem(PROMPT_RANGE);
     if (n) return `${n.name} nearby — get closer and press [E]`;
     if (this.gull.isPerched() && this.gull.perch?.hint) return `${this.gull.perch.name} — ${this.gull.perch.hint}`;
     return '';
+  }
+
+  /**
+   * (shakedown) The file's own thing knocked out of the beak and lying out of reach: that it is the marker's, and
+   * whether it is up or down. It was said by nothing: the dispatch went onto a gutter 8 m over a gull's head, and the
+   * screen had an arrow at its foot for half a minute.
+   */
+  protected lostWords(): string {
+    const it = this.strayItem();
+    const g = this.gull;
+    if (!it || g.mode === Mode.Tumble || g.mode === Mode.Water) return '';
+    const what = theName(it.name);
+    const up = it.pos.h - g.pos.h;
+    const where = up > LOST_LEVEL_M ? 'above you, at the marker' : up < -LOST_LEVEL_M ? 'below you, at the marker' : 'at the marker';
+    const is = it.plural ? 'are' : 'is';
+    if (g.isAirborne()) return `${what.charAt(0).toUpperCase()}${what.slice(1)} ${is} ${where}. Hold {land} there to fetch ${it.plural ? 'them' : 'it'}.`;
+    if (Math.abs(up) <= LOST_LEVEL_M && dist2d(g.pos, it.pos) < DELIVERY_REACH) return `Hold {forward} to walk to ${what}, ${where}.`;
+    return `Hold {flap} to take off. ${what.charAt(0).toUpperCase()}${what.slice(1)} ${is} ${where}.`;
+  }
+
+  /** (shakedown) A moment with no room for aircraft (JetsPlay.allowed): File 1's first look at its sentry. */
+  quietSky(): boolean {
+    return false;
   }
 
   /** (ninth, Z-17) The way on, for a stretch with nothing in reach: said only when no lesson, action or reminder is. */

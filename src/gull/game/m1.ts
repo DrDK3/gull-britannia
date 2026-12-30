@@ -183,6 +183,14 @@ const B = (key: string) => bark('m1', 'borovsky', key);
 
 /** (ninth) Nearer than this to the courier's table the gull is in the cove (m). */
 const COVE_NEAR_M = 30;
+/** (shakedown) "There's your sentry": said once he has been in the view this near (m), this near its middle (degrees), this long (s). */
+const SENTRY_SAID = { m: 80, cone: 35, s: 0.7 };
+/** (shakedown) Fed, and this far from where it ate (m), the gull is offered food again. */
+const FED_LEAVES_M = 40;
+/** (shakedown) The base mission offers what lies within this of the beak (m: mission.ts PROMPT_RANGE). */
+const FED_REACH_M = 4.5;
+/** (shakedown) No aircraft for this long (s) after the first arrival within OWN_WAY_M of the table, or until the sentry is tagged. */
+const FIRST_LOOK_S = 30;
 
 export class Mission1 extends Mission {
   sentry!: Guard;
@@ -211,6 +219,11 @@ export class Mission1 extends Mission {
   trouble?: M1Trouble;
   private hintTimer = 0;
   lunchDone = false;
+  /** (shakedown) Where lunch was done with, until the gull has left it. */
+  private fedAt: V3 | undefined;
+  /** (shakedown) How long the untagged sentry has been in the view (s), and when the gull first came near the cove. */
+  private sentrySeen = 0;
+  private coveAt = Infinity;
   delivered = false;
   private distractionSaid = '';
   /** The friend in the wheelhouse (beat m1.mackerel): his door and arm (drawn), the mackerel he leaves. */
@@ -542,10 +555,13 @@ export class Mission1 extends Mission {
         this.setObjectiveTarget('lunch', best ? best.pos : undefined);
       }
     }
+    if (this.coveAt === Infinity && this.lessonsOver && this.nearCove()) this.coveAt = this.elapsed;
     // Scouting is taught where it can work: within sight and range of the sentry.
     if (this.objectiveState('scout') === 'active' && !s.tagged && !this.hasSaid('scout_now')) {
       const d = Math.hypot(s.pos.e - g.pos.e, s.pos.n - g.pos.n, s.pos.h - g.pos.h);
-      if (d < 120 && this.lineOfSight(g.eye(), s.headPosition())) this.sayLineOnce('scout_now', 'm1.scout_now');
+      // (shakedown) And only when he is in the view: "There's your sentry" was said with a house in front of him.
+      this.sentrySeen = d < SENTRY_SAID.m && this.looksAt(s.headPosition(), SENTRY_SAID.m, SENTRY_SAID.cone) ? this.sentrySeen + dt : 0;
+      if (this.sentrySeen >= SENTRY_SAID.s && this.teachFree() <= this.elapsed) this.sayLineOnce('scout_now', 'm1.scout_now');
     }
     // Narrate the distraction window once per kind.
     if (s.state === GuardState.Distracted) {
@@ -672,8 +688,34 @@ export class Mission1 extends Mission {
     return M1_STORY.toasts![this.gull.isAirborne() ? 'toCoveAir' : 'toCove']!;
   }
 
+  /**
+   * (shakedown) What is in reach; but lunch done, the next chip on the bench is not offered again until the gull has
+   * left: "Snatch chip" stood there for as long as it did, and hid the way to the next order. (The press still works.)
+   */
+  private offered(): string {
+    const at = this.fedAt;
+    if (at && (this.nearCove() || dist2d(at, this.gull.pos) > FED_LEAVES_M)) this.fedAt = undefined;
+    if (this.fedAt && !this.beak && this.nearestItem(FED_REACH_M)?.isFood && this.wayPrompt()) return '';
+    return super.prompt();
+  }
+
+  /** (shakedown) On the way to the cove, or at it. */
+  private nearCove(): boolean {
+    return Math.hypot(this.gull.pos.e - M1.table.e, this.gull.pos.n - M1.table.n) < OWN_WAY_M;
+  }
+
+  /** (shakedown) The second sitting has its own words for a paper that lies about (secondPlan: `stray`). */
+  protected override lostWords(): string {
+    return this.sitting === 2 ? '' : super.lostWords();
+  }
+
+  /** (shakedown) Nor is the first look at the sentry shared with an aircraft: the warning began as a stranger came in to him. */
+  override quietSky(): boolean {
+    return this.sitting === 1 && this.objectiveState('scout') === 'active' && this.elapsed - this.coveAt < FIRST_LOOK_S && this.elapsed >= this.coveAt;
+  }
+
   override prompt(): string {
-    const base = super.prompt();
+    const base = this.offered();
     if (this.sitting === 2) return this.secondPlan(base);
     if (!this.running || this.objectiveState('scout') !== 'done' || this.objectiveState('dispatch') !== 'active' || this.beak) return base;
     const p = this.gull.isPerched() ? this.gull.perch : undefined;
@@ -909,7 +951,8 @@ export class Mission1 extends Mission {
       this.trouble?.log.note(this.elapsed, [this.sentry, this.watch.corporal].some((x) => x.noticing && !x.offDuty && !x.isBusy()) ? 'dispatch.seen' : 'dispatch.gone', 'borovsky', this.sentry.distractionKind() === 'water' ? 1 : 2);
       this.completeObjective('dispatch');
       this.setObjective('deliver', 'active');
-      this.sayLine('m1.got_dispatch');
+      // (shakedown) Not once it is out of the beak again: it was said 14 s after the sentry's cap had knocked it away.
+      this.sayLine('m1.got_dispatch', 0, undefined, () => this.beak !== this.dispatch);
       // (pushback, D163) On the way home the garrison's tank has its ranging shot: once, wide, and it costs nothing.
       this.garrison.callForRange();
     }
@@ -997,7 +1040,9 @@ export class Mission1 extends Mission {
     if (!this.lunchDone) {
       this.lunchDone = true;
       this.completeObjective('lunch');
-      if (!this.delivered) this.sayLine('m1.lunch_done');
+      this.fedAt = v3(this.gull.pos.e, this.gull.pos.n, this.gull.pos.h);
+      // (shakedown) The cove is given out when it is the next thing to do; at the cove already, it is not said again.
+      if (!this.delivered) this.sayLine('m1.lunch_done', this.nearCove() || this.objectiveState('dispatch') !== 'active' ? 1 : 0);
     }
   }
 
@@ -1063,9 +1108,10 @@ export class Mission1 extends Mission {
     this.setObjective('scout', 'active');
     this.setObjective('lunch', 'active');
     this.setObjective('dispatch', 'active');
+    // (shakedown) The roof's first line is about lunch, where the marker is; the cove waits for m1.lunch_done.
     this.sayLine(ownWay ? 'm1.own_way' : 'm1.perched');
     this.after(9, () => {
-      this.sayLine('m1.perched', 1);
+      if (ownWay) this.sayLine('m1.perched', 1);
       this.sayLine('m1.perched', 2);
     });
   }
