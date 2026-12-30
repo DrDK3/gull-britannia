@@ -34,7 +34,7 @@ describe('a paper lost from the beak, File 1 sat again', () => {
     m.gull.pos = v3(nest.e, nest.n, nest.h + 0.35);
     m.gull.vel = v3();
     m.gull.mode = Mode.Ground;
-    step(0.1);
+    step(0.9); // (landfall) longer than a second tap: miss.ts SET_DOWN_AFTER_S
     m.interact();
     expect(m.beak).toBeUndefined();
     m.carbon!.take();

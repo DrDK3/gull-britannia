@@ -1,8 +1,8 @@
 // End-to-end: accessibility, part 4 of 4: File 6 and the end of the campaign, checked with axe-core, in one page load.
 //
-//  i. No serious or critical violation on File 6's briefing (full dossier open) and on the epilogue.
-//  And File 6's end in order: the intercept is the Adjutant's last memorandum, the debrief is signed in Mother's own
-//  initials, then the epilogue with the credits over the river and the review, which files it and offers no next
+//  i. No serious or critical violation on File 6's briefing (full dossier open) and on the results, with the epilogue.
+//  And File 6's end in order: the intercept is the Adjutant's last memorandum, then the results: the
+//  epilogue, Mother's debrief in her own initials, the credits over the river; they file it and offer no next
 //  file; the title screen then says the campaign is complete.
 //
 // File 6 is built once; the operation is ended for the test (the missions suite flies it).
@@ -28,8 +28,8 @@ const { check, finish } = tally();
   await shown('.gb-brief-full');
   await scan('File 6 briefing, full dossier');
 
-  // File 6's end (finished for the test; the missions suite flies it): intercept, debrief, the epilogue with the
-  // credits over the river, the review; and the title screen says the campaign is complete.
+  // File 6's end (finished for the test; the missions suite flies it): the intercept, then the results with the
+  // epilogue at their head and the credits at their foot; and the title screen says the campaign is complete.
   await clickNow(page, 'Begin operation');
   await waitGate(page, 'ready');
   await clickNow(page, 'Keyboard only');
@@ -51,22 +51,25 @@ const { check, finish } = tally();
   check('File 6: the end of the file comes up', await waitScreen(page, 'results', 15000));
   const order6 = [];
   for (const [kind, next] of [
-    ['intercept', 'On to the debrief'],
-    ['debrief', 'Afterwards'],
-    ['epilogue', 'On to the review'],
+    ['intercept', 'On to the results'],
     ['review', null],
   ]) {
     const ok = await sheetIs(page, kind);
     order6.push(ok ? (await sheet(page)).kind : `not ${kind}`);
     if (kind === 'intercept') check('File 6: the intercept is the Adjutant’s last memorandum', /The Gull Question/.test(await page.textContent('.gb-overlay')));
-    if (kind === 'debrief') check('File 6: Mother signs in her own initials', /D\.M\.Y\./.test(await page.textContent('.gb-overlay')));
-    if (kind === 'epilogue') {
+    if (kind === 'review') check('File 6: Mother signs in her own initials', /D\.M\.Y\./.test(await page.textContent('.gb-overlay')));
+    if (kind === 'review') {
       check('File 6: the epilogue, and the credits over the river', (await page.locator('[data-epilogue-line]').count()) >= 4 && /Credits and licences/.test(await page.textContent('.gb-overlay')));
-      await scan('File 6 epilogue');
+      // (landfall, D667) The story before the reckoning: the epilogue stands above the debrief, and that above the figures.
+      check('File 6: the epilogue comes before the debrief and the figures', await page.evaluate(() => {
+        const [e, d, f] = ['[data-epilogue-line]', '[data-debrief]', '[data-figures]'].map((q) => document.querySelector(q));
+        return !!e && !!d && !!f && !!(e.compareDocumentPosition(d) & 4) && !!(d.compareDocumentPosition(f) & 4);
+      }));
+      await scan('File 6 results, with the epilogue');
     }
     if (next) await clickNow(page, next);
   }
-  check('File 6: intercept, debrief, afterwards and review, in that order', order6.join(' > ') === 'intercept > debrief > epilogue > review', order6.join(' > '));
+  check('File 6: the intercept, then the results, and no more', order6.join(' > ') === 'intercept > review', order6.join(' > '));
   const rv = await sheet(page);
   check('File 6: the review files it', rv.outcome === 'complete' && rv.done.includes('m6'), `${rv.done}`);
   check('File 6: the last file offers no next file', !rv.buttons.some((b) => /Proceed/.test(b)), rv.buttons.join(' | '));

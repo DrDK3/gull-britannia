@@ -264,6 +264,11 @@ body,
   font-style: italic;
 }
 
+/* (landfall, O-128 1e) Who, and since when: under the line that raises the question. */
+.gb-since {
+  margin-top: -8px;
+}
+
 .gb-credits {
   margin-top: 14px;
 }
@@ -930,6 +935,32 @@ body,
 .gb-remark {
   font-style: italic;
   margin: 6px 0;
+}
+
+/* (landfall) A telephone on its side: the front page has just said it, and here it put File 1 under the fold. */
+@media (max-height: 500px) and (max-width: 899px) {
+  .gb-title .gb-since {
+    display: none;
+  }
+}
+
+/* (landfall, O-130) The one results page: the debrief holds its photograph; what is new, a line each that opens its paper. */
+.gb-results-debrief {
+  display: flow-root;
+  margin-bottom: 12px;
+}
+
+.gb-new > .gb-new-line {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  text-align: left;
+}
+
+.gb-new-line svg {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: middle;
 }
 
 .gb-debrief {
@@ -1918,6 +1949,11 @@ body,
   text-align: center;
 }
 
+/* (landfall) On the results page there is a paragraph or more of it, beside its rule: set as type, not as a notice. */
+.gb-results .gb-debrief {
+  text-align: left;
+}
+
 /* A mission's cue (File 2's column at the stand): bold while it is the moment (its words come in capitals, so that
    the unit after the number stays a small s). */
 .gb-cue {
@@ -1941,6 +1977,23 @@ body,
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+/* (landfall, O-128 1c) A new rung: the plate that already says it is underlined for a moment. Nothing under reduced motion. */
+.gb-ladder[data-level] {
+  animation: gb-rung-new 2.4s ease-out both;
+}
+
+@keyframes gb-rung-new {
+  from {
+    box-shadow: 0 0 0 0.25em currentcolor;
+  }
+  60% {
+    box-shadow: 0 0 0 0.12em currentcolor;
+  }
+  to {
+    box-shadow: 0 0 0 0 transparent;
+  }
 }
 
 .gb-rungs {
@@ -2421,6 +2474,62 @@ body,
 }
 
 /*
+ * (landfall, O-128 1b) The item's own mark: a small ring over the thing with a point down to it. Half the pin's size, so
+ * that it does not shout; larger and named (Hud.tsx) when something stands before the thing. Open or filled says
+ * whether a press would take it, by shape and not by colour alone. Nothing about it moves of itself.
+ */
+.gb-mark-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  visibility: hidden;
+  will-change: transform;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gb-mark-item svg {
+  display: block;
+  width: 1.1em;
+  height: 1.4em;
+  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.9));
+}
+
+.gb-mark-item[data-behind] svg,
+.gb-mark-reach svg {
+  width: 1.5em;
+  height: 1.9em;
+}
+
+.gb-mark-item circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.2;
+  paint-order: stroke;
+}
+
+.gb-mark-item path {
+  fill: var(--accent);
+  stroke: var(--plate-solid);
+  stroke-width: 1.4;
+}
+
+.gb-mark-reach circle {
+  fill: var(--accent);
+  stroke: var(--plate-solid);
+  stroke-width: 2.4;
+}
+
+.gb-mark-name {
+  padding: 0.05em 0.45em;
+  font-weight: 700;
+  white-space: nowrap;
+  border-color: var(--accent);
+}
+
+/*
  * The paper plate, tried against the ink plate and not chosen (reports/agents/interface.md has the pictures): the same
  * HUD on the dossier's paper with ink type. Not reachable from the game; a class on <body> turns it on, so that the
  * choice can be looked at again in one line.
@@ -2598,6 +2707,7 @@ body.gb-hud-paper .gb-ruled {
   .gb-stamp-hud,
   .gb-toast,
   .gb-order-note,
+  .gb-ladder[data-level],
   .gb-arrive {
     animation: none;
   }
@@ -2608,6 +2718,7 @@ body.gb-hud-paper .gb-ruled {
 .gb-reduced .gb-stamp-hud,
 .gb-reduced .gb-toast,
 .gb-reduced .gb-order-note,
+.gb-reduced .gb-ladder[data-level],
 .gb-reduced .gb-arrive {
   animation: none;
 }
@@ -3055,25 +3166,6 @@ body.gb-hud-paper .gb-ruled {
 }
 
 /* The end sheet's "Honours and awards": one line each, the ribbon at its head. */
-.gb-honours-list {
-  list-style: none;
-  padding: 0;
-  margin: 6px 0 8px;
-}
-
-.gb-honours-list li {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  margin: 4px 0;
-}
-
-.gb-honours-list .gb-ribbon-bar {
-  flex: none;
-  align-self: flex-start;
-  margin-top: 0.2em;
-}
-
 /* The award in play: an ink plate under the watch, its ribbon at the left. It fades in; under reduced motion it simply appears. */
 .gb-hudroot .gb-medal-toast {
   display: flex;
@@ -3653,13 +3745,6 @@ html:has(.gb-touch) {
 }
 
 /* The end sheet's line. */
-.gb-run-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 6px 0;
-}
-
 /* The plate in play: the award's place and manner. */
 .gb-hudroot .gb-sighting {
   display: flex;

@@ -172,6 +172,11 @@ export class Guard {
   stoodDown = false;
   /** The mission's alert level as he feels it (0 calm … 3 alarmed): he looks higher, and checks the sky. */
   vigilance = 0;
+  /**
+   * (O-129) What he remembers of a gull at the thing he guards, as how many times quicker he is to be sure of it
+   * (trouble.ts `Grudge`): 1 is a man with nothing to remember.
+   */
+  wary = 1;
   /** Deliberate hits he has taken. */
   hitsTaken = 0;
   /** The tell he is giving now (the line, or '…' for a movement alone), until he leaves the step. */
@@ -716,7 +721,7 @@ export class Guard {
     this.noticing = true;
     this.lastSeen = { ...g.pos };
     const t = lerp(0.75, 3.4, clamp(d / this.viewRange, 0, 1));
-    let gain = ((note * 100) / t) * this.priming;
+    let gain = ((note * 100) / t) * this.priming * this.wary;
     if (busy) gain *= 0.3;
     // Odd behaviour makes him wonder; only an offence makes him sure.
     const cap = note < OFFENCE_NOTE ? ODD_SUSPICION_CAP : ALERT_AT;

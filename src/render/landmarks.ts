@@ -18,7 +18,9 @@ import { Front } from './landmarks67/front'; // Gull Britannia: (kingswear7)
 import { ROW, YORK_HOUSE } from './landmarks67/embankmentPlan'; // Gull Britannia: (fronts)
 import { closeBayFace, cottageHospitalFront } from './landmarks67/fronts';
 import { fourEmbankmentFront, oneTheQuayFront, raleighFront, threeEmbankmentFront, twoEmbankmentFront, yorkHouseFront } from './landmarks67/embankment'; // Gull Britannia: (fronts)
-import { DRESS, DRESS_GLSL, DRESS_PARS, DRESSED, KIT_NIGHT, isPane, paneColour, panelColour } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
+import { DRESS, DRESS_GLSL, DRESS_PARS, DRESSED, KIT_NIGHT, copingColour, isPane, leadFlatColour, paneColour, panelColour } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
+import { flatRelief } from './fabric/leadFlat'; // Gull Britannia: (leads)
+import { BUMP_GLSL } from './bump';
 import { GOODS_SHEET, goodsPlace } from './fabric/goods'; // Gull Britannia: (vitrine)
 import { PATINA_PARS_GLSL, patinaUniforms } from './patina'; // Gull Britannia: (patina)
 
@@ -1088,6 +1090,9 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
         ${rubbleGlsl('kHash', 'kNoise')}
         ${PATINA_PARS_GLSL}
         ${DRESS_PARS}
+        vec2 kGx;
+        vec2 kGy;
+        ${BUMP_GLSL}
         #ifdef KIT_CLOSE
         uniform vec4 uCloseEye;
         #endif`,
@@ -1122,8 +1127,8 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
           kB = texture2D(uTile, kq * vec2(0.27, 0.019) + 0.17);
           kC = texture2D(uTile, kq * 0.037 + 0.31);
           float kNear = 1.0 - smoothstep(16.0, 26.0, length(vViewPosition));
-          vec2 kGx = dFdx(vColor.xy); // Gull Britannia: (vitrine) a display's footprint (DRESS.goods), taken outside every branch
-          vec2 kGy = dFdy(vColor.xy);
+          kGx = dFdx(vColor.xy); // Gull Britannia: (vitrine) a display's footprint (DRESS.goods), taken outside every branch
+          kGy = dFdy(vColor.xy);
           ${DRESS_GLSL} if (vFaceK > 0.5 && vFaceK < 1.5) {
             float kh;
             if (abs(kn.y) < 0.7) diffuseColor.rgb = rubbleWall(kp, kfw, diffuseColor.rgb, kh);
@@ -1219,7 +1224,11 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
             diffuseColor.rgb *= 1.0 + 0.3 * (kC.g - 0.5) + 0.2 * (kA.r - 0.5);
             if (kLead) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.092, 0.088, 0.08), 0.45 * smoothstep(0.35, 0.9, 0.6 * kA.r + 0.4 * kC.g));
             else diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.255, 0.26, 0.232), 0.5 * mix(0.17, patSpots(kA.b, 0.79, 0.0), kf2) * smoothstep(0.35, 0.8, kC.b));
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.42, 0.4), 0.6 * step(0.7, kn.y) * step(0.94, kA.b) * step(0.7, kC.r) * kf2);
+            if (kn.y > 0.7) {
+              // Gull Britannia: (leads) droppings of a gull's size: cut from the tile they were white pools half a metre long.
+              vec2 kg = flDropped(vKitP.xz, vec2(kmpp + 1e-4), 9.0, 0.1);
+              diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.42, 0.42, 0.4), 0.75 * kg.x), vec3(0.085, 0.08, 0.055), 0.7 * kg.y);
+            }
             diffuseColor.rgb *= 1.0 - 0.36 * uWet;
             kitRough = mix(0.85, 0.46, uWet * step(0.3, kn.y));
           } else if (vFaceK < 0.5 || vFaceK > 13.5 && vFaceK < 14.5 || vFaceK > 15.5 && vFaceK < 16.5) {
@@ -1236,6 +1245,14 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
             diffuseColor.rgb *= 1.0 - 0.16 * uWet;
           }
         }`,
+      )
+      // Gull Britannia: (leads) a roll of lead has a lit side and a shaded one (fabric/leadFlat.ts); every other surface is as it was.
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        vec2 kitD = ${flatRelief('kitH', 'kitHK')};
+        kitD += vec2(dot(kitTilt, kGx), dot(kitTilt, kGy)) / vec2(max(length(dFdx(vViewPosition)), 1e-5), max(length(dFdy(vViewPosition)), 1e-5));
+        if (kitHK > 0.0) normal = bumpTilt(-vViewPosition, normal, kitD * bumpFade(10.0, 40.0), faceDirection);`,
       )
       // Gull Britannia: (fronts) a landmark's window glass is smooth where there is a sky to mirror, and lit at dusk.
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix(min(roughnessFactor, kitRough), 0.13, kitGloss);')
@@ -1320,7 +1337,7 @@ export class Kit {
     const own = SLATE_HEX.has(hex) ? KIT_FACE.slate : this.surface || (this.named?.get(hex) ?? KIT_FACE.plain); // Gull Britannia: (houses2)
     // Gull Britannia: (fronts) a pane's vertices say where on it they are; any other face has the builder's colour.
     const face = this.dressed && own === KIT_FACE.plain ? (DRESSED.get(hex) ?? own) : own;
-    const pane = isPane(face) ? paneColour(geo.getAttribute('position'), m, geo.index) : face === DRESS.panels ? panelColour(geo.getAttribute('position'), geo.index) : undefined;
+    const pane = isPane(face) ? paneColour(geo.getAttribute('position'), m, geo.index) : face === DRESS.panels ? panelColour(geo.getAttribute('position'), geo.index) : face === DRESS.coping ? copingColour(geo.getAttribute('position'), geo.index) : face === DRESS.leadFlat ? leadFlatColour(geo.getAttribute('position'), geo.index) : undefined;
     const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(m);
     if (!smooth || !g.getAttribute('normal')) g.computeVertexNormals();
     const p = g.getAttribute('position');

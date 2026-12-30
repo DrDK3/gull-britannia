@@ -169,7 +169,8 @@ describe('free flight with its people about', () => {
     const m = new FreeFlight(world, 'calm').init();
     m.start();
     expect(m.guards.length).toBe(0);
-    expect(m.npcs.length).toBe(ROUNDS.length);
+    // handoff: (cove) Bayard's Cove has four of its own (cove.ts).
+    expect(m.npcs.filter((n) => !n.id.startsWith('cove_')).length).toBe(ROUNDS.length);
     expect(m.npcs[0]!.id).toBe('archivist');
     const [e, n] = passageAt(6.4, 2.0);
     m.gull.spawn(v3(e, n, PASSAGES.floor), 0);

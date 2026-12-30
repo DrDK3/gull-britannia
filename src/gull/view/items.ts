@@ -18,6 +18,7 @@ import { laid, laidRing, layOn, lettering, mix, sheet, speck, steps, sweep, tint
 import { cone, glass, knight, loaf, salmon, sausages } from './additionItems';
 import { binoculars } from './m2props'; // (sitting2)
 import { PAL } from './palette';
+import { draughtsman, paperBoat, ticket } from './coveProps';
 import { buildPayoffItem } from './payoffProps';
 import { Mesher, PropShop } from './props';
 import { ball, tube } from './shapes';
@@ -729,7 +730,7 @@ export function seenScale(d: number, most: number = SEEN.most): number {
   return Math.min(most, Math.max(1, d / SEEN.near));
 }
 
-const BUILD: Partial<Record<Kind, (m: Mesher, held: boolean) => void>> = { chip: (m) => chip(m), pasty, bun, crust, fishhead, worm, crab, sandwich, potato, biscuit, chips, dispatch, document, dossier, annex, carbon, warrant, minute, paper, sandal, tin, lid, wheel, film, salmon, loaf, sausages, glass, knight, cone, binoculars, mug };
+const BUILD: Partial<Record<Kind, (m: Mesher, held: boolean) => void>> = { chip: (m) => chip(m), pasty, bun, crust, fishhead, worm, crab, sandwich, potato, biscuit, chips, dispatch, document, dossier, annex, carbon, warrant, minute, paper, sandal, tin, lid, wheel, film, salmon, loaf, sausages, glass, knight, cone, binoculars, mug, draughtsman, ticket, paper_boat: (m) => paperBoat(m, 0.2) };
 /** What hangs from the bill otherwise than it lies. */
 const HANGS: ReadonlySet<Kind> = new Set<Kind>(['annex', 'carbon', 'worm', 'sausages']);
 

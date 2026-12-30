@@ -156,6 +156,8 @@ export const RECIPES: Record<string, Recipe> = {
   poop: { group: 'gull', note: 'Bombs away (a modest sound).', len: 0.22, layers: [tone('sine', [[0, 950], [0.06, 480]], 0.003, 0.06, 0.22)] },
   splat: { group: 'gull', note: 'A hit.', len: 0.52, layers: [hiss(0.002, 0.15, 0.5, { type: 'lowpass', f: 1100, q: 1, track: true }), tone('sine', [[0, 220], [0.12, 70]], 0.002, 0.12, 0.35)] },
   grab: { group: 'gull', note: 'Picking something up.', len: 0.26, layers: [tone('triangle', [[0, 520], [0.08, 920]], 0.003, 0.08, 0.32)] },
+  // handoff: (landfall) the beak closing on nothing (game/miss.ts).
+  snap: { group: 'gull', note: 'The beak closing on nothing.', len: 0.12, caption: 'The beak closes on nothing', layers: [tone('triangle', [[0, 900], [0.05, 620]], 0.002, 0.05, 0.22)] },
   gulp: { group: 'gull', note: 'Swallowing.', len: 0.57, layers: [tone('sine', [[0, 320], [0.28, 110]], 0.01, 0.27, 0.42, { vib: { hz: 18, depth: 40 } })] },
   squawk: { group: 'gull', note: 'The long call: kyow-kyow-kyow.', len: 1.6, layers: [kyow(0), kyow(0.19), kyow(0.38)] },
   flock: { group: 'gull', note: 'Gulls answering.', len: 2, layers: [ref('squawk', 0, 0.85, -3), ref('squawk', 0.13, 0.94, -4), ref('squawk', 0.26, 1.03, -5), ref('squawk', 0.39, 1.12, -6)] },

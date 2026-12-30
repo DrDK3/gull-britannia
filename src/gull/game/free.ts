@@ -4,10 +4,13 @@
  * stood on for a moment is fixed, with a stamp, a sound and a word from Mother. The marker shows the nearest station
  * not yet fixed, unless the player has turned it off (`pin`). Nothing fails and nothing is timed.
  */
+import { PermitsTrouble } from './permits'; // (mischief, O-129)
 import { ADDITION_LINES } from './additions67';
 import { BATTERY_LINES } from './battery';
 import { MARKET_LINE, inMarketYard, marketPerches } from './market';
+import type { AmbientGull } from './ambient';
 import { CastleFolk } from './castleFolk';
+import { Cove, hasCove } from './cove';
 import { gunportGull } from './gunportGull';
 import { EMBRASURES, PASSAGES, PASSAGE_MOUTHS, inPassages, passageAt, passagePerches, passageUI } from './passages';
 import { CRUISER } from './cruiser';
@@ -82,6 +85,8 @@ export const GUNPORT_SAID_M = 40;
 export const GUNPORT_LINE = 'Those gunports in the Old Battery have no glass in them, Scrumpy. Somebody is in there with a lamp.';
 /** (finder, Y-1) The gunport's gull is listed among the town's gulls within this of the battery (m). */
 export const GUNPORT_GULL_SEEN_M = 450;
+/** (cove) The gull by the old nest over Bayard's Cove is among the town's gulls within this of it (m). */
+export const COVE_GULL_SEEN_M = 340;
 const GUNPORT_AT = passageAt(7.7, 0);
 /** (finder, Y-17) A station's own line is not said if the find was said this recently (s): it would say it twice. */
 const FIND_FRESH_S = 30;
@@ -124,6 +129,8 @@ export class FreeFlight extends Mission {
   private readonly gunportBird = gunportGull(0);
   /** (castlefolk, O-96) The people about the castle, where the bake has its passages. */
   castle?: CastleFolk;
+  /** (cove, O-130) Bayard's Cove and its people, where the world has the cove (cove.ts). */
+  cove?: Cove;
   /** (finder) When the find was said (s), or -1. */
   private foundAt = -1;
   /** (the lead, O-38) The paddle steamer as a mover, where the world has her, and the station's perch on her roof. */
@@ -294,6 +301,7 @@ export class FreeFlight extends Mission {
     }
     // (market, O-65) The Pannier Market's perches, from its plan.
     for (const p of marketPerches((e, n) => this.world.groundAt(e, n))) this.addPerch(p.id, v3(p.e, p.n, p.h), p.name);
+    this.buildCove();
     this.buildSteamer();
     // Every survey station is a perch: the landing assist finds it, and the gull settles on it.
     for (const s of STATIONS) {
@@ -314,6 +322,24 @@ export class FreeFlight extends Mission {
       this.spots.set(s.id, at);
       if (!this.perches.some((p) => Math.hypot(p.pos.e - at.e, p.pos.n - at.n) < 1.6 && Math.abs(p.pos.h - at.h) < 1)) this.addPerch(`survey:${s.id}`, at, s.name);
     }
+  }
+
+  /** (cove, O-130) Bayard's Cove, its people and its three things to find: no marker and no order leads to them. */
+  private buildCove(): void {
+    if (!hasCove(this.world)) return;
+    this.cove = new Cove(this);
+    this.npcs.push(...this.cove.npcs);
+  }
+
+  /** (cove) The two things to be found in Bayard's Cove, while they lie where they are to be found. */
+  protected override keepsQuiet(it: Item): boolean {
+    return !!this.cove?.toBeFound(it);
+  }
+
+  /** (cove) The town's gulls, with the one by the old nest first while the gull is near enough to see it. */
+  private withCoveGull(gulls: AmbientGull[]): AmbientGull[] {
+    const c = this.cove;
+    return c && Math.hypot(this.gull.pos.e - c.bird.pos.e, this.gull.pos.n - c.bird.pos.n) < COVE_GULL_SEEN_M ? [c.bird, ...gulls] : gulls;
   }
 
   /**
@@ -498,6 +524,13 @@ export class FreeFlight extends Mission {
     return g.isAirborne() ? 'Fly up over the roof first: hold {flap}. The pin is above you.' : 'The pin is on the roof above you. Hold {flap} to take off and climb over it.';
   }
 
+  /** (O-129) The permit checks' trouble (permits.ts): a drop on a sentry's list, and what comes of it. */
+  readonly permits = new PermitsTrouble(this);
+
+  protected override onSplat(at: V3): void {
+    this.permits.splat(at);
+  }
+
   protected override onStart(): void {
     this.music('free');
     const mother = tagOf('mother');
@@ -525,7 +558,9 @@ export class FreeFlight extends Mission {
   protected override tick(dt: number): void {
     const g = this.gull;
     this.castle?.step(dt, g.pos, g.mode === Mode.Ground);
+    this.cove?.step(dt);
     const mother = tagOf('mother');
+    this.permits.tick();
     this.watchCone();
     this.mindPaper(dt);
     this.sendFor();
@@ -536,7 +571,7 @@ export class FreeFlight extends Mission {
     // (finder, Y-1) The gunport's gull, among the town's gulls while the gull is within sight of the battery: first in
     // the list, which the view draws the first sixteen of.
     if (this.world.rooms.length && Math.hypot(g.pos.e - GUNPORT_AT[0], g.pos.n - GUNPORT_AT[1]) < GUNPORT_GULL_SEEN_M) this.ambient = [gunportGull(this.elapsed, this.gunportBird), ...this.flock.gulls];
-    else if (this.ambient !== this.flock.gulls) this.ambient = this.flock.gulls;
+    else this.ambient = this.withCoveGull(this.flock.gulls);
     if (!this.cruiserSaid && Math.hypot(g.pos.e - CRUISER.e, g.pos.n - CRUISER.n) < CRUISER_SAID_M) {
       this.cruiserSaid = true;
       this.say(mother, CRUISER_LINE, 6, 'normal');

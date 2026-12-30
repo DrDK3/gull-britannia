@@ -19,6 +19,7 @@ import type { Mission7 } from './m7';
 import type { Mission8 } from './m8';
 import type { Mission9 } from './m9';
 import { FILE_IDS, STORY, line, secondOf, type FileId, type PersonnelEntry } from './story';
+import { troubleReport } from './story/trouble';
 
 /** Decides one citation or reprimand. `null`: cannot be decided yet (the reason is in NOT_DECIDED). */
 export type AwardRule = ((m: Mission, f: RunFacts) => boolean) | null;
@@ -28,6 +29,8 @@ export interface FileRules {
   awards: Record<string, AwardRule>;
   /** Which of the intercept's `alt` bodies to use (its index), or undefined for the main body. */
   intercept?: (m: Mission, f: RunFacts, r: Results) => number | undefined;
+  /** (O-129) A report written from what the player did (trouble.ts), in place of the story's own when there was trouble. */
+  report?: (m: Mission, f: RunFacts, r: Results) => { heading: string; body: string[]; footnote: string } | undefined;
   /** The Committee's standing remarks: put before and after the mission's own. */
   remarks?: (m: Mission, f: RunFacts, r: Results) => { first: string[]; last: string[] };
 }
@@ -83,6 +86,10 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       if (m.stats.carryingSeen) return 1;
       if (!f.distractions['borovsky']?.length && m.stats.teaHits === 0 && m.stats.guardHits === 0) return 0;
       return undefined;
+    },
+    report: (m) => {
+      const x = (m as Mission1).trouble;
+      return x && troubleReport(x.log, (m as Mission1).watch.clockFrom ?? 0);
     },
     remarks: (_m, _f, r) => ({
       first: r.outcome === 'complete' ? only(committee('m1', 'Always.')) : [],
@@ -239,6 +246,7 @@ export function fileRecord(m: Mission, facts: RunFacts, r: Results): FileRecord 
   const body = chosen ? chosen.body : i.body;
   // The minute in another hand answers the report above it: an alternative body may bring its own (F-8).
   const footnote = chosen?.footnote ?? i.footnote;
+  const own = second ? undefined : rules?.report?.(m, facts, r);
   const awarded: PersonnelEntry[] = [];
   const undecided: string[] = [];
   for (const p of story.personnel) {
@@ -254,7 +262,7 @@ export function fileRecord(m: Mission, facts: RunFacts, r: Results): FileRecord 
     title: story.title,
     number: story.number,
     outcome: r.outcome,
-    intercept: { heading: i.heading, body, footnote },
+    intercept: own ? { heading: own.heading, body: own.body, footnote: own.footnote } : { heading: i.heading, body, footnote },
     debrief: r.debrief,
     remarks: second ? { first: lost ? [] : second.committee.filter((c) => c.when === 'Always.').map((c) => c.text), last: [] } : (rules?.remarks?.(m, facts, r) ?? { first: [], last: [] }),
     ...(second ? { sitting: 2 as const } : {}),
