@@ -9,6 +9,6 @@
   { "name": "08_down_river", "at": 18200, "look": [546, -691, 22], "hud": 1, "leg": "the river to the castle" },
   { "name": "09_light", "at": 23400, "look": "boat", "leg": "the castle, the light coming down" },
   { "name": "10_chain", "at": 29300, "look": "boat", "leg": "the boat at the chain" },
-  { "name": "11_dorothy", "at": 29960, "look": [485, -597, 5], "leg": "the castle to the Dorothy May" },
+  { "name": "11_dorothy", "at": 30170, "look": [485, -597, 5], "leg": "the castle to the Dorothy May" },
   { "name": "12_end", "at": 31600, "look": [0, 100, 20], "leg": "the end, up the river" }
 ]

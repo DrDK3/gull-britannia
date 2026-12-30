@@ -4,7 +4,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 src, out = sys.argv[1:3]
 NAME = {'today': 'Today', 'dusk': 'Late dusk', 'moon': 'Moonlight', 'dark': 'Dark under cloud'}
-ROWS = [('01_nest', '22.05, the start'), ('03_climb', '22.12, the first climb'), ('08_down_river', '22.31, down river'), ('09_light', '22.37, the castle and the searchlight'), ('12_end', 'The end')]
+ROWS = [('01_nest', '22.05, the start'), ('03_climb', '22.12, the first climb'), ('06_to_office', '22.20, along the Embankment'), ('08_down_river', '22.31, down river'), ('10_chain', '22.44, the castle and the searchlight'), ('12_end', '22.46, the end')]
 try: font = ImageFont.load_default(20)
 except TypeError: font = ImageFont.load_default()
 def sheet(cells, cols, path):
