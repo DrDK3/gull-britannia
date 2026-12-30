@@ -491,6 +491,11 @@ export class Mission5 extends Mission {
     return this.watch.gateHold && this.watch.dog.doing === 'held' && this.film.state === ItemState.Placed;
   }
 
+  /** (secondlook, row 20) At mid-river the marker stands on the circle until the gull is in it: from the paddle box, 4 m off, it was gone and the box's own roof hid the circle. */
+  override markerNear(): number | undefined {
+    return !this.exchanged && this.beak === this.wheel && this.midRiver() ? this.circle.radius : undefined;
+  }
+
   /** (V-7) The wheel in the beak and the circle in reach to take it now. */
   atCircle(): boolean {
     return !!this.beak && this.dropInRange(this.beak) === this.circle;

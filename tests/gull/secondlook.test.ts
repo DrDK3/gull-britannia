@@ -239,6 +239,9 @@ describe('File 5: the wait for mid-river (row 20)', () => {
     p.hold(0.2);
     expect(m5.midRiver()).toBe(true);
     expect(off()).toBeLessThan(0.4);
+    // And the marker stands on it, over the box's own roof, which hides the chalk from the box.
+    expect(dist(m.gull.pos, m5.circle.pos)).toBeLessThan(6);
+    expect(m5.markerNear()).toBeLessThan(2);
     const faced = m.gull.faced;
     p.hold(6, {}, () => (p.look(m.gull.yaw + 2, 0), false));
     expect(m.gull.faced).toBe(faced);
