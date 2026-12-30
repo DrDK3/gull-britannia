@@ -74,11 +74,44 @@ Who: the street's people and what they hold and lead (as before, now by the same
 
 ## The gull against pale things
 
-@@GULL@@
+**Measured first, on a flight** over the lower town, the Embankment and the river (`tests/gull/nearlensflight.test.ts` makes it, `tools/nearlens/against.cjs` plays it in the browser): each frame drawn with and without her, her own pixels against the ring of picture round them. "Apart" is the distance in colour (L\*a\*b\*); under 10 is what an eye passes over. Balanced, fair weather, 42 frames, the same for each:
+
+| Her grey back | Apart, middle frame | Apart, worst tenth | Frames under 10 | Outline lost, middle frame |
+| --- | --- | --- | --- | --- |
+| **As it is** (0x8a95a4) | 27.6 | 17.3 | 0 | 8% |
+| Darker (0x74828f), a smaller rim | 23.5 | 13.5 | 0 | 9% |
+| Darkest (0x66727f), a smaller rim | 20.0 | 10.5 | 4 | 11% |
+
+She is L\* 73 against 45 behind her. Under the overcast (12 frames) she is 57 to 67 against 24 to 40, and 20 to 37 apart. So over ground and water her paleness is what shows her, and the darker back that agent `cove` and I both expected to help is worse in all 42 frames. It was built, measured and taken out.
+
+**Where she is lost** is before a bright sky. In that flight (8,207 frames) the chase camera, which stands above her, has sky behind her in none; in the fort's yard in 2 frames of 2,866; at the station in none. It takes a look up from below.
+
+**What was built**: by day, when nothing but sky is behind her (three lines past her, followed over the ground's tops), her light is turned down to 36 to 45 per cent, a little cool, as any bird is seen with the light behind it. Feathers the sun comes through keep more. It eases in over a quarter of a second in the chase view and is off in rooms, at night and in the first person view. Nothing changes over ground.
+
+From below, before a white cloud, the same instant (`gull-sky.jpg`):
+
+| | Bird, L\* | Behind, L\* | Difference | Outline within 10 of its ground |
+| --- | --- | --- | --- | --- |
+| Fair, before | 71.0 | 81.2 | −10 | 41% |
+| Fair, after | 59.6 | 81.1 | **−22** | 36% |
+| Overcast, before and after | 46 | 75 | −28 | 8% |
+
+**On `cove`'s eight places nothing changes.** Seven are over ground or water. (The quay's setts give −7 there, but that reading counts her shadow with her; in the picture she is plain.) The eighth (`g5_sky`, +2 L\* and 52 per cent of the outline) is level with the skyline: the wooded hill is behind her body and cloud just over her wings. The rule leaves it alone on purpose, because she would then be dark on dark trees. **That view is not mended.** It is a placed camera, lower than the chase camera stands.
+
+Not measured: Smooth, and a hazy day's flight. The bird's shader has no preset in it, and the hazy view of the skyline looks like the fair one.
+
+Other ways, if the owner wants more: a darker back (worse, above); the lens a little higher in level flight, which keeps ground behind her (it costs the view ahead); more black in the wing tips than the bird has (not true).
 
 ## What it costs
 
-@@COST@@
+At a view with people close (`n1_people_close`, added to `tools/budget/views.cjs`), `tools/budget.cjs`, the build before against the build now:
+
+| Preset | Draw calls | Triangles | Programs |
+| --- | --- | --- | --- |
+| Balanced | 821 → 821 | 7.12 M → 7.13 M | 125 → 127 |
+| Smooth | 406 → 406 | 3.30 M → 3.30 M | 73 → 75 |
+
+No new pass and no cap raised; the `budget` and `gate` suites pass. Two programs more are the files' people and their normals. The two builds also differ by what else came with `lead/b10`, which may be some of it. The camera's own work is 0.03 ms a frame in the middle and 0.2 ms at the worst hundredth, in the office and the market. The fade is a few sums a fragment on people only; on a real card it was not timed, here there is none.
 
 ## Checks
 
