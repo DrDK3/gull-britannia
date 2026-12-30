@@ -286,4 +286,17 @@ const sheetIs = (page, kind) =>
     15000,
   );
 
-module.exports = { launch, openGame, watchShaders, REFUSED_DRAW, tally, waitGate, waitScreen, waitFor, click, clickNow, drawn, still, reload, scanner, sheet, sheetIs };
+/**
+ * The megabytes of JavaScript heap the page keeps once what nobody holds has been collected (C-16). Not the buffers:
+ * the scenery's vertices are counted apart, and the budget suite caps their triangles.
+ */
+async function heapKept(page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('HeapProfiler.collectGarbage');
+  await cdp.send('HeapProfiler.collectGarbage');
+  const { usedSize } = await cdp.send('Runtime.getHeapUsage');
+  await cdp.detach().catch(() => {});
+  return usedSize / 1048576;
+}
+
+module.exports = { launch, openGame, watchShaders, REFUSED_DRAW, tally, waitGate, waitScreen, waitFor, click, clickNow, drawn, still, reload, scanner, sheet, sheetIs, heapKept };

@@ -1332,6 +1332,16 @@ export class Kit {
     return this.fine ?? this;
   }
 
+  /**
+   * Gull Britannia: (the lead, C-16) lets the lists go once the kit's mesh is made. They are plain numbers, eight bytes
+   * each, and a kit outlives its builder wherever one closure of the builder's is kept (a material's, a callback's):
+   * the town's three kits held about 100 MB for as long as the page was open. Called by the scene's builder only
+   * (src/render/dart.ts): a test's kit keeps its lists.
+   */
+  release(): void {
+    this.pos.length = this.nor.length = this.col.length = this.face.length = 0;
+  }
+
   /** Add a geometry (local space) transformed by m, in one colour. `smooth` keeps its own normals (a dome, a drum). */
   add(geo: THREE.BufferGeometry, m: THREE.Matrix4, hex: number, smooth = false): void {
     const own = SLATE_HEX.has(hex) ? KIT_FACE.slate : this.surface || (this.named?.get(hex) ?? KIT_FACE.plain); // Gull Britannia: (houses2)

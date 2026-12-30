@@ -367,6 +367,9 @@ export class Roofscape {
       lines.name = 'roofscape-aerials';
       g.add(lines);
     }
+    // Gull Britannia: (the lead, C-16) the lists are in the meshes now, and this object is kept for its aerials' light
+    // (setNight): let go, they are 96 MB of plain numbers a page no longer holds.
+    this.pos.length = this.nor.length = this.col.length = this.mark.length = this.lines.length = 0;
     return g;
   }
 

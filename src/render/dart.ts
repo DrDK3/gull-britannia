@@ -690,6 +690,7 @@ export class DartScene {
         this.frontsNear = new CloseLevel(this.closeKit, input.detail === 'low');
         this.nearThings.group.add(this.frontsNear.group);
       }
+      this.closeKit?.release(); // Gull Britannia: (the lead, C-16) the near level has its own small copy (Kit.release)
       this.closeKit = undefined;
       this.fixed.add(this.nearThings.group);
       this.step('near-things');
@@ -2336,10 +2337,15 @@ export class DartScene {
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.name = 'buildings';
       this.fixed.add(mesh);
+      // Gull Britannia: (the lead, C-16) the walls are in the mesh now. This function's closures are kept (the kit's
+      // ground, the builders' callbacks below), and with them every list it named: about 80 MB of plain numbers here.
+      t.pos.length = t.nor.length = t.col.length = t.wall.length = t.gnd.length = t.face.length = 0;
     }
     for (const m of trades.meshes(mat)) this.fixed.add(m); // Gull Britannia: (trades) sheets on their walls, drawing only
     if (kit.pos.length) this.fixed.add(kit.mesh('landmark-details'));
     if (kit.fine.pos.length) this.fixed.add(kit.fine.mesh('landmark-fine')); // Gull Britannia (agent landmarks2)
+    kit.release(); // Gull Britannia: (the lead, C-16) both are meshes now (Kit.release)
+    kit.fine.release();
     if (this.batteryInside) this.fixed.add(this.batteryInside); // Gull Britannia: (passages) the battery's inside, near
     this.fixed.add(roofscape.group());
     // The Royal Dart Yacht Club as itself, with its terrace and sea wall; its ensign flies from the flagstaff's gaff

@@ -8,7 +8,7 @@
 //
 // The keys are real key events. The game's clock is stepped by the script while they are held (a software renderer
 // draws a frame every second or more, and the game advances at most a tenth of a second a frame).
-const { launch, openGame, tally, waitGate, waitScreen, waitFor, drawn } = require('./lib.cjs');
+const { launch, openGame, tally, waitGate, waitScreen, waitFor, drawn, heapKept } = require('./lib.cjs');
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
@@ -51,6 +51,13 @@ const read = (page) =>
   const browser = await launch();
   const { page, errors } = await openGame(browser, url);
   await drawn(page, 2);
+
+  // ---------------------------------------------------------------- what the page keeps (C-16)
+  // The town's builders once left their lists behind them (roofs, walls, the landmarks' kits, the quay walls): 439 MB
+  // kept at the title where it is 162 MB now. A builder that keeps its lists again is over this at once.
+  const HEAP_CAP_MB = 260;
+  const kept = await heapKept(page);
+  check(`the page keeps under ${HEAP_CAP_MB} MB of heap at the title`, kept < HEAP_CAP_MB, `${kept.toFixed(0)} MB`);
 
   // ---------------------------------------------------------------- the menus, by keyboard
   const focused = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
