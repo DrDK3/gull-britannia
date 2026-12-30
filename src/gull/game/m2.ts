@@ -1861,7 +1861,8 @@ export class Mission2 extends Mission {
       this.completeObjective('scout');
       this.setObjective('signal', 'active');
       this.sayLine('m2.tagged_voronova');
-      this.sayLine('m2.tagged_voronova', 1);
+      // (shakedown) Not once they are up: it was said with the Wing already flying behind.
+      this.sayLine('m2.tagged_voronova', 1, undefined, () => this.objectiveState('signal') === 'done');
     }
   }
 
