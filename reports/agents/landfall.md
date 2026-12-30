@@ -205,7 +205,7 @@ The points and times in them are a file finished by a script, not a flight.
 
 - On a telephone on its side the results' foot takes two rows, so little of the page shows at once, as with the sheets before it. "More below" says so.
 - Old picture scripts under `tools/` still press "On to the debrief" and "Skip to the review"; they are not part of any check.
-- `lead/b10` with the chains and the roofs is merged (f211734): `EndOfFile.tsx` had not moved there, and the report's new lines come through the record as before.
+- `lead/b10` with the chains, the roofs and Bayard's Cove is merged (64389c3): `EndOfFile.tsx` had not moved there, and the report's new lines come through the record as before.
 - No command was refused.
 
 ## Decisions, built as recommended and open

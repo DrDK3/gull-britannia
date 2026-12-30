@@ -587,7 +587,7 @@ function badge(m: Mesher, x: number, y: number, z: number, s: number, ry = 0): v
  * strands come apart, a cup of dead grass pressed round, and her own down caught in it. Each thing takes its place and its
  * bend from its number.
  */
-function buildNest(m: Mesher): void {
+export function buildNest(m: Mesher): void {
   const T = Math.PI * 2;
   type P = readonly [number, number, number];
   const at = (a: number, r: number, y: number): P => [Math.cos(a) * r, y, Math.sin(a) * r];
@@ -1237,7 +1237,7 @@ function buildAmmoStack(m: Mesher, h: number): void {
 }
 
 /** One of this file's props in a group: the main mesh, and any parts the view moves by name ('mug', 'lid'). */
-function propGroup(shop: PropShop, name: string, make: (m: Mesher) => void, parts: Record<string, { at: readonly [number, number, number]; make: (m: Mesher) => void }> = {}): THREE.Group {
+export function propGroup(shop: PropShop, name: string, make: (m: Mesher) => void, parts: Record<string, { at: readonly [number, number, number]; make: (m: Mesher) => void }> = {}): THREE.Group {
   const g = new THREE.Group();
   g.name = name;
   const m = new Mesher();

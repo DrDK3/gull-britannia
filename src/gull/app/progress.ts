@@ -2,6 +2,7 @@
 import { backfill, emptyCase, readCase, type MedalCase } from '../game/medals';
 import { readBook, type FieldBook } from '../game/fieldbook';
 import { readOrders, type OrdersBook } from '../game/orders';
+import { cleanCove, type CoveRecord } from '../game/cove';
 import { cleanSurvey, type SurveyRecord } from '../game/survey';
 
 export interface Progress {
@@ -83,6 +84,28 @@ export function loadSurvey(): SurveyRecord {
 export function saveSurvey(r: SurveyRecord): void {
   try {
     localStorage.setItem(SURVEY_KEY, JSON.stringify(r));
+  } catch {
+    /* private window */
+  }
+}
+
+/**
+ * (cove, O-130) What the player has done in Bayard's Cove in free flight (game/cove.ts): three yes or no, under a key of
+ * its own, so that no other save is touched. A save from before it has none, and the cove is as it was.
+ */
+const COVE_KEY = 'gull-britannia.cove.v1';
+
+export function loadCove(): CoveRecord {
+  try {
+    return cleanCove(JSON.parse(localStorage.getItem(COVE_KEY) ?? 'null'));
+  } catch {
+    return cleanCove(null);
+  }
+}
+
+export function saveCove(r: CoveRecord): void {
+  try {
+    localStorage.setItem(COVE_KEY, JSON.stringify(r));
   } catch {
     /* private window */
   }
