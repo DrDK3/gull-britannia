@@ -27,6 +27,7 @@ export const TROUBLE_SAID = {
     twice: 'You again. It is you, yes?',
     notice: 'There. It is forbidden now. In writing.',
     chair: 'I will sit here. I will look at you, and you will not come.',
+    minute: 'I do not turn my back now. Not for one minute. I will count it.',
     corporal: 'Corporal! It has been eight times! I counted!',
   },
   dunayev: {
@@ -77,7 +78,8 @@ const BOROVSKY: Lines = {
   'visit.2': 'Gull at table. Same gull as before, or its brother.',
   'visit.3': 'Erected notice. Gulls are forbidden to sit. Gull has not read it.',
   'visit.4': 'Took courier’s chair, to watch table without turning my back on it. It is a low chair.',
-  'visit.6': 'Placed mug on dispatch. I have now no mug.',
+  'visit.5': 'Placed mug on dispatch. I have now no mug.',
+  'visit.6': 'Sixth visit. Did not turn back on table for one minute. Counted it. It is longer than people think.',
   'visit.8': 'Eighth visit. Sent for corporal. Corporal asked if I had counted. I had counted.',
   'pasty.robbed': 'Baker robbed of pasty. Baker audible.',
   'pasty.gulls': 'Baker robbed of pasty by gulls (4). Baker audible.',
