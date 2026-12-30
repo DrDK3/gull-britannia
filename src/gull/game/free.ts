@@ -331,12 +331,12 @@ export class FreeFlight extends Mission {
     this.npcs.push(...this.cove.npcs);
   }
 
-  /** (cove) The town's gulls, with the one by the old nest first while the gull is near enough to see it. */
   /** (cove) The two things to be found in Bayard's Cove, while they lie where they are to be found. */
   protected override keepsQuiet(it: Item): boolean {
     return !!this.cove?.toBeFound(it);
   }
 
+  /** (cove) The town's gulls, with the one by the old nest first while the gull is near enough to see it. */
   private withCoveGull(gulls: AmbientGull[]): AmbientGull[] {
     const c = this.cove;
     return c && Math.hypot(this.gull.pos.e - c.bird.pos.e, this.gull.pos.n - c.bird.pos.n) < COVE_GULL_SEEN_M ? [c.bird, ...gulls] : gulls;

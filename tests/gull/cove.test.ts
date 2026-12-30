@@ -171,6 +171,19 @@ describe('the cove', () => {
     expect(prop(again.m, 'cove-boat-0').visible).toBe(false);
   });
 
+  it('on a later visit he is in his seat, by the dinghy or by the box, whatever else was done (the lead)', () => {
+    for (const r of [{ piece: false, ticket: false, boats: true }, { piece: false, ticket: true, boats: true }, { piece: true, ticket: true, boats: true }]) {
+      const { m, p, cove } = visit(r);
+      const seat = prop(m, 'cove-seat-c');
+      expect(seat.visible, JSON.stringify(r)).toBe(true);
+      expect(flat(cove.lieutenant.npc.pos, seat.pos), JSON.stringify(r)).toBeLessThan(0.05);
+      p.hold(20);
+      expect(flat(cove.lieutenant.npc.pos, seat.pos), JSON.stringify(r)).toBeLessThan(0.05);
+      expect(prop(m, 'cove-cloth').visible).toBe(r.ticket);
+      expect(prop(m, 'cove-afloat').visible).toBe(r.ticket);
+    }
+  });
+
   it('3. the fort’s own perch, on the parapet over him, will do as well', () => {
     const { m, p, cove } = visit();
     expect(p.landOn(m.perches.find((x) => x.id === 'fort')!, 90)).toBe(true);

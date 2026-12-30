@@ -218,12 +218,12 @@ export class Cove {
     this.done = { ...r };
     if (r.piece) this.piece.consume();
     if (r.ticket) this.ticket.consume();
+    // (the lead) The cove first, then the man: his seat is by the dinghy or by the box, by what is shown.
+    this.show(this.done);
     if (r.boats) {
       this.mode = 'sat';
-      const [e, n] = this.guest();
-      this.lieutenant.npc.pos = v3(e, n, this.host.world.footAt(e, n));
+      this.place(this.lieutenant, this.guest());
     }
-    this.show(this.done);
   }
 
   private guest(): P2 {
@@ -463,11 +463,18 @@ export class Cove {
         to('join');
         break;
       }
-      case 'join':
+      case 'join': {
         if (walking) break;
+        // (the lead) The dinghy may have gone afloat while he walked: his seat is then by the box, a step further on.
+        const seat = this.guest();
+        if (Math.hypot(n.pos.e - seat[0], n.pos.n - seat[1]) > 0.05) {
+          this.goTo(f, seat);
+          break;
+        }
         this.show({ ...this.shown, boats: true });
         to('sat');
         break;
+      }
       case 'sat':
         n.capOff = true;
         this.pose(f, dt, bearing(this.at(f), COVE.board), 'ponder');
