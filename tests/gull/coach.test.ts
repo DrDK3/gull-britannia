@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACTIONS, actionsIn, isAction } from '../../src/gull/game/actions';
-import { TRACKPAD_LESSON, TRACKPAD_NOTE, TRACKPAD_NUDGE, steerWords } from '../../src/gull/app/steerWords';
+import { goWords, PAD_NOTE, TRACKPAD_LESSON, TRACKPAD_NOTE, TRACKPAD_NUDGE, steerWords } from '../../src/gull/app/steerWords';
 import { COME_ROUND, Coach, LAND_CLIMB, LESSONS, NO_SENSE, REMINDERS, tokenise } from '../../src/gull/game/coach';
 import { Mode, type FlightStyle, type GullControls } from '../../src/gull/game/gull';
 import { Mission1 } from '../../src/gull/game/m1';
@@ -357,6 +357,14 @@ describe('the first steering lesson on a trackpad', () => {
     expect(steerWords('steer', lesson, true, 'trackpad')).toMatch(/middle to fly straight/);
     for (const p of ['mouse', 'keys', 'pad', 'touch'] as const) expect(steerWords('steer', lesson, false, p)).toBe(lesson);
     expect(steerWords('land', 'Hold {land}.', false, 'trackpad')).toBe('Hold {land}.');
+  });
+
+  it('(shakedown) the Ready card with a pad in hand names the pad’s own controls, and no mouse', () => {
+    expect(PAD_NOTE).toMatch(/\{look\} steers/);
+    expect(PAD_NOTE).toMatch(/\{pause\}/);
+    expect(PAD_NOTE + goWords(true, false)).not.toMatch(/[Cc]lick|mouse|[Tt]rackpad|[Kk]ey/);
+    expect(goWords(false, false)).toBe('Click to fly');
+    expect(goWords(true, true)).toBe('Click again to fly');
   });
   it('and the Ready card says the same, and what a tap does: it drops', () => {
     expect(TRACKPAD_NOTE).toMatch(/further .* faster .* until you bring it back/);

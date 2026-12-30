@@ -90,6 +90,9 @@ export const COVE_GULL_SEEN_M = 340;
 const GUNPORT_AT = passageAt(7.7, 0);
 /** (finder, Y-17) A station's own line is not said if the find was said this recently (s): it would say it twice. */
 const FIND_FRESH_S = 30;
+/** (shakedown) Orders whose thing drives about the town, and how far off (m) it may be left for another order's. */
+const DRIVES: ReadonlySet<string> = new Set(['tank', 'chalk', 'ride']);
+const DRIVEN_OFF_M = 200;
 /**
  * (finder, D142) The way in to an indoor station, as the marker leads it: first to a point off the middle gunport, out
  * over the rocks (`i` metres seaward of the face, `up` over the sill), then, from inside the cone before the gunport
@@ -213,7 +216,10 @@ export class FreeFlight extends Mission {
     };
     const best = open.reduce<Order | undefined>((b, o) => (!b || far(o) < far(b) ? o : b), undefined);
     const was = open.find((o) => o.key === this.picked);
-    const pick = was && best && far(best) > 0.5 * far(was) ? was : best;
+    // (shakedown) A tank or a ferry drives off: followed by the rule for what stays put, the marker went 700 m after the
+    // tank with the other order's paper half as far. Near it, and for anything that stays put, the marker is as steady as it was.
+    const drives = was && DRIVES.has(was.kind.id) && far(was) > DRIVEN_OFF_M;
+    const pick = was && best && far(best) > (drives ? 0.8 : 0.5) * far(was) ? was : best;
     this.picked = pick?.key;
     return pick;
   }
@@ -249,6 +255,8 @@ export class FreeFlight extends Mission {
       const x = this.objective(`order:${o.key}`);
       if (!x) continue;
       x.text = w.line(o, w.isDone(o.key) ? undefined : w.roundNext(o, (id) => this.spots.get(id)));
+      // (shakedown) The marker is on the paper until it is carried: "Take a paper to Bayard's Cove Fort · 495 m" was read on the Fort.
+      if (o.kind.id === 'delivery' && !w.isDone(o.key) && this.paper && this.beak !== this.paper) x.text = x.text.replace(/^Take a paper to /, 'Fetch the paper for ');
       x.state = w.isDone(o.key) ? 'done' : this.ordersPin || (o.kind.id === 'delivery' && this.beak === this.paper) ? 'active' : 'hidden';
       x.target = o.kind.id === 'delivery' ? () => this.aimOf(o) : undefined;
     }

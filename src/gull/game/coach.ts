@@ -106,6 +106,8 @@ export interface Reminder {
   /** Seconds the condition must hold before the hint appears. */
   after: number;
   times: number;
+  /** (shakedown) Only once the gull has flown in this file: a file begun on its feet asks for a take-off first (File 3's nest). */
+  flown?: boolean;
   /** The actions it names, where the player's hands may lack one (Coach.can); `without` is said to them instead, if there is one. */
   needs?: readonly ActionId[];
   without?: string;
@@ -243,6 +245,12 @@ function guardInSight(m: Mission, id: string, range: number): boolean {
   return m.lineOfSight(eye, head);
 }
 
+/** (shakedown) Beside the file's own thing, or carrying it: the mission's prompt about that has the floor (it stood under "a closer look"). */
+const atPapers = (m: Mission): boolean => !!m.beak?.isMission || !!m.nearestItem(4.5)?.isMission;
+
+/** How far off File 1's sentry can be scouted from (m). */
+const TAG_FROM_M = 120;
+
 /** The day's wind at which kiting is taught (m/s at 10 m: about 12 knots). Below it a gull can rarely hang. */
 export const KITE_TEACH_WIND = 6;
 
@@ -271,7 +279,8 @@ export const KITE_LESSON: Lesson = {
   when: (m) => {
     const g = m.gull;
     const spec = m.world.windSpec;
-    return !!spec && spec.speed >= KITE_TEACH_WIND && g.mode === Mode.Air && Math.hypot(g.wind.e, g.wind.n) >= g.profile.kiteWind;
+    // (shakedown) Nor with the file's own thing in the beak: "hang in it" was said over File 4's way home with the wheel.
+    return !m.beak?.isMission && !!spec && spec.speed >= KITE_TEACH_WIND && g.mode === Mode.Air && Math.hypot(g.wind.e, g.wind.n) >= g.profile.kiteWind;
   },
   text: (m, s) => {
     const g = m.gull;
@@ -368,14 +377,17 @@ export const LESSONS: Record<string, Lesson[]> = {
     {
       id: 'look',
       optional: true,
-      when: (m) => m.gull.isPerched(),
+      // (shakedown) Not with the sentry in plain sight: "a closer look" at nothing in particular hid the line that names him.
+      when: (m) => m.gull.isPerched() && !guardInSight(m, 'borovsky', TAG_FROM_M) && !atPapers(m),
       text: 'Hold {scout} for a closer look.',
       done: (m, s) => s.scouted > 0.6 || m.stats.tagged > 0,
     },
     {
       id: 'tag',
       optional: true,
-      when: (m) => guardInSight(m, 'borovsky', 120) && (m.gull.isPerched() || m.gull.scouting),
+      // (shakedown) On its feet anywhere he can be seen from, not on a named perch only: a stranger who came down on a
+      // roof with a view of him, as told, was told to take off again and fly to the cove he was looking at.
+      when: (m) => guardInSight(m, 'borovsky', TAG_FROM_M) && (m.gull.mode === Mode.Ground || m.gull.scouting) && !atPapers(m),
       text: 'Keep {scout} on the sentry until he is tagged.',
       done: (m) => m.objectiveState('scout') === 'done',
     },
@@ -425,7 +437,7 @@ export const LESSONS: Record<string, Lesson[]> = {
 export const REMINDERS: Reminder[] = [
   { id: 'afloat', text: 'Gulls float. Hold {flap} to take off from the water.', when: (m) => m.gull.mode === Mode.Water, after: 2.5, times: 2 },
   // handoff: (footing) The first time the gull stands on open ground (not a perch), how to walk: the owner did not know it could.
-  { id: 'onfoot', text: 'On foot. Hold {forward} to walk where you look.', when: (m) => m.gull.mode === Mode.Ground && !m.gull.perch && !m.gull.riding, after: 1.2, times: 1, needs: ['forward'], without: 'On foot. Hold {flap} to take off again.' },
+  { id: 'onfoot', text: 'On foot. Hold {forward} to walk where you look.', when: (m) => m.gull.mode === Mode.Ground && !m.gull.perch && !m.gull.riding, after: 1.2, times: 1, flown: true, needs: ['forward'], without: 'On foot. Hold {flap} to take off again.' },
   {
     id: 'stall',
     text: 'Sinking: hold {forward} to flap.',
@@ -463,6 +475,8 @@ export class Coach {
   private readonly reminderT = new Map<string, number>();
   private readonly reminderCount = new Map<string, number>();
   private reminder: Reminder | undefined;
+  /** (shakedown) The gull has been in the air since the file began. */
+  private flown = false;
   /** Lessons resting (showFor): when each may come back (the mission's clock), and how often each has come back. */
   private readonly restUntil = new Map<string, number>();
   private readonly returned = new Map<string, number>();
@@ -508,6 +522,7 @@ export class Coach {
       this.reminder = undefined;
       return;
     }
+    if (g.mode === Mode.Air) this.flown = true;
     // (V-16) While the jets' warning or pass is on, the watch plate has the floor: the coach holds its prompt, and the
     // lesson's clocks (shown, rest, reminders) stand still, so nothing is taught or used up unseen.
     if (!m.jets.cue()) this.jetsRead = 0;
@@ -639,7 +654,7 @@ export class Coach {
     for (const r of this.reminders) {
       if (!r.without && !this.within(r)) continue;
       const count = this.reminderCount.get(r.id) ?? 0;
-      if (count >= r.times) continue;
+      if (count >= r.times || (r.flown && !this.flown)) continue;
       if (r.when(m)) {
         const t = (this.reminderT.get(r.id) ?? 0) + dt;
         this.reminderT.set(r.id, t);
@@ -708,9 +723,10 @@ export class Coach {
     if (own) return this.make('action', own, 'action', false);
     // (beats, Y-18) Standing easy, nothing is taught: the debrief plate says the job is done. Nor under a hazard's warning.
     if (quiet || m.danger.on) return undefined;
-    if (this.reminder) return this.make(this.reminder.id, this.within(this.reminder) ? this.reminder.text : this.reminder.without!, 'reminder', false);
-    // (ninth, Z-17) With nothing nearer to say: the way to the next order, where a file has a long one.
+    // (shakedown) How to walk is not said over the way to the next order: fed on the bench, a stranger is sent on to the cove.
     const way = m.wayPrompt();
+    if (this.reminder && !(way && this.reminder.id === 'onfoot')) return this.make(this.reminder.id, this.within(this.reminder) ? this.reminder.text : this.reminder.without!, 'reminder', false);
+    // (ninth, Z-17) With nothing nearer to say: the way to the next order, where a file has a long one.
     return way ? this.make('way', way, 'reminder', false) : undefined;
   }
 

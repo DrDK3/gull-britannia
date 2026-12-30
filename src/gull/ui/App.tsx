@@ -16,7 +16,7 @@ import { Hud, Speaker } from './Hud';
 import { Thumbs, TurnCard } from './Thumbs';
 import { hasOrders, OrdersPage7, OrdersPaper, OrdersToCome } from './OrdersPaper';
 import { GLASS_FILES } from '../app/touch';
-import { TRACKPAD_NOTE } from '../app/steerWords';
+import { goWords, PAD_NOTE, TRACKPAD_NOTE } from '../app/steerWords';
 import { CARBON_OPEN } from '../game/story/lastCarbon';
 import { LastCarbon } from './LastCarbon';
 import { Logbook, LogbookBody, MemoCard } from './Logbook';
@@ -492,7 +492,7 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
             </button>
           ) : (
             <button className="gb-go" data-autofocus data-pad-begin onClick={() => game.begin('mouse')}>
-              {st.captureRefused > 0 ? 'Click again to fly' : 'Click to fly'}
+              {goWords(st.device === 'pad', st.captureRefused > 0)}
             </button>
           )}
           {/* A tablet with a trackpad as well: the thumbs are one of its ways, not the first. */}
@@ -513,6 +513,8 @@ function ReadyGate({ game, st }: { game: GullGame; st: GameState }) {
             ? 'The browser will not hand over the mouse here. Wait a second and try again, or fly with the keyboard alone.'
             : thumbs
               ? 'Left thumb, anywhere on the left: slide it to turn, lift it to fly straight. Right thumb: Flap, and Land in the air or Scout on your feet, held. Beak does what the prompt says.'
+              : st.device === 'pad'
+              ? <Keys text={PAD_NOTE} label={game.label} />
               : `The mouse steers. Keyboard only: the arrow keys look. ${game.input.label('pause', 'keys')} pauses. ${TRACKPAD_NOTE}`}
         </div>
         <PadHints back={false} />

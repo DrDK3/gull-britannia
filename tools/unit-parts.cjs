@@ -38,6 +38,7 @@ const HEAVY = {
   'tests/gull/m9shot.test.ts': 165, // measured here alone (encore)
   'tests/gull/firststarts1.test.ts': 266,
   'tests/gull/trouble1.test.ts': 95, // measured here alone (mischief)
+  'tests/gull/shakedown.test.ts': 200, // measured here alone (shakedown)
   'tests/gull/trouble4.test.ts': 87, // measured here alone (mischief)
   'tests/gull/boldness.test.ts': 105, // measured here alone (mischief)
   'tests/gull/trouble2.test.ts': 25, // measured here alone (mischief)

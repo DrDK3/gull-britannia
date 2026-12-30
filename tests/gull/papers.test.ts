@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { addedLine, PAPERS, papersOffered, type PaperSaves } from '../../src/gull/app/papers';
+import { addedLine, PAPERS, papersOffered, sightingsPlated, type PaperSaves } from '../../src/gull/app/papers';
 import { EndOfFile } from '../../src/gull/ui/EndOfFile';
 import { emptyFile7G } from '../../src/gull/game/awards';
 import { emptyBook } from '../../src/gull/game/fieldbook';
@@ -12,6 +12,13 @@ import { FILE_IDS, STORY, type FileId } from '../../src/gull/game/story';
 const NOBODY: PaperSaves = { done: [], best: {}, survey: { fixed: [], memos: [] }, medals: emptyCase(), book: emptyBook(), orders: readOrders(null), personnel: emptyFile7G() };
 
 describe('the papers the title offers (O-130)', () => {
+  it('(shakedown) a new player’s File 1 shows no plate of a book nobody has mentioned; every other flight does', () => {
+    expect(sightingsPlated('m1', [])).toBe(false);
+    expect(sightingsPlated('m1', ['m1'])).toBe(true);
+    expect(sightingsPlated('m2', ['m1'])).toBe(true);
+    expect(sightingsPlated('free', [])).toBe(true);
+  });
+
   it('a first visit: none', () => {
     expect(papersOffered(NOBODY)).toEqual([]);
   });

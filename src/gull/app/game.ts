@@ -114,7 +114,7 @@ import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
-import { papersOffered, type Paper } from './papers';
+import { papersOffered, type Paper, sightingsPlated } from './papers';
 import { loadBook, loadCove, loadMedals, loadOrders, loadProgress, loadSurvey, saveBook, saveCove, saveMedals, saveOrders, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FieldWatch, isBadge, type FieldBook, type Found } from '../game/fieldbook';
@@ -3105,7 +3105,8 @@ export class GullGame {
       return;
     }
     this.sightingGap -= dt;
-    const q = this.sightingQueue.filter((x) => isBadge(x.f) || m.elapsed - x.at < SIGHTING_STALE_S);
+    const plated = sightingsPlated(this.st.operation, this.st.saved.done);
+    const q = this.sightingQueue.filter((x) => isBadge(x.f) || (plated && m.elapsed - x.at < SIGHTING_STALE_S));
     this.sightingQueue = q;
     if (busy || !q.length || this.st.orderUp) return;
     const badge = q.findIndex((x) => isBadge(x.f));

@@ -36,6 +36,13 @@ function used(p: Paper, s: PaperSaves): boolean {
 /** The papers offered, for these saves. */
 export const papersOffered = (s: PaperSaves): Paper[] => PAPERS.filter((p) => ordersOpen(s) || used(p, s));
 
+/**
+ * (shakedown) Whether a common creature's first sighting is plated in play. A new player's File 1 names no field book
+ * (the folder gets it when the file is closed), and the plate came up between the sentry's lesson and the table. The
+ * creature is entered all the same.
+ */
+export const sightingsPlated = (operation: string | undefined, done: readonly string[]): boolean => operation !== 'm1' || done.includes('m1');
+
 const NAMES: Record<Paper, string> = { orders: 'the orders of the day', form7g: 'Form 7G', survey: 'Form 27G', medals: 'the medal case', book: 'the field book' };
 
 /** File 1's results page, the first time it is done: what the folder has now that it had not (D666). */

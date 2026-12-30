@@ -501,7 +501,8 @@ export class Mission4 extends Mission {
         delay += Math.max(2.6, l.text.length / 15);
       } else {
         // (walkout) Ilyin's letter is no use once he has looked up, or the gull is past him with the wheel.
-        const moot = id === 'm4.letter' ? () => this.letterMoot() : undefined;
+        // (shakedown) Nor who that is on the casing, to a gull that has been past him and has the wheel.
+        const moot = id === 'm4.letter' ? () => this.letterMoot() : id === 'm4.borovsky' ? () => this.wheel.state !== ItemState.Placed : undefined;
         const e = () => this.sayStory(b.lines, i, undefined, moot); // (U-3) through say: a line that teaches waits for room; (W-12) colour that keeps waits for quiet
         if (delay <= 0) e();
         else this.after(delay, e);

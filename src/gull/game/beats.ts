@@ -58,6 +58,9 @@ export const BEATS_NOT_YET: Record<string, string> = {
   'm2.compromised': 'Needs a lockdown at the top of File 2’s alert ladder.',
 };
 
+/** (shakedown) On the station's roof, or just off it (m). */
+const ROOF_TALK_M = 25;
+
 /** The Royal Castle Hotel's roof, where the Wing roost (Files 1 and 2). */
 const HOTEL = { e: -375, n: 390 };
 
@@ -143,6 +146,8 @@ export class FileBeats {
       const l = this.later[i]!;
       if (t >= l.t) {
         this.later.splice(i, 1);
+        // (shakedown) His word on the landing is for a gull still up there: it was said at the chips, half a minute late.
+        if (l.beat === 'm1.gristle_down' && !this.m.perches.some((p) => p.id === 'station' && this.dist({ e: p.pos.e, n: p.pos.n }) < ROOF_TALK_M)) continue;
         this.play(l.beat, l.lines);
       }
     }
@@ -203,7 +208,7 @@ export class FileBeats {
       if (e.kind === 'objective' && e.id === 'scout' && e.state === 'done') this.later.push({ t: t + 45, beat: 'm1.section' });
       // Gristle's verdicts on the new boy: basic training, graded from a chimney.
       if (e.kind === 'objective' && e.id === 'takeoff' && e.state === 'done') this.later.push({ t: t + 6, beat: 'm1.gristle_up' });
-      if (e.kind === 'objective' && e.id === 'perch' && e.state === 'done') this.later.push({ t: t + 25, beat: 'm1.gristle_down' });
+      if (e.kind === 'objective' && e.id === 'perch' && e.state === 'done') this.later.push({ t: t + 18, beat: 'm1.gristle_down' });
       if (this.first('fed', e.kind === 'food' && e.food.how === 'eaten')) this.later.push({ t: t + 8, beat: 'm1.gristle_fed' }, { t: t + 26, beat: 'm1.gristle_call' });
       if (this.first('hit', e.kind === 'hit' && (e.key === 'borovsky' || e.key === 'tea:borovsky'))) this.later.push({ t: t + 5, beat: 'm1.gristle_hit' });
       if (e.kind === 'food' && e.food.how === 'eaten') this.play('m1.food_is_ammunition');
