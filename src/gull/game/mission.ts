@@ -343,6 +343,8 @@ export const KEPT = { gap: 12, life: 180, clock: 30 } as const;
 
 /** (U-15) A perch's "Perched: …" toast is not shown again for that perch within this (s). */
 export const PERCH_TOAST_S = 60;
+/** Gull Britannia: (leads) How near the marker's thing keeps the view of a gull that lands (m): it is what the gull came for. */
+const LOOK_KEPT_M = 25;
 
 /** An item's name in a sentence: "the courier’s dispatch", "the Inspection Order" (a title keeps its capitals), "Annex A". */
 export function theName(name: string): string {
@@ -601,6 +603,8 @@ export abstract class Mission implements GullHost, GuardHost {
   protected onFoodSecured(_it: Item, _how: string): void {}
   protected onTargetHit(_t: PoopTarget, _p: Poop): void {}
   protected onSplat(_at: V3): void {}
+  /** handoff: (O-129) The gull has given its long call: a file's gulls may come to it (m1trouble.ts). */
+  protected onLongCall(): void {}
   protected onTagged(_g: Guard): void {}
   protected onPerchedHook(_p: Perch): void {}
   /** G: signal (Mission 2's flock). True if it did something; otherwise the gull gives a long call. */
@@ -2451,6 +2455,7 @@ export abstract class Mission implements GullHost, GuardHost {
     this.sfx(whole ? 'long_call' : 'squawk', undefined, -2, 0.95 + ((this.stats.calls * 7) % 15) / 100);
     this.flock.answerCall(this.gull.pos, 40);
     if (this.emitNoise(this.gull.pos, 25, 'call') > 0) this.raiseAlert('call', HEAT.call);
+    this.onLongCall();
   }
 
   // ------------------------------------------------------------------ guard callbacks
@@ -2565,6 +2570,13 @@ export abstract class Mission implements GullHost, GuardHost {
 
   perchAt(pos: V3): Perch | undefined {
     return this.perches.find((p) => dist(p.pos, pos) < 1.6);
+  }
+
+  /** Gull Britannia: (leads) Not with something in the beak, in a room, or with what the order is about close by: that is what the gull is looking at. */
+  liftsLook(at: V3): boolean {
+    if (this.beak || this.world.roomAt(at.e, at.n, at.h)) return false;
+    const t = this.currentTarget();
+    return !t || dist(t, at) > LOOK_KEPT_M;
   }
 
   onLanded(_water: boolean): void {}

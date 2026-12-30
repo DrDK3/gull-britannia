@@ -626,8 +626,11 @@ function leadFlat(ring: Ring, deg: Face, h: ListedLevels): Extra {
       const tall = 0.7;
       F.box(kit, u, h.top + over - tall, v, long, tall, wide, LEAD);
       const K = kit.thin;
+      // (leads) Its rolls are the sheet's own now, in paint, lit by where the sun is (leadFlat.ts).
+      const was = K.surface;
+      K.surface = DRESS.leadFlat;
       F.box(K, u, h.top + over, v, long + 0.1, 0.03, wide + 0.1, 0x7a7e82);
-      for (let x = -long / 2 + 0.425; x < long / 2; x += 0.85) F.box(K, u + x, h.top + over + 0.03, v, 0.05, 0.035, wide + 0.06, 0x80858a);
+      K.surface = was;
     },
   };
 }

@@ -1,3 +1,4 @@
+import { leadFlatGlsl } from './leadFlat'; // Gull Britannia: (leads)
 import { hash01 } from './streetFit';
 
 /**
@@ -46,7 +47,7 @@ export function roofKind(num: number, o: { tile: boolean; flat: boolean; shed: b
 export const FLAT = { felt: 1, lead: 2, asphalt: 3, chippings: 4, tarred: 5 } as const;
 // (Tarred: asphalt newly blacked, for the one roof with the garrison's white letters on it. No roof has it by its number.)
 
-const LEAD_MOST = 220;
+export const LEAD_MOST = 220;
 
 /** A flat roof's covering by the building's number (E: the shares). A shed or a garage has felt more often than not, and never lead. */
 export function flatKind(num: number, shed: boolean, area = 0): number {
@@ -112,7 +113,10 @@ export const ROOF_PARS_GLSL = /* glsl */ `
         float rfH = 0.0;   // the roof's relief here (0 to 1), and how strongly it is felt
         float rfK = 0.0;
         // The share of a pixel of width w that a band from a to b covers (a line thinner than the pixel gives its share, no more).
-        float aaLine(float x, float a, float b, float w) { return clamp((x - a) / w + 0.5, 0.0, 1.0) - clamp((x - b) / w + 0.5, 0.0, 1.0); }`;
+        float aaLine(float x, float a, float b, float w) { return clamp((x - a) / w + 0.5, 0.0, 1.0) - clamp((x - b) / w + 0.5, 0.0, 1.0); }
+        vec2 rfTilt = vec2(0.0); // Gull Britannia: (leads) the slope of a flat roof's sharp things, along its own frame
+        float rfFlat = 0.0; // Gull Britannia: (leads) 1 on a flat roof, whose relief is in metres
+        ${leadFlatGlsl('bHash', 'bNoise')}`;
 
 /**
  * GLSL: a roof's fragment (in `<color_fragment>`, where vWall.z is 0 and the face looks up). Slates in courses, each a
@@ -159,39 +163,61 @@ export const ROOF_GLSL = /* glsl */ `
               float row = floor(fp.y / 0.9);
               float along = fp.x / 7.3 + bHash(vec2(row, rSeed));
               float one = bHash(vec2(floor(along), row) + rSeed);
-              float lap = aaLine(fract(fp.y / 0.9), 0.0, 0.07, fw2.y / 0.9);
-              float end = aaLine(fract(along), 0.0, 0.011, fw2.x / 7.3);
+              // Gull Britannia: (leads) each lap stands proud of the strip below it, with the bitumen it was stuck down in squeezed
+              // out along it in a ragged bead: near to, the bead is the mark; from the air, the band it always was.
+              float ly = fract(fp.y / 0.9) * 0.9;
+              float lx = fract(along) * 7.3;
+              float bead = 0.008 + 0.05 * pow(bNoise(vec2(fp.x * 4.3, row * 3.0 + rSeed)), 2.0) + 0.012 * bNoise(vec2(fp.x * 23.0, row));
+              float kLap = 1.0 - smoothstep(0.02, 0.06, fw2.y);
+              float lap = mix(aaLine(ly, 0.0, 0.063, fw2.y), 0.32 * aaLine(ly, 0.0, 0.063, fw2.y) + 1.7 * aaLine(ly, -0.001, bead, fw2.y), kLap);
+              float end = aaLine(lx, 0.0, mix(0.08, 0.02 + 0.05 * bNoise(vec2(fp.y * 9.0, row)), kLap), fw2.x);
+              // Blisters, where the wet has got under it, and the odd long ruck.
+              vec2 bg = fp / 1.7 + rSeed;
+              float b1 = bHash(floor(bg));
+              vec2 bo = (fract(bg) - 0.3 - 0.4 * vec2(b1, fract(b1 * 53.0))) * 1.7;
+              float bubble = step(b1, 0.42) * smoothstep(1.0, 0.0, length(bo * vec2(1.0, 1.0 + b1)) / (0.12 + 0.2 * fract(b1 * 17.0)));
+              rfTilt.y = -0.45 * aaLine(ly, 0.0, 0.012, fw2.y) * kLap;
+              rfH = 0.03 * bubble + 0.004 * ptA.g + 0.0012 * bNoise(fp * 27.0);
               vec3 felt = fr1 < 0.3 ? vec3(0.125, 0.128, 0.118) : fr1 < 0.55 ? vec3(0.1, 0.112, 0.094) : fr1 < 0.8 ? vec3(0.085, 0.084, 0.082) : vec3(0.135, 0.118, 0.105);
-              col = felt * (0.8 + 0.34 * one + 0.18 * (grain - 0.5)) * (1.0 - 0.42 * lap) * (1.0 - 0.4 * end);
+              col = felt * (0.8 + 0.34 * one + 0.18 * (grain - 0.5)) * (1.0 - min(0.42 * lap, 0.8)) * (1.0 - 0.45 * end);
+              // Its mineral facing, green or grey, as grains; worn off to the black where water and feet go.
+              float kGrit = 1.0 - smoothstep(0.004, 0.011, edgeW);
+              col *= 1.0 + 0.5 * (bHash(floor(fp / 0.007)) - 0.5) * kGrit + 0.34 * (bHash(floor(fp / 0.019) + 7.0) - 0.5) * (1.0 - smoothstep(0.01, 0.024, edgeW));
+              float bald = smoothstep(0.6, 0.72, 0.5 * ptA.g + 0.3 * ptA.b + 0.2 * ptC.g + 0.1 * bubble);
+              col = mix(col, vec3(0.05, 0.049, 0.047) * (0.85 + 0.3 * grain), 0.55 * bald);
+              col = mix(col, col * 1.5 + 0.018, 0.5 * smoothstep(0.55, 0.85, 0.6 * ptA.r + 0.4 * ptC.b)); // bleached
+              col *= 1.0 - 0.25 * aaLine(length(bo) - 0.12 - 0.2 * fract(b1 * 17.0), -0.03, 0.02, edgeW) * step(b1, 0.42) * kLap;
               if (flatK > 3.5) {
                 float bare = smoothstep(0.5, 0.75, 0.6 * broad + 0.4 * bNoise(fp * 1.7 + 5.0));
                 vec2 chip = floor(fp / 0.05);
                 float stone = mix(0.5, bHash(chip), keep(fp.x / 0.05) * keep(fp.y / 0.05));
                 vec3 chips = (fr2 < 0.5 ? vec3(0.27, 0.265, 0.245) : vec3(0.225, 0.205, 0.175)) * (0.72 + 0.5 * stone);
+                chips *= 1.0 + 0.7 * (bHash(floor(fp / 0.017) + 3.0) - 0.5) * (1.0 - smoothstep(0.008, 0.02, edgeW)); // Gull Britannia: (leads)
+                rfH += 0.012 * bNoise(fp * 44.0) * (1.0 - bare);
                 col = mix(chips, col, 0.85 * bare);
               }
             } else if (flatK < 2.5) {
-              // Lead in bays between rolls 0.65 m apart, with a drip every 2.6 m: pale, each sheet dulled its own way.
-              float cy = fp.x / 0.65;
-              float cx = fp.y / 2.6;
-              float one = bHash(vec2(floor(cy), floor(cx)) + rSeed);
-              float roll = aaLine(fract(cy), 0.0, 0.075, fw2.x / 0.65);
-              float rollS = aaLine(fract(cy), 0.075, 0.15, fw2.x / 0.65);
-              float drip = aaLine(fract(cx), 0.0, 0.02, fw2.y / 2.6);
-              col = vec3(0.2, 0.208, 0.218) * (0.82 + 0.3 * one + 0.2 * (broad - 0.5)) * (1.0 + 0.3 * roll) * (1.0 - 0.38 * rollS) * (1.0 - 0.45 * drip);
-              // White bloom run down from the rolls.
-              col = mix(col, vec3(0.31, 0.315, 0.31), 0.35 * smoothstep(0.6, 0.85, bNoise(vec2(fp.x * 2.7, fp.y * 0.35) + rSeed)));
-              // Gull Britannia: (patina) and the dull brown skin of sixty years, thin where feet go.
-              col = mix(col, vec3(0.092, 0.088, 0.08), 0.5 * smoothstep(0.35, 0.9, 0.6 * ptA.r + 0.4 * ptC.g));
+              // Gull Britannia: (leads) lead in bays between rolls, with drips: leadFlat.ts, one rule with the landmarks' flats.
+              col = leadFlat(fp, vGround.xy, fw2, rSeed, ptA, ptB, ptC, rfH, rfTilt);
               facRough = 0.74;
             } else {
               // Asphalt laid in bays, gone grey, cracked across here and there and mended with tar.
               vec2 by = fp / vec2(3.1, 2.6) + 0.5 * vec2(fr1, fr2);
               vec2 jt = vec2(aaLine(fract(by.x), 0.0, 0.012, fw2.x / 3.1), aaLine(fract(by.y), 0.0, 0.014, fw2.y / 2.6));
               float one = bHash(floor(by) + rSeed);
-              col = (tarred ? vec3(0.042, 0.042, 0.044) : fr1 < 0.5 ? vec3(0.092, 0.092, 0.094) : vec3(0.118, 0.115, 0.108)) * (0.86 + 0.24 * one + 0.24 * (broad - 0.5) + 0.12 * (grain - 0.5)) * (1.0 - 0.3 * max(jt.x, jt.y));
+              // (leads: laid black, it bleaches to a mid grey in a few summers; black, File 4's at dusk was a hole.)
+              col = (tarred ? vec3(0.042, 0.042, 0.044) : fr1 < 0.5 ? vec3(0.152, 0.15, 0.147) : vec3(0.17, 0.165, 0.154)) * (0.86 + 0.24 * one + 0.24 * (broad - 0.5) + 0.12 * (grain - 0.5)) * (1.0 - 0.3 * max(jt.x, jt.y));
               float cr = fp.y - vGround.y * fr2 - 0.7 * (bNoise(vec2(fp.x * 0.7, rSeed)) - 0.5) - 0.12 * bNoise(vec2(fp.x * 5.0, rSeed));
               col = mix(col, vec3(0.028), 0.75 * aaLine(cr, -0.05, 0.05, fw2.y));
+              // Gull Britannia: (leads) crazed all over like an old plate, where it is seen from near enough; trodden pale along the
+              // middle; and dressed up to the edge in a skirt that has kept its black.
+              float kCraze = (1.0 - smoothstep(0.006, 0.02, edgeW)) * smoothstep(0.35, 0.6, ptC.g + 0.3 * ptA.r - 0.15);
+              float cz = min(abs(bNoise(fp * vec2(17.0, 23.0) + rSeed) - 0.5), abs(bNoise(fp * vec2(29.0, 21.0) + 31.0) - 0.5));
+              col *= 1.0 - 0.26 * kCraze * (1.0 - smoothstep(0.02, 0.05 + 12.0 * edgeW, cz));
+              col = mix(col, col * 1.45 + 0.012, 0.55 * smoothstep(0.24, 0.02, abs(fp.y / max(vGround.y, 0.5) - 0.45 - 0.16 * bNoise(vec2(fp.x * 0.35, rSeed)))) * smoothstep(0.3, 0.7, ptA.r));
+              col *= 1.0 - 0.36 * smoothstep(0.62 + 0.12 * bNoise(fp * 3.0), 0.55, edgeD);
+              col *= 1.0 + 0.34 * (bHash(floor(fp / 0.009)) - 0.5) * (1.0 - smoothstep(0.004, 0.012, edgeW));
+              rfH = 0.004 * ptA.g;
             }
             // A patch or two of new felt, squarish, its edge tarred.
             vec2 pc = fp / vec2(5.2, 4.1) + rSeed * 0.31;
@@ -204,6 +230,9 @@ export const ROOF_GLSL = /* glsl */ `
               col = mix(col, vec3(0.03), 0.8 * pout);
               col = mix(col, ph < 0.11 ? vec3(0.066, 0.068, 0.07) : vec3(0.115, 0.12, 0.105), 0.9 * pin);
             }
+            rfFlat = 1.0;
+            rfK = 1.0 - smoothstep(0.006, 0.028, edgeW);
+            bool sheetLead = flatK > 1.5 && flatK < 2.5; // Gull Britannia: (leads) it has its own silt, upstand and droppings
             // Where the water stands: darker, green in the middle, with a pale rim of silt where it has dried back.
             // (One or two to a roof, soft, and more on the side it falls to: more, or sharper, and a roof reads as camouflage.)
             float pond = 0.7 * bNoise(fp * 0.23 + rSeed * 0.71) + 0.3 * bNoise(fp * 0.8 + rSeed) + 0.14 * smoothstep(4.0, 0.5, fp.y) - 0.07 * fr2;
@@ -213,14 +242,27 @@ export const ROOF_GLSL = /* glsl */ `
             col = mix(col, 1.35 * col + 0.012, 0.4 * rim);
             // The gutter's side: damp and dirt drawn down to it, in runs.
             float run1 = bNoise(vec2(fp.x * 1.4, rSeed));
-            col *= 1.0 - 0.3 * smoothstep(0.35 + 1.5 * run1, 0.0, fp.y);
+            col *= 1.0 - (sheetLead ? 0.12 : 0.3) * smoothstep(0.35 + 1.5 * run1, 0.0, fp.y);
+            if (!sheetLead) {
             // The upstand round the edge: a tarred fillet, and a lip of lead or felt that catches the light.
             col = mix(col, vec3(0.045, 0.045, 0.044), 0.6 * aaLine(edgeD, 0.16, 0.26, edgeW));
-            col = mix(col, flatK > 1.5 && flatK < 2.5 ? vec3(0.25, 0.258, 0.265) : fr2 < 0.5 ? vec3(0.22, 0.222, 0.22) : vec3(0.13, 0.13, 0.126), 0.85 * aaLine(edgeD, -1.0, 0.16, edgeW));
+            vec3 lip = (fr2 < 0.5 ? vec3(0.22, 0.222, 0.22) : vec3(0.13, 0.13, 0.126)) * (0.8 + 0.4 * ptA.r);
+            // Gull Britannia: (leads) the lip is in lengths, lapped; silt lies along the fillet's foot, and green in the damp.
+            float lipAt = (edgeD < min(fp.x, vGround.x - fp.x) - 1e-4 ? fp.x : fp.y) / 1.9;
+            lip *= 1.0 - 0.6 * aaLine(fract(lipAt), 0.0, 0.006, edgeW / 1.9) * (1.0 - smoothstep(0.02, 0.06, edgeW));
+            col = mix(col, lip, 0.85 * aaLine(edgeD, -1.0, 0.16, edgeW));
+            col *= 1.0 - 0.45 * aaLine(edgeD, 0.155, 0.175, edgeW);
+            float silt = smoothstep(0.1 + 0.7 * bNoise(vec2(lipAt * 5.1, rSeed)), 0.0, edgeD - 0.24) * step(0.24, edgeD);
+            col = mix(col, mix(vec3(0.1, 0.092, 0.07), vec3(0.078, 0.088, 0.044), smoothstep(0.45, 0.8, ptA.g)), 0.5 * silt);
+            }
             // Gull Britannia: (patina) grit, moss in the corners, and what gulls leave.
             col *= 0.86 + 0.28 * mix(0.5, ptA.a, keep(ptP.x * 24.0));
             col = mix(col, vec3(0.085, 0.1, 0.04), 0.55 * smoothstep(0.55, 0.95, 0.55 * ptA.r + 0.45 * smoothstep(1.4, 0.0, edgeD)));
-            col = mix(col, vec3(0.42, 0.42, 0.4), 0.6 * step(0.93, ptA.b) * step(0.72, ptC.g));
+            if (!sheetLead) { // Gull Britannia: (leads) most of it along the edges, where they sit
+              vec2 gull = flDropped(fp, fw2, rSeed, 0.08 + 0.22 * smoothstep(1.4, 0.3, edgeD));
+              col = mix(col, vec3(0.46, 0.46, 0.43), 0.8 * gull.x);
+              col = mix(col, vec3(0.08, 0.076, 0.055), 0.7 * gull.y);
+            }
             col *= 1.0 - 0.35 * uWet;
             facRough = mix(facRough, 0.4, uWet * smoothstep(0.35, 0.7, pond));
             diffuseColor.rgb = col;

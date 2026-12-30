@@ -4,6 +4,7 @@
  * stood on for a moment is fixed, with a stamp, a sound and a word from Mother. The marker shows the nearest station
  * not yet fixed, unless the player has turned it off (`pin`). Nothing fails and nothing is timed.
  */
+import { PermitsTrouble } from './permits'; // (mischief, O-129)
 import { ADDITION_LINES } from './additions67';
 import { BATTERY_LINES } from './battery';
 import { MARKET_LINE, inMarketYard, marketPerches } from './market';
@@ -523,6 +524,13 @@ export class FreeFlight extends Mission {
     return g.isAirborne() ? 'Fly up over the roof first: hold {flap}. The pin is above you.' : 'The pin is on the roof above you. Hold {flap} to take off and climb over it.';
   }
 
+  /** (O-129) The permit checks' trouble (permits.ts): a drop on a sentry's list, and what comes of it. */
+  readonly permits = new PermitsTrouble(this);
+
+  protected override onSplat(at: V3): void {
+    this.permits.splat(at);
+  }
+
   protected override onStart(): void {
     this.music('free');
     const mother = tagOf('mother');
@@ -552,6 +560,7 @@ export class FreeFlight extends Mission {
     this.castle?.step(dt, g.pos, g.mode === Mode.Ground);
     this.cove?.step(dt);
     const mother = tagOf('mother');
+    this.permits.tick();
     this.watchCone();
     this.mindPaper(dt);
     this.sendFor();

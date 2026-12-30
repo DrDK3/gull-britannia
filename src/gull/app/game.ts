@@ -2628,6 +2628,7 @@ export class GullGame {
       aside: g.scouting ? 0 : this.mission!.restAside(),
       // The times it has turned to what a perch is for: the view follows (gullScene.ts).
       faced: g.faced,
+      turnTo: g.turningTo, // (leads)
       // handoff: m4. The room the gull is in (a submarine's compartment): the chase camera stays inside it.
       room: (() => {
         const w = this.world;
