@@ -389,8 +389,15 @@ const RIGHT = 15;
   await tap(A);
   check('p6. A saves the share card', await waitFor(page, () => !!window.__gull.lastCard, null, 60000));
   await ok('p6. card saved');
-  await tap(DOWN);
-  check('p6. the D-pad reaches Form 7G (down to the foot, then along it)', !!(await focusTo(/^Form 7G$/, RIGHT, 4)) || !!(await focusTo(/^Form 7G$/, LEFT, 4)));
+  // (the lead, B-39) Along the foot from its first button; where the foot is two rows (it is one or two by the
+  // machine's fonts), down to the second and along that. Down first, on a foot of one row, goes round to the head of
+  // the card (as Tab does), and no step sideways leaves the line that is there.
+  const toForm = async () => {
+    if (await focusTo(/^Form 7G$/, RIGHT, 4)) return true;
+    await tap(DOWN);
+    return !!(await focusTo(/^Form 7G$/, RIGHT, 4)) || !!(await focusTo(/^Form 7G$/, LEFT, 4));
+  };
+  check('p6. the D-pad reaches Form 7G (along the foot, or down to its second row and along)', await toForm());
   await tap(A);
   check('p6. A opens Form 7G', await sheetIs(page, 'form'));
   await ok('p6. Form 7G');
