@@ -99,8 +99,8 @@ only when he is at his own step, standing, in the ordinary way: a startled or se
 ## The pairs
 
 `docs/screenshots/interiors/before/` and `after/`, the same file name in each: `smooth` (all 35 frames), `balanced`
-(the way in, the middle, the thing that matters and the way out of each room), and after only: `ultra` and
-`reduced`. All are the chase camera in play at 960 by 540, settled, taken by `tools/cinema/frames.cjs` with
+(the way in, the middle, the thing that matters and the way out of each room), and after only: `ultra` (one frame a
+room) and `reduced` (six frames under reduced motion). All are the chase camera in play at 960 by 540, settled, taken by `tools/cinema/frames.cjs` with
 `tools/interiors/rooms.js` and `tools/interiors/frames.json`. Both sides are on `c0c567e`'s clouds.
 
 | Room | The way in | The middle | The thing that matters | The way out |
