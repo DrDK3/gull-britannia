@@ -89,7 +89,7 @@ The kerb alone is Starshina Filin's (the defaulters' book), the mob alone the co
 
 **Where it sits.** The carbon's present place, unchanged. I would want it first after the file ends, before any figure: it is the joke's payoff and the player's own doing.
 
-**For another file.** One line in its rules, `report: (m, facts) => ...` (`FileRules.report`, `awards.ts`), and `log.note(t, what, who)` where things happen. The cruiser's gunnery log in `docs/design/exercise.md` would be one `TroubleLog`, one author in `REPORTS` with a line per entry, and `troubleReport` as it stands, except that its clock starts at 13.20 (`FROM_MIN`), which would become an argument.
+**For another file.** One line in its rules, `report: (m, facts) => ...` (`FileRules.report`, `awards.ts`), and `log.note(t, what, who)` where things happen. The cruiser's gunnery log in `docs/design/exercise.md` would be one `TroubleLog`, one author in `REPORTS` with a line per entry, and `troubleReport` as it stands, its third argument the time its clock starts at (File 2 gives `HALF_PAST_SIX`).
 
 ## 5. Checks
 
