@@ -20,6 +20,7 @@ import { PAV_BASE, PAV_CEIL, PAV_FLOOR, PAV_PLAN, PAV_ROOF } from '../game/m6';
 import { FERRY } from '../game/m6route';
 import type { Prop } from '../game/mission';
 import { Mesher } from './props';
+import { fadeSoft, fadeWhole } from '../../render/closeFade'; // handoff: (nearlens)
 import { Atlas, cellGrid, hash, lifebelt, meshOf, paintedMaterial, quad, sagging, whiteTexel, letter } from './art4';
 import { shared, sharedAll } from '../../render/dispose';
 import { furnishOffices, glowOffices, layOffices, OFFICE_BOX, officeLight, officeMen, paintOffices } from './pavilionInside';
@@ -331,6 +332,7 @@ function buildPavilion(g: THREE.Group): void {
       leaf.add(meshOf(lm.build(), T.paint, 'leaf'));
       const glass = new THREE.Mesh(new THREE.BoxGeometry(0.66, 2.1, 0.02).translate(x, 0.05, 0), T.glass);
       leaf.add(glass);
+      for (const o of leaf.children) fadeWhole(o as THREE.Mesh); // handoff: (nearlens) an open leaf before the lens
       g.add(leaf);
     }
   }
@@ -396,6 +398,9 @@ function buildPavilion(g: THREE.Group): void {
   const inside = INSIDE(ins);
   const im = meshOf(inside.geometry, inside.material, 'inside', false);
   im.receiveShadow = true;
+  // handoff: (nearlens) what hangs, and the gramophone on its table (drawn, and no solid): thin before the lens (closeFade.ts). First the flag on its pole.
+  const by = a1 - w;
+  fadeSoft(im, [[7.24, 7.95, F - 0.05, F + 2.3, 3.2, 3.62], [5.6, 6.6, F - 0.05, F + 1.6, 2.95, 3.83], ...[L.window, L.window2].flatMap((v) => [v.c0 - 0.17, v.c1 + 0.17].map((c) => [c - 0.26, c + 0.26, F, F + 2.56, -(by + 0.02), -(by - 0.14)] as const))]);
   g.add(im);
   // The lamps over the windows: lit after dark (the lights mesh), and the panes of the outer windows.
   const lights = new Mesher();

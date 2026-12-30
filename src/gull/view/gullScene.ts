@@ -8,6 +8,9 @@
  */
 import { cameraBank } from './cameraLean';
 import { ASIDE_AIM, CHASE_DIST, ChaseRig, GROUND_IN, GROUND_OUT, asideEye, chaseBoom, groundAim, gateCamera, type GateViewSpec } from './chaseCam';
+import { plainCloseFade, setCloseFade } from '../../render/closeFade';
+import { GULL_LIGHT, againstSky } from './plumage';
+import { NearLens, PERSON, lineClear, type LensWorld } from './nearLens';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SunLight, rendererName, shadowQuality } from '../../render/sunlight';
@@ -45,6 +48,12 @@ export const CAMERA_LABEL: Record<GullCamera, string> = { chase: 'Chase', first:
 /** Near plane (m): close for the first-person view's own bill; further out otherwise, for ten times the depth precision. */
 const NEAR_FIRST = 0.05;
 const NEAR = 0.25;
+/** (nearlens) And with a wall, a desk or a coat within CLOSE_BY of the lens: a wide lens's near corner is 0.45 m off at NEAR. */
+const NEAR_CLOSE = 0.1;
+const CLOSE_BY = 0.45;
+/** (nearlens) Within this of the gull (m) the view keeps her inside this share of its half height from the middle. */
+const HELD_WITHIN = 3;
+const HELD_IN = 0.8;
 const BLEND_S = 0.6;
 /** Gull Britannia: (leads) From a standing gull's middle to under her feet (m). */
 const FEET_M = 0.36;
@@ -172,6 +181,8 @@ export interface GullSceneEnv {
   groundAt?: (e: number, n: number) => number;
   /** Whether a point (m ODN) is inside one of the mission's solids (a stand's canopy, a wheelhouse): the chase camera keeps out. */
   solidAt?: (e: number, n: number, h: number) => boolean;
+  /** Gull Britannia: (nearlens) The open air and the people about the gull, for the last word on where the lens stands. */
+  lens?: LensWorld;
   /** Gusts on the water (cat's paws): north, east, radius (m), strength 0 to 1. Up to 16. */
   puffs?: readonly { n: number; e: number; radius: number; strength: number }[];
   /**
@@ -217,6 +228,7 @@ export class GullScene {
   private weather?: GullWeather;
   private envFor = { el: NaN, cloud: NaN };
   private sunIntensity = 2.2;
+  private day = 1; // (nearlens) 1 by day, 0 by night
   private waterLevel = 0;
   private readonly lens = document.createElement('div');
   /** Where the moon stands: a file's own (its path on the water), or south-east and low. */
@@ -270,6 +282,8 @@ export class GullScene {
   private wasGateFrame = false;
   /** The chase camera's boom (chaseCam.ts). */
   private readonly rig = new ChaseRig();
+  private readonly lensKeeper = new NearLens(); // (nearlens)
+  private readonly lensLook = new THREE.Vector3(0, 0, -1);
   /** The turn to a perch's subject: the view's offset from the gull's look, shrinking to nothing (rad). */
   private turn?: { yaw: number; pitch: number; t: number };
   private faced?: number;
@@ -467,6 +481,7 @@ export class GullScene {
     const { cloud, lowCloud, visibilityM, rainMmH } = w.sky;
     const elev = w.sunElevationDeg;
     const day = daylight(elev);
+    this.day = day;
     // A summer evening (File 4): the gold goes with the sun, as it sets.
     const ev = Math.min(1, Math.max(0, w.evening ?? 0)) * smooth(-4, 2, elev);
     sunVector(elev * DEG, w.sunAzimuthDeg * DEG, this.sunDir);
@@ -610,6 +625,8 @@ export class GullScene {
     const seaE = free ? this.camera.position.x : g.e;
     if (env.sea) this.water.updateField(env.sea, this.camera.position.x, this.camera.position.z, env.time, env.sea(seaN, seaE), env.current ?? { n: 0, e: 0 });
     if (g && this.mode !== 'free') this.updateCamera(g, env);
+    this.thin(g, focus);
+    this.behindHer(g, env);
     this.updateFogColour();
     setLamps(this.lampsUp, this.waterLevel);
     SUN_THROUGH.uSunDirView.value.copy(this.sunDir).transformDirection(this.camera.matrixWorldInverse);
@@ -644,6 +661,7 @@ export class GullScene {
       this.post ??= new PostPipeline(this.renderer, this.scene, this.camera);
       this.post.render(env.frameDt);
     } else this.renderer.render(this.scene, this.camera);
+    plainCloseFade(); // (nearlens) a photograph taken next has a lens of its own
   }
 
   // Gull Britannia (agent water): what the river's surface shows of its surroundings (src/render/water.ts).
@@ -1105,7 +1123,8 @@ export class GullScene {
       // the mission's solids, swinging up over them or coming in (chaseCam.ts). In a room the room's walls are the
       // limit instead (they are solids the height grid knows nothing of), a little wider.
       const roomId = g.room?.id ?? '';
-      const snap = !!this.blend || leftGate || leftClose || cut || roomId !== this.roomId;
+      const newRoom = roomId !== this.roomId;
+      const snap = !!this.blend || leftGate || leftClose || cut || (newRoom && (reduced || !env.lens));
       this.roomId = roomId;
       const groundAt = env.groundAt;
       const solidAt = env.solidAt;
@@ -1127,15 +1146,35 @@ export class GullScene {
       if (!g.room && eye.y < 0.25) eye.y = 0.25;
       let beside = false;
       if (g.room) {
-        this.clampToRoom(eye, g.room);
+        // (nearlens) In a doorway the boom reaches back into the room she comes from, if she is in sight from there.
+        const at = { e: eye.x, n: -eye.z, h: eye.y + this.waterLevel };
+        const through = !!env.lens && Math.min(g.room.halfLen, g.room.halfWid) < 1.2 && env.lens.open(at, 0.2) && lineClear({ e: g.e, n: g.n, h: g.h + 0.1 }, at, env.lens);
+        if (!through) this.clampToRoom(eye, g.room);
         beside = this.standOffInRoom(eye, body, look, g.room);
         wantFov += 8;
+      }
+      // Gull Britannia: (nearlens) Out of a desk, a lamp post, a bulkhead, and round whoever stands there, by the least that will do.
+      let round = 0;
+      let near = NEAR;
+      if (env.lens) {
+        const wl = this.waterLevel;
+        const kept = this.lensKeeper.settle({ gull: { e: g.e, n: g.n, h: g.h + 0.1 }, eye: { e: eye.x, n: -eye.z, h: eye.y + wl }, dt, world: env.lens, ground: this.groundK, speed: g.speed, reduced, inside: !!g.room, cut: snap && !(newRoom && !leftGate && !leftClose && !cut && !this.blend), room: newRoom, turned: look.angleTo(this.lensLook) });
+        this.lensLook.copy(look);
+        round = kept.round;
+        // With a wall or somebody at arm's length the near plane comes in, or its corners cut them open.
+        const e = kept.eye;
+        near = !env.lens.open(e, CLOSE_BY) || env.lens.bodies.some((b) => Math.hypot(b.e - e.e, b.n - e.n) < CLOSE_BY + PERSON.r && e.h < b.top + CLOSE_BY) ? NEAR_CLOSE : NEAR;
+        this.toScene(kept.eye.e, kept.eye.n, kept.eye.h, eye);
+      }
+      if (this.camera.near !== near) {
+        this.camera.near = near;
+        this.camera.updateProjectionMatrix();
       }
       this.camera.position.copy(eye);
       // Gull Britannia: (leads) Scouting on her feet, the view is where she looks. Drawn in to stand her over the plates in a lens of
       // 30 degrees it looked at the roof under her, and whoever she was scouting was off the top of the picture.
       this.scoutK += ((scout && !g.room && !g.airborne && !g.tumbling ? 1 : 0) - this.scoutK) * (reduced || snap ? 1 : 1 - Math.exp(-7 * dt));
-      const ga = groundAim(r.aimAhead, this.groundK * (1 - this.scoutK), this.rig.rise);
+      const ga = groundAim(r.aimAhead * Math.max(0, Math.cos(round)), this.groundK * (1 - this.scoutK), this.rig.rise);
       const to = asideEye(target, way, aside * ASIDE_AIM, this.groundK);
       const aim = this.toScene(to.e, to.n, target.h - ga.drop).addScaledVector(look, ga.ahead);
       // handoff: (wayin) Beside her in a room (standOffInRoom), the view turns most of the way to her, so both are in it.
@@ -1157,6 +1196,8 @@ export class GullScene {
       const lift = scout ? 0 : this.tipForFeet(g) * this.groundK;
       this.feetTip += (lift - this.feetTip) * (reduced || snap ? 1 : 1 - Math.exp(-4 * dt));
       this.camera.rotateX(this.feetTip);
+      // (nearlens) A lens close beside her, or one that has just gone round something, still has her in the picture.
+      if (!scout) this.keepInPicture(body);
       if (scout) wantFov = 30;
     } else if (this.mode === 'first') {
       const eye = body.clone().add(new THREE.Vector3(0, 0.14, 0));
@@ -1204,6 +1245,38 @@ export class GullScene {
       if (t >= 1) this.blend = undefined;
     }
     this.camVel.set(0, 0, 0);
+  }
+
+  /** (nearlens) Whoever stands before her or against the lens is drawn thin in the frame to come (src/render/closeFade.ts). */
+  private thin(g: GullPose | undefined, gull: THREE.Vector3): void {
+    if (g && this.mode === 'chase' && !g.scouting) setCloseFade(this.camera.position, gull);
+    else plainCloseFade(this.mode === 'first' || (this.mode === 'chase' && !!g));
+  }
+
+  /** (nearlens) Is the sky behind her, from here? Eased, so that a roof's edge going by does not blink (plumage.ts AGAINST_SKY). */
+  private behindHer(g: GullPose | undefined, env: GullSceneEnv): void {
+    const c = this.camera.position;
+    const want = g && env.groundAt && this.mode !== 'first' && !g.room ? this.day * againstSky({ e: c.x, n: -c.z, h: c.y + this.waterLevel }, g, env.groundAt) : 0;
+    const k = this.mode === 'chase' ? 1 - Math.exp(-4 * env.frameDt) : 1;
+    GULL_LIGHT.sky.value += (want - GULL_LIGHT.sky.value) * k;
+  }
+
+  /** (nearlens) Turn the view by the least that has the gull within HELD_IN of half its height of the middle, when the lens is near her. */
+  private keepInPicture(body: THREE.Vector3): void {
+    const to = body.clone().sub(this.camera.position);
+    const d = to.length();
+    if (d > HELD_WITHIN || d < 1e-3) return;
+    const dir = this.camera.getWorldDirection(new THREE.Vector3());
+    const off = dir.angleTo(to);
+    const most = ((this.camera.fov * Math.PI) / 360) * HELD_IN * Math.min(1, Math.max(0.05, (d - 0.5) / 0.9)); // (against her, straight at her: the view turns about her, not past her)
+    if (off <= most) return;
+    const at = new THREE.Object3D();
+    at.position.copy(this.camera.position);
+    at.up.set(0, 1, 0);
+    // A camera looks down its own -z: turned as one.
+    at.quaternion.setFromRotationMatrix(new THREE.Matrix4().lookAt(this.camera.position, body, at.up));
+    this.camera.quaternion.slerp(at.quaternion, 1 - most / off);
+    this.camera.updateMatrixWorld(true);
   }
 
   /** Gull Britannia: (leads) How far the view has to tip down for the gull's feet to stand over the plates at its foot (rad; 0 or less). */

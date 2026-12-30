@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CLOSE_GLSL, CLOTH } from './closeDetail';
+import { FADE_GONE_M, FADE_WHOLE_M, fadeClose, fadeIn, fadeNormals } from './closeFade';
 import { shared } from './dispose';
 import { drawNormalsWith } from './occlusion';
 import { GAIT_FLOATS, LEG } from './gait';
@@ -1116,30 +1117,16 @@ vec3 personDetail(vec3 base) {
  * and a half a jacket was a third of the screen. Whole at PEOPLE_WHOLE_M from the camera and further, gone at
  * PEOPLE_GONE_M; the pattern is fixed to the screen (nothing moves), and what is left casts no shadow of its own.
  */
-export const PEOPLE_WHOLE_M = 2.2;
-export const PEOPLE_GONE_M = 1.2;
-const BESIDE_CAMERA_GLSL = `
-{
-  float pdCam = length(vViewPosition);
-  if (pdCam < ${PEOPLE_WHOLE_M.toFixed(2)}) {
-    float pdKeep = smoothstep(${PEOPLE_GONE_M.toFixed(2)}, ${PEOPLE_WHOLE_M.toFixed(2)}, pdCam);
-    float pdDoor = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    if (pdKeep <= pdDoor) discard;
-  }
-}`;
+export const PEOPLE_WHOLE_M = FADE_WHOLE_M;
+export const PEOPLE_GONE_M = FADE_GONE_M;
+// (nearlens) The rule is src/render/closeFade.ts now, one for these, a file's people and what hangs: it knows the gull too.
 
 /**
  * The same dissolve for what people hold and lead (a cup, a rod, a dog on its lead), so that no lead is left in the air
  * when its holder has gone. Keeps whatever patch and program key the material already has.
  */
 export function dissolveBesideCamera<T extends THREE.Material>(m: T): T {
-  const patch = m.onBeforeCompile;
-  const key = m.customProgramCacheKey();
-  m.onBeforeCompile = (shader, renderer) => {
-    patch.call(m, shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>' + BESIDE_CAMERA_GLSL);
-  };
-  m.customProgramCacheKey = () => `${key}|beside-camera-v1`;
+  fadeClose(m);
   drawNormalsWith(m, normalsMaterial(undefined));
   return m;
 }
@@ -1164,10 +1151,10 @@ function normalsMaterial(look: number | undefined): THREE.MeshNormalMaterial {
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal);\nvec3 posedPos = vec3(position);\npersonPose(posedPos, objectNormal);')
         .replace('#include <begin_vertex>', 'vec3 transformed = posedPos;');
     }
-    shader.vertexShader = 'varying vec3 vBeside;\n' + v.replace('#include <project_vertex>', '#include <project_vertex>\nvBeside = -mvPosition.xyz;');
-    shader.fragmentShader = 'varying vec3 vBeside;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + BESIDE_CAMERA_GLSL.replace('vViewPosition', 'vBeside'));
+    shader.vertexShader = v;
+    fadeNormals(shader);
   };
-  m.customProgramCacheKey = () => `people-normals-1-${id}`;
+  m.customProgramCacheKey = () => `people-normals-2-${id}`;
   NORMALS.set(id, shared(m));
   return m;
 }
@@ -1188,7 +1175,8 @@ export function peopleMaterial(look = 0, far = false): THREE.MeshStandardMateria
       .replace('#include <color_vertex>', 'vColor = vec4(1.0);\n#ifdef USE_COLOR\nvColor.rgb *= color.rgb * personTone();\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= mix(vec3(1.0), instanceColor.rgb, aRole > 0.5 && aRole < 1.5 ? 1.0 : 0.0);\n#endif');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + DETAIL_FRAG)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = personDetail(diffuseColor.rgb);' + (far ? '' : BESIDE_CAMERA_GLSL));
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = personDetail(diffuseColor.rgb);');
+    if (!far) fadeIn(shader); // (nearlens)
     // (portrait) How what is worn takes the light: its shine and its folds (closeDetail.ts).
     if (!far) shader.fragmentShader = shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = pdRough;')
@@ -1197,7 +1185,7 @@ export function peopleMaterial(look = 0, far = false): THREE.MeshStandardMateria
   // Gull Britannia (agent closeup): v7 has the close-to detail (was people-v5); v8 dissolves beside the camera.
   // (faces) v11: the face, the lapels and the buttons drawn where the new shape has them (was v10).
   // (the lead) v10: the joints of the walk come as instance attributes (iGaitA to iGaitD), the part's kind as one.
-  m.customProgramCacheKey = () => `people-v16-${look}${far ? '-far' : ''}`;
+  m.customProgramCacheKey = () => `people-v17-${look}${far ? '-far' : ''}`;
   drawNormalsWith(m, normalsMaterial(look));
   return m;
 }

@@ -193,6 +193,25 @@ describe('the set pieces of Files 4 to 6', () => {
     expect(wash.material.opacity).toBeCloseTo(full / 2, 5);
   });
 
+  // (nearlens) Drawn, and no solid: the lens cannot keep out of them, so all of each goes thin before it (closeFade.ts).
+  it('the gramophone and its table, the flag and its pole in the Colonel’s office fade whole', () => {
+    const o = buildM6Prop(prop('pavilion'));
+    const whole = o.getObjectByName('inside') as THREE.Mesh;
+    const soft = whole.getObjectByName('inside-soft') as THREE.Mesh;
+    const floor = Math.min(...[...soft.geometry.index!.array].map((i) => soft.geometry.getAttribute('position').getY(i)));
+    const near = (m: THREE.Mesh, c: number, z: number) => {
+      const p = m.geometry.getAttribute('position');
+      const used = new Set(m.geometry.index!.array);
+      let n = 0;
+      for (const i of used) if (Math.abs(p.getX(i) - c) < 0.42 && Math.abs(p.getZ(i) - z) < 0.24 && p.getY(i) > floor + 0.1 && p.getY(i) < floor + 2.4) n++;
+      return n;
+    };
+    for (const [c, z] of [[6.1, 3.4], [7.4, 3.4]] as const) {
+      expect(near(soft, c, z)).toBeGreaterThan(8);
+      expect(near(whole, c, z)).toBe(0);
+    }
+  });
+
   it('the boom, the College wing, the ferry and the moon build and sync', () => {
     const boom = buildM6Prop(prop('boom', { len: 200, up: 0 }));
     syncM6Prop(boom, prop('boom', { len: 200, up: 0.8 }), 1 / 60, 1, camera);

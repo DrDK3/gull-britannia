@@ -29,6 +29,8 @@ const VIEWS = {
   // Agent ground11: the New Ground with its cars, and the stones before the gull's own feet; the near one is in the caps (agent windscreen).
   x3_new_ground: { free: true, cam: [[-262, 498, 14], [-330, 525, 3]] },
   x4_new_ground_near: { free: true, cam: [[-340, 505, 5], [-330, 515, 3]] },
+  // Agent nearlens: the band on the Embankment from two metres, thinned as the lens has them. Not in the e2e caps.
+  n1_people_close: { free: true, camG: [-301.2, 447.2, 1.9, -305.8, 451.8, 1.7] },
   m1_opening: { op: 'm1' },
   m2_opening: { op: 'm2' },
   // Agent parade2: down File 2's column from over the road's north end, the stand, band, companies and crowd in view.

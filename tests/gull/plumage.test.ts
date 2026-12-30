@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { GullModel, gullGeometry, type GullAnim } from '../../src/gull/view/gullModel';
 import { PAL } from '../../src/gull/view/palette';
-import { GULL_LIGHT, PLUME, gullMaterial } from '../../src/gull/view/plumage';
+import { AGAINST_SKY, GULL_LIGHT, PLUME, againstSky, gullMaterial } from '../../src/gull/view/plumage';
 
 const BASE: GullAnim = { time: 0, airborne: false, flapPhase: 0, flapping: false, braking: false, diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: false, yawRate: 0, speed: 0 };
 const hero = gullGeometry('hero');
@@ -89,5 +89,20 @@ describe("the player's gull close to", () => {
 
   it('is one material for the page', () => {
     expect(gullMaterial(PAL)).toBe(gullMaterial(PAL));
+  });
+
+  it('is dark before a bright sky and nowhere else: what is behind her is read from the lens', () => {
+    const flat = () => 0;
+    const hill = (e: number) => (e > 200 ? 150 : 0);
+    const gull = { e: 0, n: 0, h: 30 };
+    // From behind and above, as the chase camera has her: the ground is behind her. From under her: the sky, or a hill.
+    expect(againstSky({ e: -5, n: 0, h: 31.5 }, gull, flat)).toBe(0);
+    expect(againstSky({ e: -5, n: 0, h: 28.5 }, gull, flat)).toBe(1);
+    expect(againstSky({ e: -5, n: 0, h: 29.2 }, gull, hill)).toBe(0);
+    // At the horizon a part of it.
+    const part = againstSky({ e: -5, n: 0, h: 30 }, gull, flat);
+    expect(part).toBeGreaterThan(0.2);
+    expect(part).toBeLessThan(0.8);
+    for (const v of AGAINST_SKY) expect(v).toBeLessThan(0.5);
   });
 });

@@ -53,7 +53,36 @@ export const GULL_LIGHT = {
   blink: { value: 0 },
   /** Where the eye is turned in the head: forward, up (each −1 … 1). */
   gaze: { value: new THREE.Vector2() },
+  /** (nearlens) How much of what is behind her, from the lens, is a bright sky (0 … 1): `againstSky`, eased. */
+  sky: { value: 0 },
 };
+
+/**
+ * (nearlens) Against a bright sky she is seen as any bird is, from the side the light is not on: this share of her light is
+ * left, a little cool. Over the town and the river she is 14 to 50 L* lighter than what is behind her and wants nothing;
+ * against cloud she was the cloud's own white (reports/agents/nearlens.md has the figures, and why a darker back is no mend).
+ */
+export const AGAINST_SKY = [0.36, 0.39, 0.45] as const;
+
+/**
+ * How much of what lies behind the gull is sky, seen from the lens (0 … 1): three lines past her (at her, over her and
+ * under her by a wing's half length), followed out over the ground's tops. e, n and h as in the game (m).
+ */
+export function againstSky(lens: { e: number; n: number; h: number }, gull: { e: number; n: number; h: number }, top: (e: number, n: number) => number): number {
+  let open = 0;
+  const flat = Math.max(0.3, Math.hypot(gull.e - lens.e, gull.n - lens.n));
+  for (const up of [-0.3, 0, 0.3]) {
+    const [de, dn, dh] = [(gull.e - lens.e) / flat, (gull.n - lens.n) / flat, (gull.h + up - lens.h) / flat];
+    let hit = false;
+    for (let d = flat + 3, step = 3; d < 2500 && !hit; d += step, step = Math.max(3, d * 0.06)) {
+      const h = lens.h + dh * d;
+      if (h > 260) break; // (over every hill there is)
+      hit = h < top(lens.e + de * d, lens.n + dn * d);
+    }
+    if (!hit) open++;
+  }
+  return open / 3;
+}
 
 /** How the bird's own edges are lit, in place of a line: from this much turned away (1 − |n·v|) to edge on. */
 export const GULL_EDGE = {
@@ -81,6 +110,7 @@ uniform float uGullSunlit;
 uniform float uGullWater;
 uniform float uGullBlink;
 uniform vec2 uGullGaze;
+uniform float uGullSky;
 varying vec3 vRigWorld;
 varying vec3 vRest;
 varying vec4 vPlume;
@@ -294,7 +324,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
     Object.assign(shader.uniforms, {
       uRigWrap: RIG_WRAP, uRigLampBox: RIG_LAMP.box, uRigLamp: RIG_LAMP.colour, uRigAlong: RIG_LAMP.along,
       uSunDirView: SUN_THROUGH.uSunDirView, uSunLight: SUN_THROUGH.uSunLight,
-      uGullSunlit: GULL_LIGHT.sunlit, uGullWater: GULL_LIGHT.overWater, uGullBlink: GULL_LIGHT.blink, uGullGaze: GULL_LIGHT.gaze,
+      uGullSunlit: GULL_LIGHT.sunlit, uGullWater: GULL_LIGHT.overWater, uGullBlink: GULL_LIGHT.blink, uGullGaze: GULL_LIGHT.gaze, uGullSky: GULL_LIGHT.sky,
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aPlume;\nvarying vec3 vRigWorld;\nvarying vec3 vRest;\nvarying vec4 vPlume;')
@@ -351,6 +381,8 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 		float lift = 0.0;
 #endif
 		outgoingLight *= mix( vec3( 1.0 ), vec3( ${GULL_EDGE.tint.map(f).join(', ')} ), ${f(GULL_EDGE.shade)} * turned * ( 1.0 - lift ) * ( 1.0 - plLit ) );
+		// (nearlens) Before a bright sky, contre-jour (AGAINST_SKY); a vane with the sun coming through it glows yet.
+		outgoingLight *= mix( vec3( 1.0 ), vec3( ${AGAINST_SKY.map(f).join(', ')} ), uGullSky * ( 1.0 - 0.6 * plLit ) );
 	}
 	#include <opaque_fragment>`,
       );
