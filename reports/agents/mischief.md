@@ -148,3 +148,76 @@ One flaw seen: in 6b the sentry, up from the chair, stands with a leg against th
 ## 9. For CLAUDE.md
 
 - **Trouble is a log, and the report is written from it.** `src/gull/game/trouble.ts` has the one mechanism for chains of cause and effect: `TroubleLog` (what, when, who suffered, which time round), `Grudge` (one man's memory of visits; `WARY` is how much quicker each makes him, through `Guard.wary`) and `send` (an errand by distraction steps). File 1's three are in `m1trouble.ts` (the pasty, the kerb, the mob; first sitting only), free flight's in `permits.ts`; File 2's is `m2count.ts` (the count; first sitting only); the words and the five reports are `story/trouble.ts`, and `FileRules.report` (`awards.ts`) puts one in place of the file's carbon when a chain ran or the table was visited three times (`troubleReport` takes the second the file's clock starts and what it reads). From the sixth visit Borovsky leaves the river wall out of his round for a minute (`TROUBLE.sitS`), and from the courier's chair he goes round the table's end by two steps of his round. Each chain has one line of colour or a sight before it (`m1.gristle_call`, `m2.counts`, `common.permits_seen`: `tests/gull/leadins.test.ts`): a new chain needs its own. File 2's long call is the count's only on foot beside food near the companies or the stand (`M2Count.foodBy`); everywhere else it is the Wing's signal. A new link notes itself in the log, and every author who would have seen it gets a line, or it is left out of his report. The mechanism draws no random number, so a quiet run plays as it did. A trick must wear out, go wrong by the player's own hand and show with the sound off: `tests/gull/trouble1.test.ts`, `trouble2.test.ts`, `trouble4.test.ts` and `troubleReports.test.ts` fly each with the player's inputs, and `boldness.test.ts` holds what eight dives at the table cost on ten starts. Pictures from a scripted flight in the page, by key events: `tools/mischief/mk.cjs` and `flights.ts`.
+
+# Second sitting
+
+Asked for: the fifth chain, seed 23, a word before each chain, pictures from the player's flight, and this.
+
+## A. The fifth chain: the count (File 2)
+
+Built as designed, with one change. **You** stand by the crust on the pavement at the north company's feet (or carry food to either company) and give the long call.
+
+| Link | Who | What is seen with the sound off |
+| --- | --- | --- |
+| 1 | four gulls | come down among the boots on the crust |
+| 2 | Pte Kulik (Pte Osipov, at the south end) | points at them, and shouts the wrong number: "Five! …No. Four. Some gulls." |
+| 3 | Lt Voronova | points, sends the other sentry to the lectern, comes down the steps and walks the gutter to the gulls, pointing at each |
+| 4 | the company | takes "One. Two. Three." for the order to number off, and does, one man after another down the rank, from four to thirteen |
+| 5 | Lt Voronova | throws up her arms: "Not YOU! The BIRDS!" And starts again. |
+| 6 | the other sentry | turns round to the lectern at last, 13 s after being told |
+
+- **Gain:** the lectern has nobody's eye on it for 13.6 s, before any strike. In the test the Order is in the bill 12 s after the call, and the file is finished in 58 s with no strike, unseen, at no rung.
+- **Risk:** the window has an end you can see coming (his head turns), and the call gives away where you are.
+- **Goes wrong by your own hand:** stay among them, and she counts five, the fifth not eating: she is after you (one sighting, one rung at most). Take the food back, and there is nothing to count and she goes home. Call by the stand, and the gulls come to her and she stays.
+- **Wears out:** the second time she has the number and sends the sentry; the third, they are on the list.
+- **The change:** as designed she left the lectern to nobody for as long as she counted, about 22 s, with no risk but the caller's own. That was a gift, so the other sentry is told to watch it and is slow.
+- **File 2 still cannot be lost**, its quiet way is as it was (a run without the call has no entry of the count, and the memorandum it always had), and the count is in the first sitting only. It draws no random number.
+
+**Her return, in full** (seed 7, the run above):
+
+> KOMMANDATURA · OFFICE OF THE ADJUTANT · RETURN OF GULLS, NO. 1 · Lt I. P. Voronova · 7.6.67
+> 18.30.08 Pte Kulik reported gulls. Number: five, then four. I do not accept a number with ‘then’ in it.
+> 18.30.08 Left lectern to count them. There was nobody to send who can count.
+> 18.30.17 Orders on lectern: none. I had not counted those.
+> 18.30.21 The other sentry, told to watch the lectern, turned round. There was a lectern.
+> 18.30.22 Reached three. The company then numbered off, from four. Nobody had ordered it. It was very well done.
+> 18.30.28 Counted again. Gulls: four.
+> TOTAL: gulls, four. Certified correct. That is the only thing here that is.
+> *Minute by Col. Grushkov: There were no gulls. There was wind. I was on the stand and I saw it.*
+
+When she counts the caller too, the last lines are "Counted again. Gulls: five. Four were eating. The fifth was looking at me." and "TOTAL: four gulls, and one other." A strike, the samovar and the banner have lines in it as well. Her times are to the second, because she is Lt Voronova, and because the whole chain is over inside one minute.
+
+## B. Seed 23, and ten seeds
+
+**Not the chair.** Over ten seeds, by where he was as dives 5 to 8 began: in the chair 5 dives, 6 sightings; looking back 3 of 3; at his tea 4 of 4; at his post 8 of 9; **at the river wall 5 of 15**. The wall is the one step left with his back turned. Every sighting starts his round again, so dives a steady 52 s apart kept meeting him there. On seed 23 dives 6 and 8 both did, with his suspicion at nothing.
+
+**Mended:** from the sixth visit he leaves the wall out of his round for a minute after each one, and says so. Wait the minute and it is back, so waiting still works. Tried first and thrown away: making him hear better at the wall (it hardly helped), and starting at the fifth visit (eight files in ten ended early).
+
+Seen / questions / highest rung over eight dives. "Sent for" is the dive on which the courier is recalled, which ends the run:
+
+| Seed | Before the mend | Now | Sent for |
+| --- | --- | --- | --- |
+| 7 | 5 / 10 / 3 | 5 / 9 / 3 | no |
+| 1967 | 6 / 12 / 3 | 6 / 12 / 3 | 8th |
+| 11 | 4 / 7 / 3 | 6 / 6 / 3 | 6th |
+| 23 | 3 / 4 / 1 | 5 / 8 / 3 | 7th |
+| 42 | 6 / 10 / 3 | 5 / 10 / 3 | 7th |
+| 3 | 5 / 8 / 3 | 5 / 7 / 3 | 5th |
+| 58 | 5 / 8 / 3 | 4 / 8 / 3 | 7th |
+| 101 | 4 / 8 / 3 | 4 / 8 / 3 | 5th |
+| 404 | 5 / 8 / 3 | 4 / 6 / 2 | no |
+| 2024 | 5 / 11 / 3 | 5 / 11 / 3 | 8th |
+
+Lowest sightings 3 before, 4 now; the last rung on nine starts in ten; seed 404 got milder. The first dive is seen at most once on every seed and is never worse than the first rung, but for 2024 (rung 2: the gull goes home 15 m past him twelve seconds later, and he asks again). `boldness.test.ts` holds all of this.
+
+## C. What a stranger has met before each chain
+
+| Chain | Seen | Told | Added |
+| --- | --- | --- | --- |
+| Pasty | it cools on the sill; Mrs Pascoe comes to her door | Mother on the station roof: "She has a voice like a ship's siren. Riskier." | nothing |
+| Kerb | Lapin whitewashing, the Starshina over him | "They're whitewashing the kerbs"; "He is the one to watch" | nothing |
+| Mob | the field kitchen, the courier at his lunch | nothing | Gristle, 26 s after the first meal: "Ate alone, too. Quietly. Put one down and call over it, and you'd have the whole river to lunch." |
+| Permits | the queue at the barrier | only if the sentry happens to point | Mother, once, first time within 45 m: "Travel permits. One man, one list, one queue. They have all brought lunch. They know how long the list is." |
+| Count | the crust at the company's feet, her at the lectern | nothing sure (she says "I am counting you" only to a gull she suspects) | Mother, 14 s after the tag: "Lieutenant Voronova counts things. Men, buns, gulls. If somebody else gives her a number, she goes and checks it." |
+
+Each is one line of colour through the mission's own `say`: into a quiet radio, dropped if stale. None is an order, a marker or a prompt. `leadins.test.ts` hears all three.
