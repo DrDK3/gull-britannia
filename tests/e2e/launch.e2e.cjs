@@ -122,7 +122,7 @@ const everything = [];
         for (let i = 0; i < 600 && g.state.screen !== 'results'; i++) g.step(1 / 60);
       }, won);
       await waitScreen(page, 'results', 15000);
-      await clickNow(page, 'Skip to the review');
+      await clickNow(page, 'On to the results');
       await sheetIs(page, 'review');
     };
 

@@ -292,7 +292,7 @@ describe('File 6: the warrant in the beak (W-1)', () => {
     const m = withTheWarrant();
     // Out on the terrace, and down it goes.
     standAt(m, pav(4.6, 0.5), 0);
-    run(m, 0.05);
+    run(m, 0.9); // (landfall) longer than a second tap: miss.ts SET_DOWN_AFTER_S
     m.interact();
     run(m, 0.5);
     expect(m.beak).toBeUndefined();

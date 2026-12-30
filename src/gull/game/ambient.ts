@@ -161,6 +161,9 @@ class Bird implements AmbientGull {
   stage = 0;
   took = false;
   away: V3 = v3();
+  /** (O-129) One of a mob (`mob`), and how long it is on the ground at the food (s). */
+  mobber = false;
+  peckFor = 1.3;
   // squabble
   partner: Bird | undefined;
   role = 0;
@@ -647,6 +650,35 @@ export class AmbientFlock {
     return b;
   }
 
+  /**
+   * (O-129) A mob: `count` gulls come down round the food at `at`, one after another, squabble over it for `dur` seconds
+   * and are off with it, to circle over the place. The same birds come again if they are called again, so that the
+   * flock grows by `count` once. The first of them is the one that has the food (`took`).
+   */
+  mob(at: V3, count: number, dur: number): Thief[] {
+    const old = this.birds.filter((b) => b.behaviour === 'thief' && b.mobber && b.stage === 3).slice(0, count);
+    const out: Bird[] = [];
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + 0.6;
+      const r = i === 0 ? 0.35 : 0.75 + 0.2 * (i % 2);
+      // Down from overhead, on the side with no roof in the way of it.
+      const over = (k: number) => (this.clearance ? Math.max(this.clearance(at.e + Math.sin(a) * k, at.n + Math.cos(a) * k), this.clearance(at.e + Math.sin(a) * k * 1.8, at.n + Math.cos(a) * k * 1.8)) : 0);
+      const side = over(2.2) > at.h + 5 && over(-2.2) < over(2.2) ? -5 : 5;
+      const from = old[i]?.pos ?? v3(at.e + Math.sin(a) * side, at.n + Math.cos(a) * side, at.h + 17 + i * 1.5);
+      const b = (old[i] ?? this.sendThief(at, from)) as Bird;
+      b.mobber = true;
+      b.stage = 0;
+      b.took = false;
+      b.away = { ...from, h: Math.max(from.h, at.h + 14) };
+      b.radius = 12;
+      b.home = v3(at.e + Math.sin(a) * r, at.n + Math.cos(a) * r, at.h + STAND);
+      b.flapFor = 0;
+      b.peckFor = dur - i * 0.6;
+      out.push(b);
+    }
+    return out;
+  }
+
   /** handoff: (people) The food is gone: a thief coming for it, or pecking at it, goes off again. */
   callOff(t: Thief): void {
     const b = t as Bird;
@@ -663,7 +695,7 @@ export class AmbientFlock {
       const dh = to.h - b.pos.h;
       const d = Math.hypot(de, dn, dh);
       const s = Math.min(d, speed * dt);
-      if (d > 1e-6) this.flyTo(b, b.pos.e + (de / d) * s, b.pos.n + (dn / d) * s, b.pos.h + (dh / d) * s, dt, !last || d > 6);
+      if (d > 1e-6) this.flyTo(b, b.pos.e + (de / d) * s, b.pos.n + (dn / d) * s, b.pos.h + (dh / d) * s, dt, !last || (d > 6 && !b.mobber));
       return d - s < 0.05;
     };
     if (b.stage === 0) {
@@ -674,12 +706,24 @@ export class AmbientFlock {
         b.airborne = false;
         b.flapping = false;
         b.pos = { ...b.home };
-        b.pauseFor = 1.3;
+        b.pauseFor = b.peckFor;
         b.lift = 0;
       }
     } else if (b.stage === 1) {
       b.pauseFor -= dt;
       b.walking = false;
+      if (b.mobber) {
+        // (O-129) Over the food with its elbows out: a hop and a flap at the next bird every second or so, and a shout.
+        const u = (b.t * 1.1) % 1;
+        const hop = u < 0.4 ? Math.sin((Math.PI * u) / 0.4) : 0;
+        b.pos.h = b.home.h + 0.22 * hop;
+        b.flapping = hop > 0;
+        b.walking = hop === 0;
+        if (hop > 0.9) {
+          b.calling = true;
+          b.callFor = Math.max(b.callFor, 0.3);
+        }
+      }
       if (b.pauseFor <= 0) {
         b.took = true;
         b.stage = 2;

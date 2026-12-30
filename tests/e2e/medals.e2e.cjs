@@ -46,6 +46,10 @@ const { check, finish } = tally();
 
   // a. From the title, by keyboard alone.
   await drawn(page, 1);
+  // (landfall, O-130) A stranger's title has no medal case yet; with File 1 done it has.
+  check('a. before File 1 is done the title does not offer it', !(await page.$('[data-medals]')));
+  await page.evaluate(() => { const g = window.__gull.game; g.publish({ saved: { ...g.state.saved, done: ['m1'] } }); });
+  await waitFor(page, () => !!document.querySelector('[data-medals]'), null, 20000);
   check('a. the title offers the medal case', await tabTo('[data-medals]'));
   await page.keyboard.press('Enter');
   await waitFor(page, () => !!document.querySelector('[role="dialog"][aria-label="The medal case"]'), null, 20000);
@@ -55,6 +59,7 @@ const { check, finish } = tally();
   await page.keyboard.press('Escape');
   await waitFor(page, () => !document.querySelector('[aria-label="The medal case"]'), null, 20000);
   check('a. Escape closes it, and the focus is back on its button', await focusIs('[data-medals]'));
+  await page.evaluate(() => { const g = window.__gull.game; g.publish({ saved: { ...g.state.saved, done: [] } }); });
 
   // b. Free flight: an award in play.
   await page.evaluate(() => window.__gull.game.startOperation('free', 'calm'));
@@ -109,12 +114,10 @@ const { check, finish } = tally();
   });
   await waitScreen(page, 'results', 30000);
   await sheetIs(page, 'intercept');
-  await clickNow(page, 'On to the debrief');
-  await sheetIs(page, 'debrief');
-  await clickNow(page, 'On to the review');
+  await clickNow(page, 'On to the results');
   await sheetIs(page, 'review');
-  const h = await page.evaluate(() => [...document.querySelectorAll('[data-honours] [data-medal]')].map((e) => `${e.getAttribute('data-medal')}:${e.getAttribute('data-fresh')}`));
-  check('d. the review has Honours and awards, the file’s medal marked new', h.includes('file.m1:true'), h.join(' '));
+  const h = await page.evaluate(() => [...document.querySelectorAll('[data-new] [data-honours] [data-medal]')].map((e) => `${e.getAttribute('data-medal')}:${e.getAttribute('data-fresh')}`));
+  check('d. the results have what is new on file, the file’s medal marked new', h.includes('file.m1:true'), h.join(' '));
   await page.evaluate(() => document.querySelector('[data-open-medals]')?.focus());
   await page.keyboard.press('Enter');
   await waitFor(page, () => !!document.querySelector('[role="dialog"][aria-label="The medal case"]'), null, 20000);

@@ -28,6 +28,7 @@ const HEAVY = {
   'tests/gull/strangerFinds8.test.ts': 347,
   'tests/gull/strangerFinishes7b.test.ts': 343,
   'tests/gull/strangerFinishes7a.test.ts': 326,
+  'tests/gull/firstlanding.test.ts': 250, // an estimate, from 257 s here
   'tests/gull/seaplanes.test.ts': 240, // an estimate, from 157 s here
   'tests/gull/ordersPilot.test.ts': 540, // from CI's 725 for thirteen flights, with three of them gone
   'tests/gull/openings.test.ts': 320, // (File 9) with an eighth file's opening: estimated
@@ -36,6 +37,9 @@ const HEAVY = {
   'tests/gull/m9.test.ts': 170, // 150 here alone (firstweek)
   'tests/gull/m9shot.test.ts': 165, // measured here alone (encore)
   'tests/gull/firststarts1.test.ts': 266,
+  'tests/gull/trouble1.test.ts': 95, // measured here alone (mischief)
+  'tests/gull/trouble4.test.ts': 87, // measured here alone (mischief)
+  'tests/gull/boldness.test.ts': 50, // measured here alone (mischief)
   'tests/gull/tankStarts.test.ts': 244,
   'tests/gull/strangerFinishes8.test.ts': 233,
   'tests/gull/tails.test.ts': 224,

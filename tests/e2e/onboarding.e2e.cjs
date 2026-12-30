@@ -1,6 +1,7 @@
 // End-to-end: the first sixty seconds of Mission 1, through the real buttons and keys.
 //
-//  a. Under ten seconds from clicking "File 1" to the moment the player's first input is possible.
+//  a. Under ten seconds from clicking "File 1" to the moment the player's first input is possible, on a machine of
+//     ordinary speed; on a slower one, as much longer as it is slower (START_SHARE, below).
 //  b. A briefing of about 80 words; the full dossier behind a button; Begin always in view.
 //  c. One prompt at a time, each up until the player has done the thing: take off, steer, land, look, snatch (in the
 //     default, steady flight: faster with W only when the roof is a long way off; natural flight teaches flap too).
@@ -17,6 +18,20 @@ const { launch, openGame, tally, waitGate, waitScreen, waitFor, clickNow, drawn 
 
 const url = process.argv[2] || 'http://127.0.0.1:4173/';
 const { check, finish } = tally();
+
+/**
+ * (B-35) The start's limit follows the machine. The wait from "File 1" to the first input is some ten frames of a
+ * software renderer and the file's own making, and both go with the machine's speed, which the suite has already
+ * measured by the time it comes to them: the time from its own start to a drawn title. In 25 runs on CI on 29 December
+ * 2026 the start took 0.25 to 0.40 of that time, whatever the machine. Twenty runners reached the title in 16.5 to
+ * 27.6 s and started in 4.3 to 9.1 s; five took 26.9 to 29.1 s and started in 10.1 to 10.5 s, and failed a flat ten
+ * seconds with nothing wrong (one of them on `main`, where the same commit read 5.4 s when asked again). So: ten
+ * seconds for a machine that reaches the title in 20 s or less; half its own time to the title for a slower one; and
+ * never more than fifteen, so that a slow load excuses nothing (the `gate` suite holds the load itself).
+ */
+const START_MS = 10000;
+const START_SHARE = 0.5;
+const START_MOST_MS = 15000;
 
 /** What the HUD shows now, read from the page as a player sees it. */
 const hud = (page) =>
@@ -70,6 +85,7 @@ const stepUntil = (page, code, seconds) =>
   );
 
 (async () => {
+  const began = Date.now();
   const browser = await launch();
   const { page, errors } = await openGame(browser, url);
   let most = { radios: 0, prompts: 0 };
@@ -84,6 +100,8 @@ const stepUntil = (page, code, seconds) =>
   // appears waits for its first frame as well: on a software renderer that is some seconds more; see the report.)
   await drawn(page, 2);
   const t0 = Date.now();
+  const toTitle = t0 - began;
+  const allowed = Math.min(START_MOST_MS, Math.max(START_MS, START_SHARE * toTitle));
   await clickNow(page, 'File 1');
   await clickNow(page, 'Begin operation');
   await waitGate(page, 'ready');
@@ -100,7 +118,11 @@ const stepUntil = (page, code, seconds) =>
     ms = tGate - t0 + (Date.now() - tKeys);
     how = 'keyboard only';
   }
-  check('a. from clicking File 1 to the first possible input: under 10 seconds', flying && ms < 10000, `${(ms / 1000).toFixed(1)} s, ${how}, software rendering at 800×450`);
+  check(
+    'a. from clicking File 1 to the first possible input: under 10 seconds on a machine of ordinary speed',
+    flying && ms < allowed,
+    `${(ms / 1000).toFixed(1)} s of ${(allowed / 1000).toFixed(1)} s allowed: this machine took ${(toTitle / 1000).toFixed(1)} s to a drawn title; ${((tGate - t0) / 1000).toFixed(1)} s to the Ready slip; ${how}, software rendering at 800×450`,
+  );
 
   // ---------------------------------------------------------------- c. the first prompt
   check('c. the first thing on screen to do is one prompt: take off', await waitPrompt(page, 'takeoff'));

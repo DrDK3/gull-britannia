@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { BRIEFINGS, SECOND_BRIEFINGS, briefingWords } from '../../src/gull/app/briefings';
+import { WHO_AND_SINCE } from '../../src/gull/app/since';
 import { isAction } from '../../src/gull/game/actions';
 import { tokenise } from '../../src/gull/game/coach';
 import { allRadio } from '../../src/gull/game/story';
@@ -175,5 +176,15 @@ describe('player-facing text', () => {
       expect(b.full.split(/\s+/).length, id).toBeGreaterThan(words);
       for (const text of [b.short, b.full, ...b.orders]) expect(keyNames(text), `${id}: “${text.slice(0, 60)}”`).toEqual([]);
     }
+  });
+
+  it('the title says who the occupation is and since when, in one dry sentence', () => {
+    expect(WHO_AND_SINCE).toMatch(/Soviet/);
+    expect(WHO_AND_SINCE).toMatch(/treaty/);
+    expect(WHO_AND_SINCE).toMatch(/\b1963\b/);
+    expect(WHO_AND_SINCE).not.toMatch(/!/);
+    expect(WHO_AND_SINCE.match(/\./g)).toHaveLength(1);
+    expect(WHO_AND_SINCE.length).toBeLessThanOrEqual(95);
+    expect(readFileSync(new URL('../../src/gull/ui/App.tsx', import.meta.url), 'utf8')).toContain('{WHO_AND_SINCE}');
   });
 });
