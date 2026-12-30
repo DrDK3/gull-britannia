@@ -162,7 +162,8 @@ describe('the stacks', () => {
 
   it('none was put within 6 m of a place of any file', () => {
     /** Those that stood there before: the bank's, the Harbour Office's, the inn's and the houses' on Bayard's Cove. */
-    const BEFORE = [[-317.4, 346.6], [-301, 181.7], [-300.5, 181.1], [-299.9, 178.6], [-273.7, 953.5], [-317.6, 40.6], [-326, 63.7], [-330.2, 58.7]] as const;
+    // handoff: (cove) The last stood there first too: the old nest was built against it (game/cove.ts, COVE.nest).
+    const BEFORE = [[-317.4, 346.6], [-301, 181.7], [-300.5, 181.1], [-299.9, 178.6], [-273.7, 953.5], [-317.6, 40.6], [-326, 63.7], [-330.2, 58.7], [-311.6, 24.8]] as const;
     const close: string[] = [];
     type At = { e: number; n: number; h: number };
     for (const id of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free']) {
