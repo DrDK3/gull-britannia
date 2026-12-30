@@ -16,7 +16,7 @@ import { TroubleLog } from './trouble';
 import { v3, type V3 } from './world';
 
 /** `hit`: a drop is on somebody this near their middle (m, as the street judges it). `lunch`: when it is unwrapped (s after). */
-export const PERMITS = { hit: 0.55, lunchAt: 6, readAt: 11, thiefAt: 12, retryS: 4 } as const;
+export const PERMITS = { hit: 0.55, lunchAt: 6, readAt: 11, thiefAt: 12, retryS: 4, seenM: 45 } as const;
 
 interface Due {
   at: number;
@@ -28,6 +28,7 @@ export class PermitsTrouble {
   /** Checks whose queue has packed its lunch away. */
   private readonly packed = new Set<string>();
   private readonly due: Due[] = [];
+  private seen = false;
 
   constructor(private readonly m: Mission) {}
 
@@ -45,6 +46,12 @@ export class PermitsTrouble {
 
   tick(): void {
     const now = this.m.elapsed;
+    // What the queue is, said once to a gull near one, when the radio is next quiet: before there is a use for it, and not after.
+    const g = this.m.gull.pos;
+    if (!this.seen && CHECKPOINTS.some((c) => Math.hypot(g.e - c.e, g.n - c.n) < PERMITS.seenM)) {
+      this.seen = true;
+      if (!this.log.entries.length) this.m.sayLineOnce('permits_seen', 'common.permits_seen', 0, undefined, () => this.log.entries.length > 0);
+    }
     for (let i = this.due.length - 1; i >= 0; i--) {
       const d = this.due[i]!;
       if (now < d.at) continue;

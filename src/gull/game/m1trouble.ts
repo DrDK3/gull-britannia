@@ -14,7 +14,7 @@
  * a noise (m1watch.ts `fetch`). Nothing here draws a random number. DOM-free.
  */
 import type { Thief } from './ambient';
-import { GuardState, type DistractionStep } from './guard';
+import { GuardState, type DistractionStep, type RoutineStep } from './guard';
 import { ItemState, type Item } from './items';
 import type { Mission1, M1 } from './m1';
 import type { Npc, PoopTarget, Prop } from './mission';
@@ -49,6 +49,8 @@ export const TROUBLE = {
   mobS: 14,
   /** What the courier's second portion adds to his lunch, the first time and the second (s). */
   lunchS: [75, 30] as const,
+  /** From the sixth visit, how long after each he keeps his back to nothing (s). */
+  sitS: 60,
   /** Which part of the cove the food is in (m from each). */
   near: { kitchen: 7, kerb: 5.2, sill: 3.5, table: 9 },
 } as const;
@@ -140,10 +142,18 @@ export class M1Trouble {
     const n = this.grudge.visits;
     if (n > before && n > 1) this.note(`visit.${n}`, 'borovsky', n);
     if (ended) this.remember(n);
+    if (this.now > this.wallAt && s.state === GuardState.Routine) {
+      this.wallAt = Infinity;
+      this.keepTheChair(false);
+    }
     // What he has made up his mind to do, he does when he is next calm.
     if (this.resolved.length && s.state === GuardState.Routine && this.resolved[0]!()) this.resolved.shift();
   }
 
+  /** He goes back to the river wall at this (mission seconds); and he has said that he will not until then. */
+  private wallAt = Infinity;
+  private backWarned = false;
+  private round: RoutineStep[] | undefined;
   private readonly resolved: (() => boolean)[] = [];
 
   /** What he does about it, once the bird has gone, after the nth visit. */
@@ -158,7 +168,19 @@ export class M1Trouble {
         send(s, 'notice', [{ e: T.e + 0.95, n: T.n - 0.45, speed: 1.3, yaw: -EAST, anim: 'idle', wait: 1.8, say: say.notice, then: () => void (this.notice.visible = true) }]),
       );
     if (n === 4) this.resolved.push(() => this.takeTheChair());
-    if (n === 6) this.resolved.push(() => ((m.watch.coverOrdered = true), true));
+    // The river wall was the hole in it: a gull back within the minute found him at it again, and it was from there that
+    // he missed two dives in three. So for a minute after a visit he does not turn his back at all. Wait it out.
+    if (n >= 6) {
+      const first = this.wallAt === Infinity && !this.backWarned;
+      this.wallAt = this.now + TROUBLE.sitS;
+      this.resolved.push(() => {
+        if (first) s.say(say.minute, 3.4);
+        this.backWarned = true;
+        if (this.wallAt > this.now) this.keepTheChair(true);
+        return true;
+      });
+    }
+    if (n === 5) this.resolved.push(() => ((m.watch.coverOrdered = true), true));
     if (n === 8)
       this.resolved.push(() => {
         s.say(say.corporal, 3.4);
@@ -178,9 +200,27 @@ export class M1Trouble {
     if (at < 0) return true;
     s.say(TROUBLE_SAID.borovsky.chair, 3.4);
     const steps = s.routine.filter((_, i) => i !== at && i !== at + 1);
-    s.setRoutine([{ e: T.e - 0.72, n: T.n, yaw: EAST, wait: 7, anim: 'sit', label: 'the courier’s chair', watch: true }, ...steps]);
-    s.postStep = 1;
+    // The chair is behind the table, and his post before it: he goes round the end, not through it.
+    const round = [T.e - 0.85, T.e + 1].map((e): RoutineStep => ({ e, n: T.n - 1.15, yaw: EAST, wait: 0.05, anim: 'idle', label: 'round the table', watch: true }));
+    s.setRoutine([round[1]!, round[0]!, { e: T.e - 0.72, n: T.n, yaw: EAST, wait: 7, anim: 'sit', label: 'the courier’s chair', watch: true }, ...round, ...steps]);
+    s.postStep = s.routine.findIndex((x) => x.label === 'post');
     return true;
+  }
+
+  /** His round without the river wall in it, or with it again. */
+  private keepTheChair(on: boolean): void {
+    const s = this.m.sentry;
+    if (on === !!this.round) return;
+    if (on) {
+      const at = s.routine.findIndex((x) => x.label === 'river wall');
+      if (at < 0) return;
+      this.round = [...s.routine];
+      s.setRoutine(s.routine.filter((_, i) => i !== at && i !== at + 1));
+    } else {
+      s.setRoutine(this.round!);
+      this.round = undefined;
+    }
+    s.postStep = s.routine.findIndex((x) => x.label === 'post');
   }
 
   // ------------------------------------------------------------------ one: the pasty

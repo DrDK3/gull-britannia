@@ -118,6 +118,16 @@ export const M2_STORY: FileStory = {
     },
     { id: 'm2.tagged_grushkov', when: 'Not wired: the Commandant is not a guard and cannot be tagged (beats.ts, BEATS_NOT_YET).', lines: [aside('mother', 'Colonel Grushkov, Commandant. He has rehearsed this for a month. He has not rehearsed gulls.')] },
     { id: 'm2.banner_seen', when: 'Once, while the Order is on the lectern: the operative looks at the banner’s guy-rope from within 24 m (Design C2.3).', lines: [say('mother', 'That banner is held up by one rope and a clove hitch. The Army ties a poor clove hitch. {interact} would see to it.')] },
+    { id: 'm2.counts', when: 'Fourteen seconds after she is tagged, into a quiet radio (beats.ts). O-129: what the count is a chance to use.', lines: [aside('mother', 'Lieutenant Voronova counts things. Men, buns, gulls. If somebody else gives her a number, she goes and checks it.')] },
+    {
+      id: 'm2.trouble_count',
+      when: 'Gulls called down on food among the men lining the road (m2count.ts): she goes to count them; the second time she does not; and, called down by the stand, they only bring her closer.',
+      lines: [
+        say('mother', 'She’s gone to count them herself. She will be thorough. The lectern is unattended, Scrumpy.', 'urgent'),
+        say('mother', 'She has the number from last time. She won’t get up for it twice.'),
+        say('mother', 'That has brought the gulls to her. We want her brought to the gulls. Further along, by the men.'),
+      ],
+    },
     { id: 'm2.borovsky', when: 'First pass within 30 m of Borovsky, mopping the latrine hut at the south end (beats.ts).', lines: [aside('mother', 'The man with the mop is Private Borovsky. Latrines, pending enquiry. That was us, Scrumpy. Fly on.')] },
     { id: 'm2.clerk', when: 'First pass within 30 m of the clerk, in the crowd where his bench was (beats.ts).', lines: [aside('mother', 'Mr Widger is in the crowd. They’ve built the stand on his bench. He has written to somebody about it.')] },
     {

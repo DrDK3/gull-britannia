@@ -216,11 +216,15 @@ export const SHELF_PAINT = /* glsl */ `
     // Damp streaks down from the head, and patches of ivy, fern and valerian on the face.
     float streak = tNoise(vec2(shU * 1.3, vGround.y * 0.15));
     wallC *= 0.85 + 0.25 * streak;
-    float ivy = smoothstep(0.7, 0.82, tNoise(shP * 0.6 + vGround.y * 0.4 + 11.0)) * (0.55 + 0.45 * tNoise(shP * 3.0 + vGround.y * 2.0));
+    // Gull Britannia: (limewash) moss goes by the stones: along the joints first, then the ledge at each stone's top, one stone and not its
+    // neighbour. As a cloud laid over them it ignored every joint.
+    float grip = fine * (0.3 * joint + 0.12 * smoothstep(0.55, 0.95, fract(shYr)) + 0.16 * (hs - 0.5) - 0.07);
+    wallC = mix(wallC, vec3(0.075, 0.1, 0.04), 0.65 * fine * joint * smoothstep(0.45, 0.7, tNoise(shP * 0.8 + vGround.y * 0.5 + 31.0)));
+    float ivy = smoothstep(0.7, 0.82, tNoise(shP * 0.6 + vGround.y * 0.4 + 11.0) + grip) * (0.55 + 0.45 * tNoise(shP * 3.0 + vGround.y * 2.0));
     wallC = mix(wallC, vec3(0.04, 0.075, 0.025) * (0.8 + 0.4 * tNoise(shP * 3.0 + vGround.y)), ivy * 0.8);
     float fall = max(sh.g - sh.b, 0.0);
     // Weeds and damp earth along the foot.
-    float atFoot = 1.0 - smoothstep(0.25, 0.8 + 0.5 * tNoise(vec2(shU * 0.7, 5.0)), vGround.y - sh.b);
+    float atFoot = 1.0 - smoothstep(0.25, 0.8 + 0.5 * tNoise(vec2(shU * 0.7, 5.0)), vGround.y - sh.b - 1.2 * grip);
     wallC = mix(wallC, vec3(0.05, 0.085, 0.03) * (0.8 + 0.4 * tNoise(shP * 2.1)), atFoot * 0.8);
     // A coping of dressed stone along the head, where the face is a wall's height or more.
     float cop = step(1.2, fall) * smoothstep(0.32, 0.22, sh.g - vGround.y) * step(vGround.y, sh.g + 0.05);

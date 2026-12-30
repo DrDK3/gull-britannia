@@ -8,7 +8,8 @@
  *   seen     1     1   1   4   2
  *   rung     1     1   1   3   1
  *
- * Now he remembers (Grudge, src/gull/game/trouble.ts; M1Trouble.remember). The run writes its table to the message of a
+ * Now he remembers, and from the sixth visit does not turn his back for a minute after one (the river wall was the
+ * hole: of 15 late dives that met him at it he saw 5, and of 5 that met him in the chair, all) (Grudge, src/gull/game/trouble.ts; M1Trouble.remember). The run writes its table to the message of a
  * failure; reports/agents/mischief.md has it.
  */
 import { describe, expect, it } from 'vitest';
@@ -16,20 +17,23 @@ import { Grudge, VISIT, WARY } from '../../src/gull/game/trouble';
 import { boldLine, boldRun } from './boldPilot';
 import { realTown } from './realtown';
 
-const SEEDS = [7, 1967, 11, 23, 42];
+const SEEDS = [7, 1967, 11, 23, 42, 3, 58, 101, 404, 2024];
 
 describe('eight dives at the courier’s table (O-129)', () => {
-  it('are forgiven once and paid for by the end: seen at least three times, and most starts to the top but one', () => {
+  it('are forgiven once and paid for by the end: seen at least four times on every one of ten starts, and most to the last rung', () => {
     const rows = SEEDS.map((s) => boldRun(realTown(), s));
     const all = rows.map(boldLine).join('\n');
     if (process.env['BOLD_OUT']) process.stderr.write(`${all}\n`);
-    expect(rows.every((r) => r.dives.length === 8), all).toBe(true);
+    expect(rows.every((r) => r.over || r.dives.length === 8), all).toBe(true);
     // The first is the wind.
-    expect(rows.every((r) => r.dives[0]!.seen <= 1 && r.dives[0]!.level <= 1), all).toBe(true);
-    expect(rows.every((r) => r.spotted >= 3), all).toBe(true);
-    expect(rows.filter((r) => r.peak === 3).length, all).toBeGreaterThanOrEqual(4);
-    // And it is still one incident, one rung: at the worst the courier is sent for, and that on the eighth.
-    expect(rows.filter((r) => r.over).length, all).toBeLessThanOrEqual(1);
+    expect(rows.every((r) => r.dives[0]!.seen <= 1 && r.dives[0]!.level <= 2), all).toBe(true);
+    // (Seed 2024's gull goes home 15 m past him twelve seconds later, and he asks again: a second incident.)
+    expect(rows.filter((r) => r.dives[0]!.level > 1).length, all).toBeLessThanOrEqual(1);
+    expect(rows.every((r) => r.spotted >= 4), all).toBe(true);
+    expect(rows.every((r) => r.peak >= 2), all).toBe(true);
+    expect(rows.filter((r) => r.peak === 3).length, all).toBeGreaterThanOrEqual(8);
+    // And it is still one incident, one rung: nobody sends for the courier before the fifth.
+    expect(rows.every((r) => !r.over || r.dives.length >= 5), all).toBe(true);
   }, 600_000);
 
   it('count as visits, and each makes him quicker', () => {

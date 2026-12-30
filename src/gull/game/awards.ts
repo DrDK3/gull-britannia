@@ -11,6 +11,7 @@
 import type { RunFacts } from './chronicle';
 import type { Mission, Results } from './mission';
 import type { Mission1 } from './m1';
+import type { Mission2 } from './m2';
 import type { Mission3 } from './m3';
 import type { Mission4 } from './m4';
 import type { Mission5 } from './m5';
@@ -19,7 +20,7 @@ import type { Mission7 } from './m7';
 import type { Mission8 } from './m8';
 import type { Mission9 } from './m9';
 import { FILE_IDS, STORY, line, secondOf, type FileId, type PersonnelEntry } from './story';
-import { troubleReport } from './story/trouble';
+import { HALF_PAST_SIX, troubleReport } from './story/trouble';
 
 /** Decides one citation or reprimand. `null`: cannot be decided yet (the reason is in NOT_DECIDED). */
 export type AwardRule = ((m: Mission, f: RunFacts) => boolean) | null;
@@ -116,6 +117,11 @@ export const RULES: Partial<Record<FileId, FileRules>> = {
       'm2.counted': (m) => (guard(m, 'voronova')?.spottedEvents ?? 0) >= 2,
     },
     intercept: (m) => (num(m, 'brokenCount') === 0 ? 0 : undefined),
+    // (O-129) The Adjutant's return of gulls, when she had to make one.
+    report: (m) => {
+      const x = (m as Mission2).count;
+      return x && troubleReport(x.log, 0, HALF_PAST_SIX);
+    },
     remarks: (m, f, r) => ({
       first: [],
       last: only(

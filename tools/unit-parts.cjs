@@ -39,7 +39,8 @@ const HEAVY = {
   'tests/gull/firststarts1.test.ts': 266,
   'tests/gull/trouble1.test.ts': 95, // measured here alone (mischief)
   'tests/gull/trouble4.test.ts': 87, // measured here alone (mischief)
-  'tests/gull/boldness.test.ts': 50, // measured here alone (mischief)
+  'tests/gull/boldness.test.ts': 105, // measured here alone (mischief)
+  'tests/gull/trouble2.test.ts': 25, // measured here alone (mischief)
   'tests/gull/tankStarts.test.ts': 244,
   'tests/gull/strangerFinishes8.test.ts': 233,
   'tests/gull/tails.test.ts': 224,
@@ -50,6 +51,9 @@ const HEAVY = {
   'tests/gull/landhold.test.ts': 179,
   'tests/gull/m6.test.ts': 164,
   'tests/gull/tankGun.test.ts': 163,
+  'tests/gull/nearlens3.test.ts': 150, // (nearlens) this and the next two: estimated, from 110, 142 and 49 s here
+  'tests/gull/nearlens2.test.ts': 170,
+  'tests/gull/nearlens1.test.ts': 65,
   'tests/gull/wildlifeCalls.test.ts': 77,
   'tests/gull/runon6.test.ts': 161,
   'tests/gull/carsAndPeople.test.ts': 159,

@@ -105,6 +105,7 @@ export const M1_STORY: FileStory = {
     { id: 'm1.gristle_down', when: 'Twenty-five seconds after landing on the station roof, once Mother has done.', lines: [say('gristle', 'On the roof. Feet first. You’d be surprised how many don’t.', 'flavour')] },
     { id: 'm1.food_is_ammunition', when: 'The first food eaten (beats.ts).', lines: [say('mother', 'Noted. What goes in comes out, Scrumpy. Lunch is also ammunition. {poop} when the moment arrives.')] },
     { id: 'm1.gristle_fed', when: 'Eight seconds after the first food is eaten.', lines: [say('gristle', 'Swallowed it whole. Nobody taught you that. Nobody had to.', 'flavour')] },
+    { id: 'm1.gristle_call', when: 'Twenty-six seconds after the first food is eaten (beats.ts). O-129: what food on the ground and the long call do, before there is a use for it.', lines: [say('gristle', 'Ate alone, too. Quietly. Put one down and call over it, and you’d have the whole river to lunch.', 'flavour')] },
     { id: 'm1.lunch_done', when: 'Lunch secured, the dispatch not yet delivered.', lines: [say('mother', 'Morale restored. Now, the dispatch.')] },
     { id: 'm1.pasty', when: 'The pasty is in the beak.', lines: [say('mother', 'The pasty. Bold. Eat it, or take it home to the nest for the pantry.')] },
     { id: 'm1.courier', when: 'First arrival within 120 m of the dispatch’s table in the cove (beats.ts).', lines: [say('mother', 'The courier is Lance-Corporal Utkin. He lunches by the field kitchen up the lane, slowly, facing the bakery.', 'flavour')] },

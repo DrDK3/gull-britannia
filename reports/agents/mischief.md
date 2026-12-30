@@ -2,7 +2,7 @@
 
 Branch `agent/mischief`, from `lead/b10`. Brief: `reports/agents/briefs/mischief.md`; the design, written first, is `docs/design/trouble.md`. I read `CLAUDE.md`'s paragraphs about play, the radio, people, guards and tests in full, and the drawing and scenery ones by their headlines.
 
-**Built:** four chains (three in File 1, one in free flight), two of which one other feeds; a log every report is written from, with four men to write it; and a sentry who remembers. **Left:** the fifth chain (File 2, "the count"), and what is at the foot.
+**Built:** five chains (three in File 1, one in File 2, one in free flight), two of which one other feeds; a log every report is written from, with five people to write it; and a sentry who remembers. The fifth chain, the ten seeds and the flown pictures are in **Second sitting**, at the end. **Left:** what is at the foot of section 8.
 
 ## 1. The mechanism
 
@@ -27,7 +27,7 @@ Branch `agent/mischief`, from `lead/b10`. Brief: `reports/agents/briefs/mischief
 
 ## 3. The price of boldness
 
-Eight dives, 2.5 m over the table without stopping, 52 s apart, on the real town (`boldPilot.ts`). Seen, questions asked, highest rung (0 to 3):
+*(The first sitting's table. The second sitting changed it: see the ten seeds at the end.)* Eight dives, 2.5 m over the table without stopping, 52 s apart, on the real town (`boldPilot.ts`). Seen, questions asked, highest rung (0 to 3):
 
 | Seed | Before | After | After, seen by the 2nd, 4th and 8th dive | Rung after the 2nd, 4th, 8th |
 | --- | --- | --- | --- | --- |
@@ -45,7 +45,8 @@ He is sure of the gull 1.25 times as fast on the 2nd visit, 2.2 on the 4th, 3.8 
 - **2nd:** he looks up. "You again. It is you, yes?"
 - **3rd:** a notice on the table: gulls are not to sit.
 - **4th:** he takes the courier's chair and watches from it. One of the two times his back is turned is gone from his round; the river wall stays, so waiting still works.
-- **6th:** his mug goes on the dispatch.
+- **5th:** his mug goes on the dispatch.
+- **6th, and each after:** for a minute he does not go to the river wall. "I do not turn my back now. Not for one minute. I will count it." (second sitting)
 - **8th:** he sends for the corporal, who stays.
 
 It is still one incident, one rung (`alert.ts` is untouched). `boldness.test.ts` holds the table.
@@ -88,7 +89,7 @@ The kerb alone is Starshina Filin's (the defaulters' book), the mob alone the co
 
 **Where it sits.** The carbon's present place, unchanged. I would want it first after the file ends, before any figure: it is the joke's payoff and the player's own doing.
 
-**For another file.** One line in its rules, `report: (m, facts) => ...` (`FileRules.report`, `awards.ts`), and `log.note(t, what, who)` where things happen. The cruiser's gunnery log in `docs/design/exercise.md` would be one `TroubleLog`, one author in `REPORTS` with a line per entry, and `troubleReport` as it stands, except that its clock starts at 13.20 (`FROM_MIN`), which would become an argument.
+**For another file.** One line in its rules, `report: (m, facts) => ...` (`FileRules.report`, `awards.ts`), and `log.note(t, what, who)` where things happen. The cruiser's gunnery log in `docs/design/exercise.md` would be one `TroubleLog`, one author in `REPORTS` with a line per entry, and `troubleReport` as it stands, its third argument the time its clock starts at (File 2 gives `HALF_PAST_SIX`).
 
 ## 5. Checks
 
@@ -114,9 +115,9 @@ Also alone, exit 0: troubleReports 5, trouble4 5, story 16, text 6, m1friend 6, 
 
 ## Pictures
 
-`docs/screenshots/mischief/`, each link on Balanced and on Smooth (`-balanced`, `-smooth`), 960 by 540, **posed**: a script set off each link in the real town and placed the camera; they are not from the player's own flight. What they show: 1 the statement on the quay (Mrs Pascoe points, the corporal writes, the sentry stands by); 2 the colander on the second pasty; 3 the spoilt kerb, Lapin's arms up and the Starshina pointing; 4 the sentry at the pump with the bucket; 5 four gulls at the field kitchen, the cook over them and the courier up on his crate; 6 the notice, and the sentry in the courier's chair; 6b his mug on the dispatch; 7 the WET PAINT board; 8 the permit queue, with a bun on the pavement at its tail.
+*(The first sitting's. Three pairs are kept as `posed-*`; the rest gave way to flown ones: Second sitting, E.)* `docs/screenshots/mischief/`, each link on Balanced and on Smooth (`-balanced`, `-smooth`), 960 by 540, **posed**: a script set off each link in the real town and placed the camera; they are not from the player's own flight. What they show: 1 the statement on the quay (Mrs Pascoe points, the corporal writes, the sentry stands by); 2 the colander on the second pasty; 3 the spoilt kerb, Lapin's arms up and the Starshina pointing; 4 the sentry at the pump with the bucket; 5 four gulls at the field kitchen, the cook over them and the courier up on his crate; 6 the notice, and the sentry in the courier's chair; 6b his mug on the dispatch; 7 the WET PAINT board; 8 the permit queue, with a bun on the pavement at its tail.
 
-One flaw seen: in 6b the sentry, up from the chair, stands with a leg against the table's edge.
+One flaw seen, since mended: in 6b the sentry, up from the chair, stands with a leg against the table's edge.
 
 ## 6. Decisions for the owner (each built as recommended, each open)
 
@@ -129,7 +130,7 @@ One flaw seen: in 6b the sentry, up from the chair, stands with a leg against th
 - **D639.** A report with trouble in it replaces the file's carbon, not joins it.
 - **D640.** Free flight's entry is read by Mother, once a flight for each of its three outcomes.
 - **D641.** The permits have no marker and no lesson: they are for finding.
-- **D642.** The fifth chain (File 2, "the count") is left, not half built: four that are tested were worth more.
+- **D642.** Moot: the fifth chain was built in the second sitting.
 
 ## 7. Changes outside my files
 
@@ -139,12 +140,128 @@ One flaw seen: in 6b the sentry, up from the chair, stands with a leg against th
 
 ## 8. Left, and known limits
 
-- The fifth chain; and nothing in Files 3 to 9 keeps a log yet.
-- A player is taught none of this. Mother says one line the first time each runs, so the first is always found by accident.
-- Seed 23 (section 3): boldness still goes unpaid on some afternoons.
+- Nothing in Files 3 to 9 keeps a log yet.
+- A player is taught none of this; since the second sitting each has a word or a sight before it.
 - The report's clock is in minutes, and a chain is over in one, hence "Same minute" and "Still 13.20".
 - No new sound: what is heard is shouts, squawks and calls the game had. Nobody has listened to it.
 
 ## 9. For CLAUDE.md
 
-- **Trouble is a log, and the report is written from it.** `src/gull/game/trouble.ts` has the one mechanism for chains of cause and effect: `TroubleLog` (what, when, who suffered, which time round), `Grudge` (one man's memory of visits; `WARY` is how much quicker each makes him, through `Guard.wary`) and `send` (an errand by distraction steps). File 1's three are in `m1trouble.ts` (the pasty, the kerb, the mob; first sitting only), free flight's in `permits.ts`; the words and the four reports are `story/trouble.ts`, and `FileRules.report` (`awards.ts`) puts one in place of the file's carbon when a chain ran or the table was visited three times. A new link notes itself in the log, and every author who would have seen it gets a line, or it is left out of his report. The mechanism draws no random number, so a quiet run plays as it did. A trick must wear out, go wrong by the player's own hand and show with the sound off: `tests/gull/trouble1.test.ts`, `trouble4.test.ts` and `troubleReports.test.ts` fly each with the player's inputs, and `boldness.test.ts` holds what eight dives at the table cost.
+- **Trouble is a log, and the report is written from it.** `src/gull/game/trouble.ts` has the one mechanism for chains of cause and effect: `TroubleLog` (what, when, who suffered, which time round), `Grudge` (one man's memory of visits; `WARY` is how much quicker each makes him, through `Guard.wary`) and `send` (an errand by distraction steps). File 1's three are in `m1trouble.ts` (the pasty, the kerb, the mob; first sitting only), free flight's in `permits.ts`; File 2's is `m2count.ts` (the count; first sitting only); the words and the five reports are `story/trouble.ts`, and `FileRules.report` (`awards.ts`) puts one in place of the file's carbon when a chain ran or the table was visited three times (`troubleReport` takes the second the file's clock starts and what it reads). From the sixth visit Borovsky leaves the river wall out of his round for a minute (`TROUBLE.sitS`), and from the courier's chair he goes round the table's end by two steps of his round. Each chain has one line of colour or a sight before it (`m1.gristle_call`, `m2.counts`, `common.permits_seen`: `tests/gull/leadins.test.ts`): a new chain needs its own. File 2's long call is the count's only on foot beside food near the companies or the stand (`M2Count.foodBy`); everywhere else it is the Wing's signal. A new link notes itself in the log, and every author who would have seen it gets a line, or it is left out of his report. The mechanism draws no random number, so a quiet run plays as it did. A trick must wear out, go wrong by the player's own hand and show with the sound off: `tests/gull/trouble1.test.ts`, `trouble2.test.ts`, `trouble4.test.ts` and `troubleReports.test.ts` fly each with the player's inputs, and `boldness.test.ts` holds what eight dives at the table cost on ten starts. Pictures from a scripted flight in the page, by key events: `tools/mischief/mk.cjs` and `flights.ts`.
+
+# Second sitting
+
+Asked for: the fifth chain, seed 23, a word before each chain, pictures from the player's flight, and this.
+
+## A. The fifth chain: the count (File 2)
+
+Built as designed, with one change. **You** stand by the crust on the pavement at the north company's feet (or carry food to either company) and give the long call.
+
+| Link | Who | What is seen with the sound off |
+| --- | --- | --- |
+| 1 | four gulls | come down among the boots on the crust |
+| 2 | Pte Kulik (Pte Osipov, at the south end) | points at them, and shouts the wrong number: "Five! …No. Four. Some gulls." |
+| 3 | Lt Voronova | points, sends the other sentry to the lectern, comes down the steps and walks the gutter to the gulls, pointing at each |
+| 4 | the company | takes "One. Two. Three." for the order to number off, and does, one man after another down the rank, from four to thirteen |
+| 5 | Lt Voronova | throws up her arms: "Not YOU! The BIRDS!" And starts again. |
+| 6 | the other sentry | turns round to the lectern at last, 13 s after being told |
+
+- **Gain:** the lectern has nobody's eye on it for about 13 s, before any strike. In the test the Order is in the bill 12 s after the call, and the file is finished in 58 s with no strike, unseen, at no rung.
+- **Risk:** the window has an end you can see coming (his head turns), and the call gives away where you are.
+- **Goes wrong by your own hand:** stay among them, and she counts five, the fifth not eating: she is after you (one sighting, one rung at most). Take the food back, and there is nothing to count and she goes home. Call by the stand, and the gulls come to her and she stays.
+- **Wears out:** the second time she has the number and sends the sentry; the third, they are on the list.
+- **The change:** as designed she left the lectern to nobody for as long as she counted, over 20 s, with no risk but the caller's own. That was a gift, so the other sentry is told to watch it and is slow.
+- **File 2 still cannot be lost**, its quiet way is as it was (a run without the call has no entry of the count, and the memorandum it always had), and the count is in the first sitting only. It draws no random number.
+
+**Her return, in full** (seed 7, the run above):
+
+> KOMMANDATURA · OFFICE OF THE ADJUTANT · RETURN OF GULLS, NO. 1 · Lt I. P. Voronova · 7.6.67
+> 18.30.08 Pte Kulik reported gulls. Number: five, then four. I do not accept a number with ‘then’ in it.
+> 18.30.08 Left lectern to count them. There was nobody to send who can count.
+> 18.30.17 Orders on lectern: none. I had not counted those.
+> 18.30.21 The other sentry, told to watch the lectern, turned round. There was a lectern.
+> 18.30.22 Reached three. The company then numbered off, from four. Nobody had ordered it. It was very well done.
+> 18.30.30 Counted again. Gulls: four.
+> TOTAL: gulls, four. Certified correct. That is the only thing here that is.
+> *Minute by Col. Grushkov: There were no gulls. There was wind. I was on the stand and I saw it.*
+
+When she counts the caller too, the last lines are "Counted again. Gulls: five. Four were eating. The fifth was looking at me." and "TOTAL: four gulls, and one other." A strike, the samovar and the banner have lines in it as well. Her times are to the second, because she is Lt Voronova, and because the whole chain is over inside one minute.
+
+## B. Seed 23, and ten seeds
+
+**Not the chair.** Over ten seeds, by where he was as dives 5 to 8 began: in the chair 5 dives, 6 sightings; looking back 3 of 3; at his tea 4 of 4; at his post 8 of 9; **at the river wall 5 of 15**. The wall is the one step left with his back turned. Every sighting starts his round again, so dives a steady 52 s apart kept meeting him there. On seed 23 dives 6 and 8 both did, with his suspicion at nothing.
+
+**Mended:** from the sixth visit he leaves the wall out of his round for a minute after each one, and says so. Wait the minute and it is back, so waiting still works. Tried first and thrown away: making him hear better at the wall (it hardly helped), and starting at the fifth visit (eight files in ten ended early).
+
+Seen / questions / highest rung over eight dives. "Sent for" is the dive on which the courier is recalled, which ends the run:
+
+| Seed | Before the mend | Now | Sent for |
+| --- | --- | --- | --- |
+| 7 | 5 / 10 / 3 | 6 / 10 / 3 | 8th |
+| 1967 | 6 / 12 / 3 | 5 / 11 / 3 | 8th |
+| 11 | 4 / 7 / 3 | 5 / 6 / 3 | 6th |
+| 23 | 3 / 4 / 1 | 5 / 7 / 3 | no |
+| 42 | 6 / 10 / 3 | 5 / 10 / 3 | 7th |
+| 3 | 5 / 8 / 3 | 5 / 7 / 3 | 5th |
+| 58 | 5 / 8 / 3 | 5 / 9 / 3 | no |
+| 101 | 4 / 8 / 3 | 4 / 8 / 3 | 5th |
+| 404 | 5 / 8 / 3 | 4 / 6 / 2 | no |
+| 2024 | 5 / 11 / 3 | 4 / 9 / 3 | 6th |
+
+Lowest sightings 3 before, 4 now; the last rung on nine starts in ten; seed 404 got milder. The first dive is seen at most once on every seed and is never worse than the first rung, but for 2024 (rung 2: the gull goes home 15 m past him twelve seconds later, and he asks again). `boldness.test.ts` holds all of this.
+
+**Picture 6b's leg in the table** was not a pose: his chair is behind the table and his post before it, and he walked through. He now goes round the end, both ways (`trouble1` watches for it). The table above has that in it.
+
+## C. What a stranger has met before each chain
+
+| Chain | Seen | Told | Added |
+| --- | --- | --- | --- |
+| Pasty | it cools on the sill; Mrs Pascoe comes to her door | Mother on the station roof: "She has a voice like a ship's siren. Riskier." | nothing |
+| Kerb | Lapin whitewashing, the Starshina over him | "They're whitewashing the kerbs"; "He is the one to watch" | nothing |
+| Mob | the field kitchen, the courier at his lunch | nothing | Gristle, 26 s after the first meal: "Ate alone, too. Quietly. Put one down and call over it, and you'd have the whole river to lunch." |
+| Permits | the queue at the barrier | only if the sentry happens to point | Mother, once, first time within 45 m: "Travel permits. One man, one list, one queue. They have all brought lunch. They know how long the list is." |
+| Count | the crust at the company's feet, her at the lectern | nothing sure (she says "I am counting you" only to a gull she suspects) | Mother, 14 s after the tag: "Lieutenant Voronova counts things. Men, buns, gulls. If somebody else gives her a number, she goes and checks it." |
+
+Each is one line of colour through the mission's own `say`: into a quiet radio, dropped if stale. None is an order, a marker or a prompt. `leadins.test.ts` hears all three.
+
+## D. Decisions for the owner (each built as recommended, each open)
+
+- **D674.** The minute he will not turn his back. A diver who never waits now has the courier sent for on seven starts in ten, on the fifth to the eighth dive. Gentler is one number: `TROUBLE.sitS`.
+- **D675.** The count opens the lectern with no strike, as the samovar and the banner already do, and it is the quickest of the three: a player who knows it can finish File 2 in a minute and see no bombing. I would leave it, since a first-time player will not find it first.
+- **D676.** With the count in it, File 2's paper is her return of gulls, in place of "The Gull Question"; any other File 2 run keeps the memorandum.
+- **D677.** The other sentry takes 13 s to turn to the lectern (`COUNT.lateS`). Shorter is harder; much longer and there is no risk.
+- **D678.** Three lines of colour are the only hints. If the owner wants the chains found wholly by accident, they can go without touching anything else.
+
+## E. Pictures from the player's flight
+
+`docs/screenshots/mischief/`, 960 by 540, Balanced and Smooth (and two on Ultra). The tests' own pilots play the built game by key events and the mouse's look; the camera and the screen are the player's. Nothing is placed. `tools/mischief/` makes them.
+
+- **1a to 1c**, the pasty: the snatch, the statement from the crabber's mast, the table alone.
+- **3b to 3d**, the kerb: the sentry at the pump, the bucket delivered ("May I go back to my table?"), the WET PAINT board. 3c and 3d on Ultra too: bucket, wet kerb and board.
+- **5a, 5b**, the mob: the chip set down with its mark, and the call; the cook among the gulls, the courier on his feet, his clock put back.
+- **6a, 6b, 6d**, boldness: the notice, the chair, the mug.
+- **8b**, the permit queue after the list was spoilt.
+- **9a to 9d**, the count: the crust, "One. Two. Three.", "Six! Seven!", and "Not YOU! The BIRDS!" with her arms up as the last men shout "Eleven! Twelve!".
+- **posed-2, posed-3, posed-8** are the first sitting's, with a camera placed: the colander, the Starshina pointing and the bun close to.
+
+**What looking showed:**
+
+- The mark on bait is clear and small: a ring over the thing, beside the gull (5a, 9a).
+- From the cove's own chimney perch the chimney hides the kerb. The chain is seen from the river side.
+- **From the air the notice and the mug are small.** At 11 m the notice is a white speck on the table and the mug cannot be made out; his chair and his words carry it. I have no picture from closer.
+- The first pictures of the count had her shout crowded off the screen by the men's (three speech plates at most are shown). The men now speak for 0.8 s and she waits 2.2 s, so they reach ten before she hears them.
+- In 8b the bun cannot be picked out; the queue and the sentry can.
+
+## F. Checks
+
+Each file alone, exit 0, on the lead's branch as merged (838c37d): trouble1 27, trouble2 9, trouble4 5, troubleReports 5, leadins 3, stealth 32, story 16, voices 13, text 7, m2 6. Before that merge, with the count in: boldness 2, m2real 3, m2pilot 5, m2samovar 5, m2banner 7, m2miss 2, m2occasion 7, m2strike 4, strangerFinishes1 1, strangerFinishes2 1, openings 11, second 28, awards 14, narrator 13, turns 7, columnline 3, sound 37, playbill 5, permits 7, planprompt34 15, m1 16, m1pilot 6, danger 7, beak 22. Type check, lint and build clean. No bake.
+
+Seconds here: m1pilot 10 to 12 (15 at the end of the first sitting), m1 3, m2real 52 to 58, m2pilot 13, openings 446 (479), strangerFinishes1 195 (167, on a busier machine), trouble2 20 to 26, boldness 68.
+
+CI: run 52656081346 (fcbdd35, the count in, before the table and shout changes) green. The last run is in the hand-back.
+
+**Not checked:** nobody has listened to it, and no person has played the count.
+
+## G. Changes outside my files, this sitting
+
+`m2.ts` (`say2` and `pose2` made public, `quietRanks`, `orderInReach`, the count's hooks), `awards.ts` (File 2's `report`), `beats.ts` and `story/m1.ts`, `story/m2.ts`, `story/common.ts` (the lead-ins and Mother's lines), `permits.ts` (its lead-in), `trouble.ts` (new sufferers and chain), `tools/unit-parts.cjs`. New: `m2count.ts`, `tests/gull/trouble2.test.ts`, `leadins.test.ts`, `tools/mischief/`.

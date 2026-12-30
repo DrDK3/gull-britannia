@@ -6,8 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { fileRecord } from '../../src/gull/game/awards';
 import { Chronicle } from '../../src/gull/game/chronicle';
+import { GuardState } from '../../src/gull/game/guard';
 import { ItemState } from '../../src/gull/game/items';
 import { v3 } from '../../src/gull/game/world';
+import { dive } from './boldPilot';
 import { begin, awayRoundTheTown, deliverAndLunch, type Flight } from './m1pilot';
 import { realTown } from './realtown';
 import { away, bomb, callTheMob, behind, eat, offTheCove, placed, stealPasty, takeTheDispatch, TROUBLE } from './troublePilot';
@@ -216,6 +218,30 @@ describe('a trick wears out', () => {
     expect(f.what()).toContain('pasty.again');
     expect(f.m.sentry.distractionKind()).not.toBe('statement');
     expect(f.what().filter((x) => x === 'pasty.statement')).toHaveLength(1);
+  }, 120_000);
+
+  it('the price: in the courier’s chair he sits at the table, and goes round it, not through it', () => {
+    const f = flight(1967);
+    const { m, p } = f;
+    const T = m.dispatch.home.pos;
+    let sat = 0;
+    let through = 0;
+    const eyes = p.onStep!;
+    p.onStep = () => {
+      eyes();
+      const s = m.sentry;
+      if (s.state !== GuardState.Routine) return;
+      if (s.anim === 'sit') sat++;
+      else if (Math.abs(s.pos.e - T.e) < 0.6 && Math.abs(s.pos.n - T.n) < 0.8) through++;
+    };
+    for (let k = 0; k < 4; k++) {
+      dive(f);
+      behind(f);
+      p.circle(45, 30);
+    }
+    p.circle(60, 30);
+    expect(sat).toBeGreaterThan(60);
+    expect(through).toBe(0);
   }, 120_000);
 
   it('two: the second time Lapin fetches his own water, the third there is a board, and then nobody minds', () => {

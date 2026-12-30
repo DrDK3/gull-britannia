@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CRICKET } from './grounds';
+import { LAWN_GLSL } from './lawns';
 import { HILL_LINES } from '../layout67/plan';
 import { DETAIL } from '../ground67/detail';
 
@@ -157,8 +158,8 @@ const PAINT = /* glsl */ `
     vec2 gcorner = smoothstep(vec2(24.0, 26.0), vec2(20.0, 20.0), abs(gp - vec2(-363.0, 466.0)));
     float lawnLow = 0.7 * gcorner.x * gcorner.y;
     float lawn = gm.r * smoothstep(0.84, 0.92, vUpright) * smoothstep(2.4 - lawnLow, 3.0 - lawnLow, vGround.y);
-    float mow = step(0.5, fract(dot(gp, vec2(0.62, 0.78)) / 7.0));
-    vec3 lawnCol = mix(vec3(0.085, 0.165, 0.04), vec3(0.105, 0.195, 0.05), mow * gfine) * (0.9 + 0.2 * tn);
+    // Gull Britannia: (limewash) each lawn mown along its own longest side, and walked bare at the corners (./lawns.ts).
+${LAWN_GLSL}
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * lawnCol, lawn * 0.92);
     // Gull Britannia (agent grounds): a cricket field in June: the outfield mown in broad stripes across the pitch, the
     // square closer mown and paler, the pitch in play worn to straw with white creases, a white boundary line.
@@ -380,7 +381,7 @@ ${HILL_LINES_GLSL}
       gHigh = mix(gHigh, dn.z, bareK);
       if (lawn > 0.01) {
         // The mower lays the blades one way and then the other: each stripe leans, and takes the sun by it. And June's daisies, in companies.
-        gSlope += lawn * gNear * (mow - 0.5) * 0.16 * vec2(0.62, 0.78);
+        gSlope += lawn * gNear * mowK * (mow - 0.5) * 0.16 * mowA;
         vec2 daC = floor(gp / 0.17);
         float daH = tHash(daC + 173.0);
         vec2 daP = fract(gp / 0.17) - 0.5 - (vec2(fract(daH * 13.0), fract(daH * 37.0)) - 0.5) * 0.6;

@@ -13,7 +13,7 @@
 import { GuardState, type DistractionStep, type Guard } from './guard';
 
 /** Who can suffer an entry: the authors a report may have, and the rest of the cast. */
-export type Sufferer = 'borovsky' | 'dunayev' | 'cook' | 'filin' | 'lapin' | 'pascoe' | 'utkin' | 'sentry';
+export type Sufferer = 'borovsky' | 'dunayev' | 'cook' | 'filin' | 'lapin' | 'pascoe' | 'utkin' | 'sentry' | 'voronova' | 'kulik' | 'osipov';
 
 export interface TroubleEntry {
   /** Mission seconds. */
@@ -60,7 +60,7 @@ export class TroubleLog {
 }
 
 /** The chains, by the first half of their entries' names. */
-export const CHAINS = ['pasty', 'kerb', 'mob', 'permits'];
+export const CHAINS = ['pasty', 'kerb', 'mob', 'permits', 'count'];
 
 /** What the visits before this one make of a man: how many times quicker he is to be sure of the gull. */
 export const WARY = [1, 1.25, 1.6, 2.2, 2.6, 3, 3.4, 3.8] as const;
