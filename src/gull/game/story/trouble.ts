@@ -94,6 +94,8 @@ interface Author {
   lines: Lines;
   end: (log: TroubleLog) => string;
   footnote: string;
+  /** This one's times are to the second. */
+  seconds?: true;
   /** The minute for a run its own would not be true of. */
   otherwise?: { unless: string; footnote: string };
 }
@@ -195,6 +197,7 @@ const REPORTS: Record<'borovsky' | 'dunayev' | 'cook' | 'filin' | 'voronova', Au
   },
   voronova: {
     heading: 'KOMMANDATURA · OFFICE OF THE ADJUTANT · RETURN OF GULLS, NO. 1 · Lt I. P. Voronova · 7.6.67',
+    seconds: true,
     lines: {
       'count.gulls': 'Pte Kulik reported gulls. Number: five, then four. I do not accept a number with ‘then’ in it.',
       'count.south': 'Pte Osipov reported gulls. He reported that they were not his.',
@@ -256,11 +259,12 @@ export function troubleReport(log: TroubleLog, from: number, start = TWENTY_PAST
     if (!text || text === said) continue;
     said = text;
     const min = start + Math.max(0, Math.floor((x.t - from) / 60));
-    // It all happens very fast, and a report has only minutes.
+    // It all happens very fast, and a report has only minutes. (The Adjutant's has seconds.)
     const clock = `${Math.floor(min / 60)}.${String(min % 60).padStart(2, '0')}`;
     same = min === last ? same + 1 : 0;
     last = min;
-    out.push(`${same === 0 ? clock : same % 2 ? 'Same minute.' : `Still ${clock}.`} ${text}`);
+    if (a.seconds) out.push(`${clock}.${String(Math.floor(Math.max(0, x.t - from) % 60)).padStart(2, '0')} ${text}`);
+    else out.push(`${same === 0 ? clock : same % 2 ? 'Same minute.' : `Still ${clock}.`} ${text}`);
   }
   const body = out.length > MOST_LINES ? [...out.slice(0, MOST_LINES - 1), out[out.length - 1]!] : out;
   const footnote = a.otherwise && !log.has(a.otherwise.unless) ? a.otherwise.footnote : a.footnote;

@@ -11,6 +11,7 @@ import { GuardState } from '../../src/gull/game/guard';
 import { Mode } from '../../src/gull/game/gull';
 import { ItemState, type Item } from '../../src/gull/game/items';
 import { M2 } from '../../src/gull/game/m2';
+import { HALF_PAST_SIX, troubleReport } from '../../src/gull/game/story/trouble';
 import { v3 } from '../../src/gull/game/world';
 import { fresh, review, theOrder, theStrike, toTheRoost, type Flight } from './m2real';
 
@@ -140,7 +141,7 @@ for (const seed of [7, 1000]) {
       expect(m.alert.peak).toBe(0);
       const r = fileRecord(m, w.chronicle.facts, p.results!)!.intercept!;
       expect(r.heading).toContain('RETURN OF GULLS');
-      expect(r.body[0]).toMatch(/^18\.3\d Pte Kulik/);
+      expect(r.body[0]).toMatch(/^18\.30\.\d\d Pte Kulik/);
     }, 120_000);
   });
 }
@@ -152,6 +153,10 @@ describe('the count goes wrong', () => {
     expect(what(f)).toContain('count.five');
     expect(f.m.stats.spotted).toBe(1);
     expect(f.m.alert.level).toBeLessThanOrEqual(1);
+    const r = troubleReport(f.m.count!.log, 0, HALF_PAST_SIX)!;
+    if (process.env['REPORT_OUT']) process.stderr.write(`${JSON.stringify(r, null, 1)}\n`);
+    expect(r.body.at(-1)).toBe('TOTAL: four gulls, and one other.');
+    expect(r.body.join()).not.toContain('observing the Order');
   }, 60_000);
 
   it('by the food being had back before she gets there: none, and she comes home', () => {

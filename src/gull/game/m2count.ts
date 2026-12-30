@@ -298,6 +298,11 @@ export class M2Count {
 
   // ------------------------------------------------------------------ what else goes in her return
 
+  /** She is after the gull: at the lectern that is an entry; as the fifth of her count it is one already. */
+  seen(): void {
+    if (this.log.entries.at(-1)?.what !== 'count.five') this.note('seen');
+  }
+
   /** The Order has left the lectern in the gull's bill. */
   orderGone(seen: boolean): void {
     this.note(seen ? 'order.seen' : 'order.gone');

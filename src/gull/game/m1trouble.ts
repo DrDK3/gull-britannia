@@ -200,8 +200,10 @@ export class M1Trouble {
     if (at < 0) return true;
     s.say(TROUBLE_SAID.borovsky.chair, 3.4);
     const steps = s.routine.filter((_, i) => i !== at && i !== at + 1);
-    s.setRoutine([{ e: T.e - 0.72, n: T.n, yaw: EAST, wait: 7, anim: 'sit', label: 'the courier’s chair', watch: true }, ...steps]);
-    s.postStep = 1;
+    // The chair is behind the table, and his post before it: he goes round the end, not through it.
+    const round = [T.e - 0.85, T.e + 1].map((e): RoutineStep => ({ e, n: T.n - 1.15, yaw: EAST, wait: 0.05, anim: 'idle', label: 'round the table', watch: true }));
+    s.setRoutine([{ e: T.e - 0.72, n: T.n, yaw: EAST, wait: 7, anim: 'sit', label: 'the courier’s chair', watch: true }, ...round, ...steps, round[1]!, round[0]!]);
+    s.postStep = s.routine.findIndex((x) => x.label === 'post');
     return true;
   }
 
@@ -218,7 +220,7 @@ export class M1Trouble {
       s.setRoutine(this.round!);
       this.round = undefined;
     }
-    s.postStep = 1;
+    s.postStep = s.routine.findIndex((x) => x.label === 'post');
   }
 
   // ------------------------------------------------------------------ one: the pasty

@@ -1394,7 +1394,7 @@ export class Mission2 extends Mission {
 
   override onGuardAlert(g: Guard): void {
     super.onGuardAlert(g);
-    if (g === this.voronova) this.count?.note('seen');
+    if (g === this.voronova) this.count?.seen();
   }
 
   override spawnPoop(pos: V3, vel: V3, fromFlock = false): void {
