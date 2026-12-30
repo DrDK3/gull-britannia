@@ -286,7 +286,7 @@ const RIGHT = 15;
   // ------------------------------------------------------------------ p4. the Ready gate
   check('p4. A on Begin goes to the Ready gate', await waitGate(page, 'ready', 60000));
   f = await ok('p4. Ready gate');
-  check('p4. Ready gate: the fly button has the focus, the prompt line has no Back', /Click to fly/.test(f.name) && f.hints && !/go back/.test(f.hintText), `${f.name} | ${f.hintText}`);
+  check('p4. Ready gate: the fly button has the focus, the prompt line has no Back', /^Fly$/.test(f.name.trim()) && f.hints && !/go back/.test(f.hintText), `${f.name} | ${f.hintText}`);
   check('p4. Ready gate: the focus ring has 3:1 or more against the plate', f.ringContrast >= 3, `${f.ringContrast}:1`);
   await tap(B);
   check('p4. B at the Ready gate does nothing (as Escape)', (await state(() => window.__gull.game.state.gate)) === 'ready');
