@@ -28,6 +28,8 @@ export const STEPS_BACK: Readonly<Record<string, StepBack>> = {
   oi: CALL,
   huh: { ...CUE, s: 0.6 },
   shoo: CUE,
+  // handoff: (earshot) A man about to turn must be heard (scenes.ts MUST_HEAR), so the score makes room for it too: the least of them all, since he turns at every post.
+  tell: { all: -4, band: -5, s: 0.6 },
   whistle: CALL,
   sam_siren: WARNING,
   sam_klaxon: { ...WARNING, s: 3 },

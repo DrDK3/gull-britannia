@@ -26,12 +26,12 @@ import { bringRecorded } from './rec';
 export const THIRDS: readonly number[] = Array.from({ length: 24 }, (_, k) => 1000 * Math.pow(2, (k - 13) / 3));
 
 /** What has weight: struck, stamped, landed on, driven or falling, and heavier than a beak. */
-const WEIGHTY = new Set(['deliver', 'orderstamp', 'land', 'bonk', 'tumble', 'takeoff', 'splat', 'rung_up_3', 'rung_top', 'crate_land', 'tank_gun', 'splash', 'hatch', 'door', 'carriage_door', 'barrel']);
+const WEIGHTY = new Set(['deliver', 'orderstamp', 'land', 'bonk', 'tumble', 'takeoff', 'splat', 'rung_up_3', 'rung_top', 'crate_land', 'tank_gun', 'splash', 'hatch', 'door', 'carriage_door', 'barrel', 'ferry_lip']);
 /** What is struck: its attack is the point of it. */
-const STRUCK = new Set(['deliver', 'objective', 'tag', 'orderstamp', 'grab', 'bonk', 'splat', 'rung_up_1', 'rung_up_2', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'medal', 'step_roof', 'step_quay', 'step_wood', 'step_steel', 'band_resume', 'halyard', 'ui_press', 'ui_begin', 'ui_refuse', 'ui_pause']);
+const STRUCK = new Set(['deliver', 'objective', 'tag', 'orderstamp', 'grab', 'bonk', 'splat', 'rung_up_1', 'rung_up_2', 'rung_down_2', 'rung_down_1', 'rung_down_0', 'medal', 'step_roof', 'step_quay', 'step_wood', 'step_steel', 'band_resume', 'halyard', 'ui_press', 'ui_begin', 'ui_refuse', 'ui_pause', 'draughtsman', 'draughtsman_take', 'counter_stamp', 'bottle_crate']);
 
 /** One note by nature. */
-const TONE = new Set([...Object.keys(BIRD_FX), 'gull_beg', 'gull_mew', 'whistle', 'whistle_far', 'guard_whistle', 'samovar', 'kettle', 'tea', 'station_bell', 'train_brakes', 'track_squeal', 'medal', 'sam_klaxon', 'wireless', 'drip', 'kingfisher_whistle', 'peregrine_scold', 'owl_screech']);
+const TONE = new Set([...Object.keys(BIRD_FX), 'gull_beg', 'gull_mew', 'whistle', 'whistle_far', 'guard_whistle', 'samovar', 'kettle', 'tea', 'station_bell', 'train_brakes', 'track_squeal', 'medal', 'sam_klaxon', 'wireless', 'drip', 'kingfisher_whistle', 'peregrine_scold', 'owl_screech', 'clock_quarter', 'clock_hour', 'bugle_far', 'shop_bell', 'bosun_pipe']);
 
 export interface Audited {
   name: string;

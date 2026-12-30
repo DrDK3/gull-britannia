@@ -25,6 +25,24 @@ export const DUCK_DB = -4;
 export const DUCK_S = 0.6;
 
 /**
+ * (earshot) A place's own sounds (tellers and callers: game/tellers.ts) step back this far (dB), within a fifth of a
+ * second (three time constants), while any of these sounds; for its own length, or so long (s). The list is
+ * docs/design/sound-geography.md's, its first six: he has seen you; he is about to turn; get low; the order itself;
+ * it counted; something is about to leave or arrive. The world's own step back under a mission's cue (DUCK_DB) is besides.
+ */
+export const ASIDE_DB = -3;
+export const ASIDE_TC = 0.06;
+const FOR_ITS_LENGTH = 0;
+export const GIVES_WAY_TO: Readonly<Record<string, number>> = {
+  whistle: FOR_ITS_LENGTH, alert: FOR_ITS_LENGTH, spotted: FOR_ITS_LENGTH, oi: FOR_ITS_LENGTH, rung_up_1: FOR_ITS_LENGTH, rung_up_2: FOR_ITS_LENGTH, rung_up_3: FOR_ITS_LENGTH, rung_top: FOR_ITS_LENGTH,
+  tell: 1.2,
+  sam_siren: 6, sam_klaxon: 3, tank_turret: 3, tank_gun: 2,
+  radio_open: 3,
+  objective: FOR_ITS_LENGTH, deliver: FOR_ITS_LENGTH, tag: FOR_ITS_LENGTH,
+  gust: FOR_ITS_LENGTH, ferry_signal: FOR_ITS_LENGTH, station_bell: FOR_ITS_LENGTH, guard_whistle: FOR_ITS_LENGTH,
+};
+
+/**
  * (the lead, O-82) Beside a band that is playing, the world and the people step back this far (dB): a band a few
  * paces off is what an ear attends to, and the harbour behind it is not gone but behind it. `bandDuck` is the gain
  * for how present the band is (0 out of earshot or silent, 1 beside the stand with the music at its default).

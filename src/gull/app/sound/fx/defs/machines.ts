@@ -56,7 +56,7 @@ function thump(sr: number, r: Rng, f: number, tau: number, len = 0.5): Buf {
 }
 
 /** Stick and slip: friction's pulses, their spacing drifting, through a body's modes (a creak). */
-function stickSlip(sr: number, r: Rng, dur: number, rate0: number, rate1: number, modes: Mode[]): Buf {
+export function stickSlip(sr: number, r: Rng, dur: number, rate0: number, rate1: number, modes: Mode[]): Buf {
   const n = Math.ceil(dur * sr);
   const exc = new Float32Array(n);
   let t = 0;

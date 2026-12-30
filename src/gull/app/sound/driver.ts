@@ -9,10 +9,12 @@
 import type { Jets } from '../../game/jets';
 import { Mode } from '../../game/gull';
 import type { Mission } from '../../game/mission';
-import { SoundWatch, airCutoff, bedsFor, outsideOf, type LandSense } from '../../game/soundscape';
+import { conditionsFor } from '../../game/operations';
+import { SoundWatch, airCutoff, bedsFor, outsideOf, type Behind, type LandSense } from '../../game/soundscape';
 import type { V3 } from '../../game/world';
 import type { GameAudio } from '../audio';
 import type { Room } from './fx/hall';
+import { detour, lossOf } from './stage/between';
 import { ANSWERS, facesAbout, roomOf } from './stage/place';
 import { SEEN_S, stateOf, type MixState } from './stage/states';
 import { PassCaptions, type AirborneJet } from './fx/jets';
@@ -67,6 +69,8 @@ export class SoundDriver {
   private readonly watch = new SoundWatch();
   private acc = 0;
   private mission?: Mission;
+  private behind?: Behind;
+  private soon = 1;
   private readonly passes = new PassCaptions();
   /** How much of the world outside is heard where the gull is (soundscape.ts outsideOf), as last looked at. */
   private outside = 1;
@@ -149,6 +153,9 @@ export class SoundDriver {
     if (m !== this.mission) {
       this.mission = m;
       this.watch.reset();
+      // (earshot) The town's clock goes by the file's own day, and its callers by the file's seed.
+      if (m) this.watch.begin(m.missionSeed, Date.parse(conditionsFor(m.id).startTime));
+      this.behind = m && ((from, ear) => lossOf(detour((e, n) => m.world.drawnTop(e, n), ear, from)).db);
       this.audio.callers.creatures = m?.wildlife.creatures ?? [];
       this.acc = EVERY;
       this.place = undefined;
@@ -163,7 +170,7 @@ export class SoundDriver {
     this.aircraft(m);
     this.acc += dt;
     if (this.acc < EVERY) return;
-    const { scene, cues } = this.watch.step(m, this.acc, this.land);
+    const { scene, cues } = this.watch.step(m, this.acc, this.land, this.behind);
     this.acc = 0;
     this.outside = outsideOf(scene);
     this.audio.callers.creatures = m.wildlife.creatures; // (fauna2) the beds' calls come from whoever is there to give them
@@ -180,7 +187,12 @@ export class SoundDriver {
     if (roof) air = Math.min(air, ROOF_HZ);
     this.audio.setScene(bedsFor(scene), air, this.place);
     this.faces(m);
-    for (const c of cues) this.audio.play(c.name, c.at, c.gain ?? 0, c.rate ?? 1);
+    // (earshot) What the places about may say next is made ready, once a second.
+    if ((this.soon += EVERY) >= 1) {
+      this.soon = 0;
+      this.audio.prepare(this.watch.tellers?.soon(m) ?? []);
+    }
+    for (const c of cues) this.audio.play(c.name, c.at, c.gain ?? 0, c.rate ?? 1, c.teller);
   }
   /** The Air Regiment's aircraft, each from where the game has it now. */
   private aircraft(m: Mission): void {

@@ -96,8 +96,8 @@ const FOLDS_S = 70;
 const LOOKS_S = 9;
 /** The cloth goes up this long before he leaves the yard (s): time to get up and look as if one had been standing. */
 const WARNING_S = 5;
-/** A turn at the board (s), and how much of it is the move itself. */
-const TURN_S = 9;
+/** A turn at the board (s), and how much of it is the move itself. handoff: (earshot) six to fourteen, not one beat. */
+const TURN_S: readonly [number, number] = [6, 14];
 const MOVE_S = 3.2;
 
 interface Folk {
@@ -154,6 +154,10 @@ export class Cove {
   private still = 0;
   private turn = 0;
   private turnT = 0;
+  /** handoff: (earshot) This turn's length (s); the moves made, and whether the last took a man: tellers.ts makes them heard. */
+  private turnS = 9;
+  moves = 0;
+  took = false;
   private lookUpFor = 0;
   private coverFor = 0;
   private nearFor = 0;
@@ -273,6 +277,17 @@ export class Cove {
     return this.mode === 'out' || this.mode === 'look' || (this.mode === 'back' && this.lieutenant.path.length > 2) || (this.mode === 'fold' && this.still === 0 && this.modeT > FOLDS_S - WARNING_S);
   }
 
+  // handoff: (earshot) What tellers.ts reads: where the board is, the seconds to the next man set down, and the lieutenant on his way back to the fort.
+  get boardAt(): V3 {
+    return this.props.get('cove-board')!.pos;
+  }
+  get nextMove(): number {
+    return this.warned || this.boatman.path.length || this.private.path.length ? Infinity : this.turnS - this.turnT;
+  }
+  get goingBack(): boolean {
+    return this.mode === 'back';
+  }
+
   step(dt: number): void {
     this.t += dt;
     const g = this.host.gull;
@@ -328,15 +343,19 @@ export class Cove {
     this.readsFor = Math.max(0, this.readsFor - dt);
     if (up || a.path.length || b.path.length) return;
     this.turnT += dt;
-    if (this.turnT < TURN_S) return;
+    if (this.turnT < this.turnS) return;
     this.turnT = 0;
     this.turn = 1 - this.turn;
-    if (far < 40) this.host.sfx('tap', this.props.get('cove-board')!.pos, -8, this.turn ? 1.5 : 1.35);
+    // handoff: (earshot) The next turn by the count of the moves (no random stream is touched), and one man in five taken.
+    this.moves++;
+    const k = (this.moves * 0.618034) % 1;
+    this.turnS = TURN_S[0] + (TURN_S[1] - TURN_S[0]) * k;
+    this.took = (this.moves * 7) % 5 === 3 && this.moves % 2 === 0;
   }
 
   /** Whose move it is, he reaches over the board; the other studies it. Both look at the gull that helped them. */
   private sits(f: Folk, dt: number, side: number, far: number, g: V3): void {
-    const moving = this.turn === side && this.turnT > TURN_S - MOVE_S;
+    const moving = this.turn === side && this.turnT > this.turnS - MOVE_S;
     this.pose(f, dt, bearing(this.at(f), COVE.board), moving && this.lookUpFor <= 0 ? 'draught' : 'ponder');
     if (this.lookUpFor > 0 || (this.done.piece && far < 7 && !moving)) this.eyes(f, g);
     // The bottle top turned over in his fingers: his eyes go to the roof, and back. It is the only hint he gives.
@@ -354,7 +373,7 @@ export class Cove {
     if (it.state === ItemState.Placed) {
       const d = Math.hypot(g.pos.e - it.pos.e, g.pos.n - it.pos.n);
       this.nearFor = d < 5 && Math.abs(g.pos.h - it.pos.h) < 4 ? this.nearFor + dt : 0;
-      const busy = this.warned || b.path.length > 0 || (this.turn === 1 && this.turnT > TURN_S - MOVE_S);
+      const busy = this.warned || b.path.length > 0 || (this.turn === 1 && this.turnT > this.turnS - MOVE_S);
       this.coverFor = !busy && this.nearFor > 0.8 ? 0.4 : Math.max(0, this.coverFor - dt);
       it.locked = this.coverFor > 0 && !busy;
       if (it.locked && b.npc.anim === 'ponder') {

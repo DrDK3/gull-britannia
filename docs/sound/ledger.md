@@ -2,7 +2,7 @@
 
 Written from `src/gull/app/sound/ledger.ts` by `npx tsx tools/music/ledger.ts`; do not edit it by hand. `tests/gull/audioLedger.test.ts` holds it to the code and to the files: every cue, instrument, family of effects, hall and shipped sound file has one line, and each file is the one whose SHA-256 is given.
 
-**In short.** 54 compositions, all written for this game, none an old tune or an arrangement of one: 49 recorded (`tools/score`: every note played from 8 sets of recordings, all of them CC0 1.0) and 5 played live by the bands in the scene. The bands have 33 instruments: 16 modelled in code, 17 played from recorded notes in 5 files, all of them CC0 1.0. 10 families of effects and 9 halls, modelled in code; a few of the interface's and the orders' have a recording for a layer, CC0 1.0 as well (`src/gull/app/sound/fx/recorded.ts`). Nothing in the game's audio is under a share-alike or a non-commercial licence, and nothing is owed a fee.
+**In short.** 54 compositions, all written for this game, none an old tune or an arrangement of one: 49 recorded (`tools/score`: every note played from 8 sets of recordings, all of them CC0 1.0) and 5 played live by the bands in the scene. The bands have 33 instruments: 16 modelled in code, 17 played from recorded notes in 5 files, all of them CC0 1.0. 11 families of effects and 9 halls, modelled in code; a few of the interface's and the orders' have a recording for a layer, CC0 1.0 as well (`src/gull/app/sound/fx/recorded.ts`). Nothing in the game's audio is under a share-alike or a non-commercial licence, and nothing is owed a fee.
 
 ## The music
 
@@ -201,6 +201,7 @@ All made by the program, but for the layers cut from `public/sound/keys.wav` and
 | desk | the interface’s own, on Section G’s desk: paper, a typewriter’s key, the stamp, a pencil, a teacup | `fx/defs/desk.ts` |
 | birds | the birds of a Devon June | `fx/defs/birds.ts` |
 | places | what the places make of themselves | `fx/defs/places.ts` |
+| district | what each place says of itself: draughts, a paper boat’s crease, gunports, washing, the ferry’s ramp, St Saviour’s clock, and the rest of the town | `fx/defs/district.ts` |
 | wildlife | what the wildlife says | `fx/defs/wildlife.ts` |
 | beds | the beds that play on: wind, water, crowds, engines | `fx/beds.ts` |
 | hall: open | the open harbour | `fx/hall.ts` |

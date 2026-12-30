@@ -73,6 +73,8 @@ export const MUST_HEAR: readonly { name: string; gainDb: number }[] = [
   { name: 'rung_up_1', gainDb: -4 },
   { name: 'rung_up_2', gainDb: -4 },
   { name: 'alert', gainDb: -4 },
+  // (earshot) A man about to turn: what a player times a snatch by. At the level a guard gives it (guard.ts).
+  { name: 'tell', gainDb: -8 },
   { name: 'whistle', gainDb: 0 },
   { name: 'oi', gainDb: 0 },
   { name: 'sam_siren', gainDb: 0 },

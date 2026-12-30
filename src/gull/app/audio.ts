@@ -283,8 +283,8 @@ export class GameAudio {
     if (this.engine) this.engine.ear = this.ear;
   }
 
-  /** Play an effect; `at` (game position) places it: quieter, duller and wetter with distance, to the left or right. */
-  play(name: string, at?: V3, gainDb = 0, rate = 1): void {
+  /** Play an effect; `at` (game position) places it: quieter, duller and wetter with distance, to the left or right. (earshot) `teller`: a place's own sound (game/tellers.ts). */
+  play(name: string, at?: V3, gainDb = 0, rate = 1, teller = false): void {
     const ctx = this.ctx;
     if (RECIPES[name]?.group === 'interface') return this.desk(name, gainDb, rate);
     if (!ctx || !this.engine || !RECIPES[name] || ctx.state !== 'running' || this.pausedNow) return;
@@ -299,7 +299,7 @@ export class GameAudio {
     }
     this.sync();
     if (LOUD.has(name)) this.loudAt = ctx.currentTime;
-    this.engine.play(name, at, gainDb, rate);
+    this.engine.play(name, at, gainDb, rate, undefined, 0, teller);
   }
 
   /**
@@ -310,6 +310,11 @@ export class GameAudio {
   desk(name: string, gainDb = 0, rate = 1, until = performance.now() + DESK_WAIT_MS): void {
     if (this.engine && this.deskBus && this.ctx?.state === 'running' && this.engine.play(name, undefined, gainDb, rate, { node: this.deskBus, level: 1 })) this.deskWaits = undefined;
     else this.deskWaits = { name, gainDb, rate, until };
+  }
+
+  /** (earshot) What may be wanted soon where the gull is, made in the background: a clock's first stroke is not lost for want of being baked. */
+  prepare(names: readonly string[]): void {
+    this.store?.warm('fx', names.filter((n) => FX[n]));
   }
 
   private caption(name: string, at?: About): void {
