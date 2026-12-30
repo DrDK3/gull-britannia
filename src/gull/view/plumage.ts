@@ -53,7 +53,36 @@ export const GULL_LIGHT = {
   blink: { value: 0 },
   /** Where the eye is turned in the head: forward, up (each −1 … 1). */
   gaze: { value: new THREE.Vector2() },
+  /** (nearlens) How much of what is behind her, from the lens, is a bright sky (0 … 1): `againstSky`, eased. */
+  sky: { value: 0 },
 };
+
+/**
+ * (nearlens) Against a bright sky she is seen as any bird is, from the side the light is not on: this share of her light is
+ * left, a little cool. Over the town and the river she is 14 to 50 L* lighter than what is behind her and wants nothing;
+ * against cloud she was the cloud's own white (reports/agents/nearlens.md has the figures, and why a darker back is no mend).
+ */
+export const AGAINST_SKY = [0.36, 0.39, 0.45] as const;
+
+/**
+ * How much of what lies behind the gull is sky, seen from the lens (0 … 1): three lines past her (at her, over her and
+ * under her by a wing's half length), followed out over the ground's tops. e, n and h as in the game (m).
+ */
+export function againstSky(lens: { e: number; n: number; h: number }, gull: { e: number; n: number; h: number }, top: (e: number, n: number) => number): number {
+  let open = 0;
+  const flat = Math.max(0.3, Math.hypot(gull.e - lens.e, gull.n - lens.n));
+  for (const up of [-0.3, 0, 0.3]) {
+    const [de, dn, dh] = [(gull.e - lens.e) / flat, (gull.n - lens.n) / flat, (gull.h + up - lens.h) / flat];
+    let hit = false;
+    for (let d = flat + 3, step = 3; d < 2500 && !hit; d += step, step = Math.max(3, d * 0.06)) {
+      const h = lens.h + dh * d;
+      if (h > 260) break; // (over every hill there is)
+      hit = h < top(lens.e + de * d, lens.n + dn * d);
+    }
+    if (!hit) open++;
+  }
+  return open / 3;
+}
 
 /** How the bird's own edges are lit, in place of a line: from this much turned away (1 − |n·v|) to edge on. */
 export const GULL_EDGE = {
@@ -61,20 +90,9 @@ export const GULL_EDGE = {
   /** A white edge turned from the sky goes to shade: by this much, towards this tint. */
   shade: 0.6,
   tint: [0.5, 0.58, 0.7] as const,
-  /**
-   * A grey back's edge takes this much of the sky's light as a rim. (nearlens) It was 0.45: seen level from behind, as the
-   * chase camera has her, the whole back is an edge, and the rim made it as pale as her head.
-   */
-  rim: 0.15,
+  /** A grey back's edge takes this much of the sky's light as a rim. */
+  rim: 0.45,
 } as const;
-
-/**
- * (nearlens) The player's own grey, back and wings. PAL.mantle (the flock's, and the bird's in a photograph: 0x8a95a4)
- * comes out near white here: the tone curve lifts a sunlit grey towards the white beside it. This is as much darker as
- * the darkest of the species' own range (the northern birds that winter in Britain), so that the back reads as a grey
- * back against cloud and pale fronts, and the white of her does the work against slate and water.
- */
-export const HERO_GREY = 0x74828f;
 
 /** How much of the sun a vane lets through at its tip, before the feather's own colour (E: a white primary passes about a third). */
 export const THROUGH = { flight: 0.62, tail: 0.72, coverts: 0.2, web: 0.3 } as const;
@@ -91,6 +109,7 @@ uniform float uGullSunlit;
 uniform float uGullWater;
 uniform float uGullBlink;
 uniform vec2 uGullGaze;
+uniform float uGullSky;
 varying vec3 vRigWorld;
 varying vec3 vRest;
 varying vec4 vPlume;
@@ -147,8 +166,6 @@ vec3 plumage( vec3 col ) {
 	float kind = floor( vPlume.w + 0.5 );
 	vec3 p = vRest;
 	float k = 1.0;
-	// (nearlens) The wings' grey is the vertices': the hero's own in its place.
-	col = mix( col, MANTLE, 1.0 - smoothstep( 0.02, 0.09, distance( col, FLOCK_GREY ) ) );
 	if ( kind < 0.5 ) return col;
 	if ( kind < 2.5 ) {
 		// ---- a flight feather: u along it, v across, its number
@@ -306,13 +323,13 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
     Object.assign(shader.uniforms, {
       uRigWrap: RIG_WRAP, uRigLampBox: RIG_LAMP.box, uRigLamp: RIG_LAMP.colour,
       uSunDirView: SUN_THROUGH.uSunDirView, uSunLight: SUN_THROUGH.uSunLight,
-      uGullSunlit: GULL_LIGHT.sunlit, uGullWater: GULL_LIGHT.overWater, uGullBlink: GULL_LIGHT.blink, uGullGaze: GULL_LIGHT.gaze,
+      uGullSunlit: GULL_LIGHT.sunlit, uGullWater: GULL_LIGHT.overWater, uGullBlink: GULL_LIGHT.blink, uGullGaze: GULL_LIGHT.gaze, uGullSky: GULL_LIGHT.sky,
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aPlume;\nvarying vec3 vRigWorld;\nvarying vec3 vRest;\nvarying vec4 vPlume;')
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvRigWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n\tvRest = position;\n\tvPlume = aPlume;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MANTLE ${colour(HERO_GREY)}\n#define FLOCK_GREY ${colour(c.mantle)}\n#define IRIS ${colour(c.iris)}\n#define ORBITAL ${colour(c.orbital)}\n#define HOOK ${colour(c.billPale)}\n#define SPOT ${colour(c.gonys)}\n${PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MANTLE ${colour(c.mantle)}\n#define IRIS ${colour(c.iris)}\n#define ORBITAL ${colour(c.orbital)}\n#define HOOK ${colour(c.billPale)}\n#define SPOT ${colour(c.gonys)}\n${PARS}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.rgb = plumage( diffuseColor.rgb );')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = plRough;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tnormal = plTilt( normal, plRise );')
@@ -360,11 +377,13 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 		float lift = 0.0;
 #endif
 		outgoingLight *= mix( vec3( 1.0 ), vec3( ${GULL_EDGE.tint.map(f).join(', ')} ), ${f(GULL_EDGE.shade)} * turned * ( 1.0 - lift ) * ( 1.0 - plLit ) );
+		// (nearlens) Before a bright sky, contre-jour (AGAINST_SKY); a vane with the sun coming through it glows yet.
+		outgoingLight *= mix( vec3( 1.0 ), vec3( ${AGAINST_SKY.map(f).join(', ')} ), uGullSky * ( 1.0 - 0.6 * plLit ) );
 	}
 	#include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'gull-plumage-2';
+  m.customProgramCacheKey = () => 'gull-plumage-3';
   GULL = shared(m);
   return m;
 }

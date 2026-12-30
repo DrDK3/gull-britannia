@@ -9,6 +9,7 @@
 import { cameraBank } from './cameraLean';
 import { ASIDE_AIM, CHASE_DIST, ChaseRig, GROUND_IN, GROUND_OUT, asideEye, chaseBoom, groundAim, gateCamera, type GateViewSpec } from './chaseCam';
 import { plainCloseFade, setCloseFade } from '../../render/closeFade';
+import { GULL_LIGHT, againstSky } from './plumage';
 import { NearLens, PERSON, lineClear, type LensWorld } from './nearLens';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -226,6 +227,7 @@ export class GullScene {
   private weather?: GullWeather;
   private envFor = { el: NaN, cloud: NaN };
   private sunIntensity = 2.2;
+  private day = 1; // (nearlens) 1 by day, 0 by night
   private waterLevel = 0;
   private readonly lens = document.createElement('div');
   /** Where the moon stands: a file's own (its path on the water), or south-east and low. */
@@ -478,6 +480,7 @@ export class GullScene {
     const { cloud, lowCloud, visibilityM, rainMmH } = w.sky;
     const elev = w.sunElevationDeg;
     const day = daylight(elev);
+    this.day = day;
     // A summer evening (File 4): the gold goes with the sun, as it sets.
     const ev = Math.min(1, Math.max(0, w.evening ?? 0)) * smooth(-4, 2, elev);
     sunVector(elev * DEG, w.sunAzimuthDeg * DEG, this.sunDir);
@@ -620,6 +623,7 @@ export class GullScene {
     if (env.sea) this.water.updateField(env.sea, this.camera.position.x, this.camera.position.z, env.time, env.sea(seaN, seaE), env.current ?? { n: 0, e: 0 });
     if (g && this.mode !== 'free') this.updateCamera(g, env);
     this.thin(g, focus);
+    this.behindHer(g, env);
     this.updateFogColour();
     setLamps(this.lampsUp, this.waterLevel);
     SUN_THROUGH.uSunDirView.value.copy(this.sunDir).transformDirection(this.camera.matrixWorldInverse);
@@ -1235,6 +1239,14 @@ export class GullScene {
   private thin(g: GullPose | undefined, gull: THREE.Vector3): void {
     if (g && this.mode === 'chase' && !g.scouting) setCloseFade(this.camera.position, gull);
     else plainCloseFade(this.mode === 'first' || (this.mode === 'chase' && !!g));
+  }
+
+  /** (nearlens) Is the sky behind her, from here? Eased, so that a roof's edge going by does not blink (plumage.ts AGAINST_SKY). */
+  private behindHer(g: GullPose | undefined, env: GullSceneEnv): void {
+    const c = this.camera.position;
+    const want = g && env.groundAt && this.mode !== 'first' && !g.room ? this.day * againstSky({ e: c.x, n: -c.z, h: c.y + this.waterLevel }, g, env.groundAt) : 0;
+    const k = this.mode === 'chase' ? 1 - Math.exp(-4 * env.frameDt) : 1;
+    GULL_LIGHT.sky.value += (want - GULL_LIGHT.sky.value) * k;
   }
 
   /** (nearlens) Turn the view by the least that has the gull within HELD_IN of half its height of the middle, when the lens is near her. */
