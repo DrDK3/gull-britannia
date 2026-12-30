@@ -1,13 +1,18 @@
 /**
- * File 6's night, three darker ways (agent skies, O-131 part 5c, D662): pictures for the owner to choose from. Nobody
- * meets them in play: the switch (`Game.night6`) stands at 'today', which is the sun's own clock as it was
- * (M6_SUN_RATE), and only a script on the page can turn it. Drawing only: the guards' dark is Mission6.darkness.
+ * File 6's night, three darker ways (agent skies, O-131 part 5c, D662), made for the owner to choose from. They chose
+ * late dusk on 30 December: the switch (`Game.night6`) stands at 'dusk', and only a script on the page can turn it
+ * ('today' is the sun's own clock as it was, M6_SUN_RATE). Drawing only: the guards' dark is Mission6.darkness.
  *
  * Friday 16 June 1967 at Dartmouth, worked from the game's own sun and a short almanac for the moon: at 22.05, when the
  * file opens, the sun was 5 degrees under, in the north-west (317), and at 22.48, the last train, 9 under. The moon, two
  * thirds full, stood 32 degrees up a little west of south (207) and had come down to 28 by then.
  */
 export const NIGHTS6 = ['today', 'dusk', 'moon', 'dark'] as const;
+/**
+ * Under a night the scenery's sun clock starts this much after the file's own (ms): 22.05 BST, the true hour at the gate,
+ * where the file's own sun starts at 21.04. So the Yacht Club's colours are down from the first frame, as the sun is.
+ */
+export const NIGHT6_LATE_MS = 61 * 60000;
 export type Night6 = (typeof NIGHTS6)[number];
 
 export interface NightLook {

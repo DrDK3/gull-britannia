@@ -38,6 +38,18 @@ describe('the cover a weather gives', () => {
     sky.set(skyLight(50, 0.35, 0.25), 0.35, 0, new THREE.Vector3(0, 1, 0));
     expect(tails()).toBeGreaterThan(0.2);
   });
+  it('under the moon the mares’ tails all but go: on a dark sky they stood as a fan of pale rays (D662)', () => {
+    const sky = new SkyDome();
+    const tails = () => (uniforms(sky)['uCloud']!.value as THREE.Vector4).w;
+    const down = new THREE.Vector3(0.5, -0.2, 0.6).normalize();
+    sky.set(skyLight(-10, 0.35, 0.25), 0.35, 0, down);
+    const dark = tails();
+    sky.set(skyLight(-10, 0.35, 0.25), 0.35, 0, down, moon);
+    expect(tails()).toBeLessThan(0.2 * dark);
+    // A faint moon at dusk takes only a part of them: the afterglow still has its streaks.
+    sky.set(skyLight(-5, 0.35, 0.25), 0.35, 0, down, { ...moon, light: 0.05 });
+    expect(tails()).toBeGreaterThan(0.7 * dark);
+  });
 });
 
 describe('one place', () => {

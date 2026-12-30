@@ -245,6 +245,8 @@ export { cloudNoise } from '../../render/noiseTile';
 
 /** What a cloud gives back of the moon's light, beside the sun's 0.82 / pi in the table: held down, or by night the clouds are the brightest thing there is. */
 const MOON_ON_CLOUD = 0.16;
+/** How much of the mares' tails is taken away under a full share of the moon's light (set). */
+const TAILS_GONE_BY_NIGHT = 0.85;
 
 export class SkyDome {
   readonly mesh: THREE.Mesh<THREE.BoxGeometry, THREE.ShaderMaterial>;
@@ -290,7 +292,9 @@ export class SkyDome {
     }
     put(u.uShade.value, s.cloudShade);
     u.uSunDir.value.copy(sunDir).normalize();
-    u.uCloud.value.set(Math.min(cover, 0.75), s.lid, mist, 0.26 * (1 - s.lid));
+    // (the lead, D662) By night the mares' tails all but go: lit by the moon on a dark sky they stood over the river's
+    // mouth as a fan of pale rays, which the eye took for searchlights.
+    u.uCloud.value.set(Math.min(cover, 0.75), s.lid, mist, 0.26 * (1 - s.lid) * (1 - TAILS_GONE_BY_NIGHT * night));
   }
 
   /** The sun's own face: off while the sky is drawn as the light of the town (its light is the sun's lamp). */

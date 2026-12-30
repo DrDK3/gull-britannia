@@ -61,7 +61,7 @@ import { GullModel } from '../view/gullModel';
 import { CAMERA_LABEL, GULL_CAMERAS, GULL_FLOOR_Y, GullScene, type GullCamera, type GullPose, type GullSceneEnv, type PrintPending } from '../view/gullScene';
 import { openAir, type Body } from '../view/nearLens'; // (nearlens)
 import { isAlive } from '../game/movers'; // (nearlens)
-import { nightLook, type Night6 } from '../view/night6'; // (skies, D662)
+import { NIGHT6_LATE_MS, nightLook, type Night6 } from '../view/night6'; // (skies, D662)
 import { captureHeights, gatherPosts, gatherScenery, type CaptureArea } from '../view/heightCapture';
 import { addSceneryLists, listSolids, type SceneryList } from '../game/scenery'; // handoff: (solids)
 import { passageRooms } from '../game/passages'; // (passages)
@@ -1049,13 +1049,19 @@ export class GullGame {
     return this.startEpoch + this.time * 1000 * (this.mission?.skyRate ?? 1);
   }
 
-  /** (skies, D662) Which of File 6's nights is drawn (view/night6.ts): 'today' until the owner has chosen; a script's to turn, never a player's. */
-  night6: Night6 = 'today';
+  /**
+   * (skies, D662) Which of File 6's nights is drawn (view/night6.ts): late dusk, the owner's choice of 30 December
+   * ('today' is the sky as it was until then). A script's to turn, never a player's.
+   */
+  night6: Night6 = 'dusk';
 
   /** The sun's clock (ms): a file may run its sun faster than the rest of its sky (Mission.sunRate; File 6's sets as it plays). */
   private sunEpochMs(): number {
     const m = this.mission;
-    return this.startEpoch - (m?.sunLag ?? 0) * 1000 + this.time * 1000 * (m?.sunRate ?? m?.skyRate ?? 1);
+    // (D662) Under one of File 6's nights the sun is down at the gate, so the scenery's clock (the colours, struck at
+    // sunset) starts at the true hour: the drawn sun itself is the night's own (sceneWeather).
+    const late = m?.id === 'm6' && this.night6 !== 'today' ? NIGHT6_LATE_MS : 0;
+    return this.startEpoch + late - (m?.sunLag ?? 0) * 1000 + this.time * 1000 * (m?.sunRate ?? m?.skyRate ?? 1);
   }
 
   private sceneWeather() {
@@ -1064,7 +1070,7 @@ export class GullGame {
     // handoff: m5. A mission with weather of its own (File 5's mist) sets how far the scene sees.
     const vis = this.mission?.visibility();
     const w = { sky: vis !== undefined ? { ...sky, visibilityM: vis } : sky, sunElevationDeg: sun.elevationDeg, sunAzimuthDeg: sun.azimuthDeg, evening: this.evening };
-    // (skies, D662) File 6's darker nights, for pictures only: nothing in play turns the switch from 'today'.
+    // (skies, D662) File 6's night: late dusk in play (the owner's choice); a script may show another.
     const night = this.mission?.id === 'm6' ? nightLook(this.night6, this.mission.elapsed) : undefined;
     if (!night) return w;
     return { ...w, sunElevationDeg: night.sunElevationDeg, sunAzimuthDeg: night.sunAzimuthDeg, sky: { ...w.sky, cloud: night.cloud ?? w.sky.cloud, lowCloud: night.lowCloud ?? w.sky.lowCloud }, night };
