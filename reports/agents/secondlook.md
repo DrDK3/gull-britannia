@@ -103,13 +103,18 @@ the cloth up he is on his feet at attention, at the wall. Commit `540de26`, `tes
 marker 10 m off) and 11 (the marker on the paper and not on the tank, 392 m) are as the tests say. 3 I saw only in part:
 "You have it" was not on the radio after the loss; the cap's line I did not stage. All three were set up by script.
 
-## Two tests changed
+## Three tests changed
 
 - `shakedown.test.ts`, "There's your sentry": the radio is free sooner after lunch, so she now says it on the way in, with
   him in the view. The test sets the gull down with its back to him to ask its question.
 - `m5pilot.ts`, the second chance: one seed (32676) failed. The pilot walked round the loose dog past the film's prompt; it
   now takes the prompt when it is offered. Eight seeds of eight are won. With mid-river put back at a third that seed
   failed as well, so the shorter wait is not the cause; I did not find which change moved it.
+- `jetsFiles.test.ts`: with a pass due at 50 s File 1's unseen route used to meet the jets, and now does not. The way home
+  is quiet for them too, and none begins once the dispatch is in the pot (an older rule). **What this costs**: by the
+  schedule's own figures (the first pass is due 70 to 140 s into the time it is allowed) somebody quick with File 1 will
+  not see the jets there at all. Files 3 and 4 and free flight are as they were. If the owner wants them on File 1's way
+  home, `JetsPlay.allowed` is the one place to say so, at the price of a line and a plate.
 
 ## Pictures
 
