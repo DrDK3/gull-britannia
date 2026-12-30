@@ -31,6 +31,8 @@ import { v3, type V3 } from './world';
 const PI = Math.PI;
 const EAST = PI / 2;
 const WEST = -PI / 2;
+/** (shakedown) Mrs Pascoe's calm lines that fit a quiet door with the pasty on the sill, in turn (story/m1.ts). */
+const DOOR_LINES = [0, 1, 5, 3];
 
 /** When the courier is back at his table: 13.30 by St Saviour's clock, ten minutes after his clock starts (startClock). */
 export const COURIER_BACK = 600;
@@ -285,7 +287,26 @@ export class M1Watch implements StealthDirector {
 
   // ------------------------------------------------------------------ each step
 
+  /**
+   * (shakedown) What she says at her door, visit by visit. It was "Cooling nicely." every eighteen seconds for as long as
+   * the player watched the cove, and over an empty sill after the pasty had gone.
+   */
+  private doorVisits = 0;
+  private atOven = false;
+  private bakerTalks(): void {
+    const b = this.baker;
+    const oven = b.routine[b.routineStep]?.label === 'at the oven';
+    if (oven === this.atOven) return;
+    this.atOven = oven;
+    if (!oven) return;
+    this.doorVisits++;
+    const p = pool('m1', 'pascoe');
+    const lines = b.guardedItem?.state === ItemState.Placed ? DOOR_LINES.map((i) => p.calm[i]!) : p.afterwards.slice(2, 5);
+    b.routine[0]!.say = lines[this.doorVisits % lines.length]!;
+  }
+
   tick(dt: number): void {
+    this.bakerTalks();
     const m = this.m;
     this.wake.update(dt, m.world.waterLevel);
     this.tickCover();

@@ -1042,7 +1042,7 @@ export class Mission1 extends Mission {
       this.completeObjective('lunch');
       this.fedAt = v3(this.gull.pos.e, this.gull.pos.n, this.gull.pos.h);
       // (shakedown) The cove is given out when it is the next thing to do; at the cove already, it is not said again.
-      if (!this.delivered) this.sayLine('m1.lunch_done', this.nearCove() || this.objectiveState('dispatch') !== 'active' ? 1 : 0);
+      if (!this.delivered) this.sayLine('m1.lunch_done', this.sitting === 1 && (this.nearCove() || this.objectiveState('dispatch') !== 'active') ? 1 : 0);
     }
   }
 

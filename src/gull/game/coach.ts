@@ -279,7 +279,8 @@ export const KITE_LESSON: Lesson = {
   when: (m) => {
     const g = m.gull;
     const spec = m.world.windSpec;
-    return !!spec && spec.speed >= KITE_TEACH_WIND && g.mode === Mode.Air && Math.hypot(g.wind.e, g.wind.n) >= g.profile.kiteWind;
+    // (shakedown) Nor with the file's own thing in the beak: "hang in it" was said over File 4's way home with the wheel.
+    return !m.beak?.isMission && !!spec && spec.speed >= KITE_TEACH_WIND && g.mode === Mode.Air && Math.hypot(g.wind.e, g.wind.n) >= g.profile.kiteWind;
   },
   text: (m, s) => {
     const g = m.gull;

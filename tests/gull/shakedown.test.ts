@@ -10,6 +10,7 @@ import { ItemState } from '../../src/gull/game/items';
 import { M1, type Mission1 } from '../../src/gull/game/m1';
 import type { MissionEvent } from '../../src/gull/game/mission';
 import { v3, type V3 } from '../../src/gull/game/world';
+import { layOrders } from './ordersPilot';
 import { Pilot } from './pilot';
 import { Stranger, layFile } from './stranger';
 
@@ -216,6 +217,24 @@ describe('Files 2 and 3 as a stranger meets them (shakedown)', () => {
     expect(p.shown.filter((x) => /walk/.test(x.text))).toEqual([]);
   });
 
+  it('File 4: on the way home with the wheel, nobody introduces Borovsky, and nobody asks the gull to stop and hang in the wind', () => {
+    const { m } = layFile('m4', { seed: 1000 });
+    const s = new Stranger(m);
+    let got = -1;
+    const hang: string[] = [];
+    s.each = () => {
+      if (!m.beak?.isMission) return;
+      if (got < 0) got = m.elapsed;
+      if (/hang in it/.test(s.coach.prompt()?.text ?? '')) hang.push(m.elapsed.toFixed(1));
+    };
+    m.start();
+    s.play(300);
+    expect(got).toBeGreaterThan(0);
+    expect(m.objectives.find((o) => o.id === 'deliver')?.state ?? m.objectives.map((o) => `${o.id}:${o.state}`).join(' ')).toBe('done');
+    expect(hang).toEqual([]);
+    expect(s.aired.filter((x) => x.t > got + 0.5 && /Borovsky on the casing/.test(x.text))).toEqual([]);
+  });
+
   it('File 2: with the Wing up behind it, nobody tells the leader to go and signal the Wing', () => {
     const { m } = layFile('m2', { seed: 1000 });
     const s = new Stranger(m);
@@ -228,5 +247,53 @@ describe('Files 2 and 3 as a stranger meets them (shakedown)', () => {
     for (const x of s.aired) if (up >= 0 && x.t > up + 0.5 && /Signal them from there/.test(x.text)) late.push(`${x.t.toFixed(1)}: ${x.text}`);
     expect(up).toBeGreaterThan(0);
     expect(late).toEqual([]);
+  });
+});
+
+describe('what a new player waits beside (shakedown)', () => {
+  it('Mrs Pascoe has more than one thing to say at her door, and nothing is cooling on an empty sill', () => {
+    const p = begin();
+    const { m } = p;
+    const lines: string[] = [];
+    let was = '';
+    const hear = (s: number) => {
+      for (let i = 0; i < s * 60; i++) {
+        p.step();
+        const t = m.watch.baker.speech?.text ?? '';
+        if (t !== was && t && t !== 'Now. Those pasties.') lines.push(t);
+        was = t;
+      }
+    };
+    hear(110);
+    expect(lines.length).toBeGreaterThan(3);
+    expect(new Set(lines).size).toBeGreaterThan(2);
+    for (let i = 1; i < lines.length; i++) expect(lines[i], `said twice running, ${i}`).not.toBe(lines[i - 1]);
+    // The pasty gone (not by the operative: nobody has shouted).
+    m.pasty.take();
+    hear(20);
+    lines.length = 0;
+    hear(60);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.filter((x) => /Cooling|Pasties at one/.test(x))).toEqual([]);
+  });
+
+  it('free flight: the marker does not follow the tank across the town past another order’s paper', () => {
+    const { m, p } = layOrders(['tank:any', 'delivery:bandstand']);
+    const paper = m.items.find((x) => x.kind === 'minute')!.pos;
+    const far = (x: V3) => Math.hypot(x.e - m.gull.pos.e, x.n - m.gull.pos.n);
+    p.flyTo(v3(ROOF.e, ROOF.n, 16), 14, 60);
+    const roof = v3(ROOF.e, ROOF.n, m.world.footAt(ROOF.e, ROOF.n));
+    for (let i = 0; i < 20 * 60 && m.gull.mode !== Mode.Ground; i++) {
+      p.lookAt(roof);
+      p.step({ land: true });
+    }
+    let worst = 0;
+    for (let i = 0; i < 150 * 60; i++) {
+      p.step();
+      const T = m.currentTarget();
+      if (T) worst = Math.max(worst, far(T) / Math.max(200, far(paper)));
+    }
+    expect(m.gull.mode).toBe(Mode.Ground);
+    expect(worst).toBeLessThan(1.3);
   });
 });
