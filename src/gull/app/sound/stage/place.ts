@@ -81,6 +81,6 @@ export function echoAfter(face: V3, src: V3, ear: V3): number {
 }
 
 /** What is loud and short enough to come back: the gull's own calls, a shout, whistles and horns. The gun has its hills in it already. */
-export const COMES_BACK: ReadonlySet<string> = new Set(['long_call', 'squawk', 'gull_alarm', 'flock', 'oi', 'whistle', 'guard_whistle', 'car_horn', 'train_horn', 'steamer_whistle', 'steamer_astern', 'ferry_signal', 'sam_klaxon']);
+export const COMES_BACK: ReadonlySet<string> = new Set(['long_call', 'squawk', 'gull_alarm', 'flock', 'oi', 'whistle', 'guard_whistle', 'car_horn', 'train_horn', 'steamer_whistle', 'steamer_astern', 'ferry_signal', 'sam_klaxon', 'bugle_far']);
 /** Where an answer is heard: out of doors, clear of the fronts. */
 export const ANSWERS: ReadonlySet<Room> = new Set<Room>(['open', 'quay', 'water']);

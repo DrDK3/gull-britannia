@@ -26,6 +26,8 @@ import { MIX, moveTime, type MixState } from './states';
 import { RoomForCues, backFor } from './room';
 import { beforehand } from '../limit/node';
 import { Placer } from './placer';
+import type { PlaceWalk } from './walk';
+import { WIRELESSES, WIRELESS_EARSHOT, WIRELESS_NEAR } from '../scoreWatch';
 import { MUST_HEAR, STAGE_SCENES, STILL, type StageScene } from './scenes';
 
 export const RATE = 44100;
@@ -33,6 +35,8 @@ const VOL = { master: 0.8, music: 0.6, effects: 0.9 };
 const dB = (x: number) => Math.pow(10, x / 20);
 const toDb = (x: number) => (x > 1e-9 ? 20 * Math.log10(x) : -180);
 const STEP_S = 0.1;
+/** (earshot) The wireless in the cabin off the South Embankment. */
+const CABIN = WIRELESSES.find((w) => w.id === 'cabin')!;
 
 export interface Sheet {
   name: string;
@@ -350,16 +354,16 @@ function bandsOf(L: Float32Array, R: Float32Array, i0: number, n = 16384): numbe
  * How far each thing that must be heard stands over a state's mix: the scene rendered with it and without it; over the
  * 370 ms after it begins (a siren's first three seconds), the most any third of an octave rises (dB), and what the loudness rises (LU).
  */
-export async function overBed(scenes: string[], cues = MUST_HEAR, phone = false): Promise<{ scene: string; cue: string; band: number; loud: number }[]> {
+export async function overBed(scenes: string[], cues = MUST_HEAR, phone = false, how?: Listening): Promise<{ scene: string; cue: string; band: number; loud: number }[]> {
   const out: { scene: string; cue: string; band: number; loud: number }[] = [];
   for (const name of scenes) {
     const base = STAGE_SCENES[name]!;
     const sc = { ...base, secs: Math.min(9, base.secs), shots: base.shots.filter((x) => x.t < 1) };
     const T = 5;
     const as = (t: Take) => (phone ? telephone(t) : t);
-    const without = as(await renderScene(sc));
+    const without = as(await renderScene(sc, { how }));
     for (const c of cues) {
-      const w = as(await renderScene(sc, { extra: { ...c, t: T } }));
+      const w = as(await renderScene(sc, { how, extra: { ...c, t: T } }));
       let band = -99;
       let loud = -99;
       // (mixdown) A siren takes a second or two to wind up: a long sound is listened to for as long as that.
@@ -645,6 +649,120 @@ export async function tenMinutes(minutes = 10): Promise<{ minute: number; alive:
     if (Math.abs(t % 60) < 0.05 || t > secs - 0.2) rows.push({ minute: Math.round(t / 6) / 10, alive: e.alive, voices, beds, peak: e.peakAlive });
   });
   return rows;
+}
+
+/** (earshot) A rig on a walk's ground, and what sets it to a moment of the walk. */
+async function onTheWalk(w: PlaceWalk, secs: number, how?: Listening): Promise<{ r: Rig; at: (i: number, beds?: boolean) => void }> {
+  const r = await rig(secs, how);
+  const { e0, n0, w: wide, h, v } = w.top;
+  r.engine.barriers.top = (e, n) => v[Math.max(0, Math.min(h - 1, Math.floor(n - n0))) * wide + Math.max(0, Math.min(wide - 1, Math.floor(e - e0)))]!;
+  return {
+    r,
+    at: (i, beds = true) => {
+      const f = w.frames[Math.max(0, Math.min(w.frames.length - 1, i))]!;
+      const t = r.ctx.currentTime;
+      r.engine.ear = { at: f.me, yaw: f.yaw, pitch: 0 };
+      r.engine.setRoom(f.room);
+      if (!beds) return;
+      r.engine.setAir(f.air, t);
+      r.engine.setBeds(f.beds.map((b) => ({ ...b, key: b.key ?? b.name })));
+    },
+  };
+}
+
+/** (earshot) The walk past the places' own sounds, as the game's engine has it, the cabin's wireless at its place. No score: a file has it, and the owner is to hear the places. */
+export async function placeWalk(w: PlaceWalk, how?: Listening): Promise<{ pcm: string; rate: number; lufs: number; loudest: number; peak: number }> {
+  await bringPacks();
+  const { r, at } = await onTheWalk(w, w.secs, how);
+  const near = (me: V3) => 1 - Math.min(1, Math.max(0, (Math.hypot(CABIN.e - me.e, CABIN.n - me.n, CABIN.h - me.h) - WIRELESS_NEAR) / (WIRELESS_EARSHOT - WIRELESS_NEAR)));
+  r.engine.ear = { at: w.frames[0]!.me, yaw: w.frames[0]!.yaw, pitch: 0 };
+  const g = r.ctx.createGain();
+  g.gain.value = 0;
+  g.connect(r.engine.stand('wireless', CABIN, r.music, { falls: false }));
+  playMusic(r, 'radio_beat', 0, w.secs, g, RADIO_DB - 20 * Math.log10(MUSIC_BUS_SHARE), 0, undefined, true);
+  let next = 0;
+  const t = await run(r, w.secs, (now) => {
+    const i = Math.round(now / 0.1);
+    at(i);
+    g.gain.setTargetAtTime(near(w.frames[Math.min(i, w.frames.length - 1)]!.me), now, 0.1);
+    for (; next < w.shots.length && w.shots[next]!.t <= now + 1e-6; next++) {
+      const s = w.shots[next]!;
+      r.engine.play(s.name, s.at, s.gain, s.rate, undefined, 0, s.teller);
+    }
+  });
+  return { pcm: pcm(t.L, t.R), rate: RATE, lufs: integrated([t.L, t.R], RATE), loudest: momentaryMax([t.L, t.R], RATE), peak: truePeak([t.L, t.R]) };
+}
+
+/**
+ * (earshot) What sounds at each place of the walk until the next, and how far each stands over the bed there: the bed
+ * alone for four seconds where the gull is as the sound comes, and the sound alone, both as the engine has them (the
+ * loudest 400 ms of each, LU). `phone`: on a telephone's loudspeaker.
+ */
+export async function placeTable(w: PlaceWalk, how?: Listening, phone = false): Promise<{ place: string; sound: string; times: number; d: number; bed: number; over: number }[]> {
+  const out: { place: string; sound: string; times: number; d: number; bed: number; over: number }[] = [];
+  const as = (t: Take) => (phone ? telephone(t) : t);
+  for (const [k, p] of w.places.entries()) {
+    const until = w.places[k + 1]?.t ?? w.secs;
+    const here = w.shots.filter((s) => s.teller && s.t >= p.t && s.t < until);
+    for (const name of new Set(here.map((s) => s.name))) {
+      const all = here.filter((s) => s.name === name);
+      const far = (s: (typeof all)[number]) => {
+        const me = w.frames[Math.round(s.t / 0.1)]!.me;
+        return Math.hypot(s.at.e - me.e, s.at.n - me.n, s.at.h - me.h);
+      };
+      const best = all.reduce((a, b) => (b.gain - 0.15 * far(b) > a.gain - 0.15 * far(a) ? b : a));
+      const i = Math.round(best.t / 0.1);
+      const bed = await onTheWalk(w, 4, how);
+      const b = as(await run(bed.r, 4, () => bed.at(i)));
+      const one = await onTheWalk(w, 4, how);
+      const s = as(await run(one.r, 4, (t) => {
+        one.at(i, false);
+        if (Math.abs(t - 0.5) < 0.05) one.r.engine.play(name, best.at, best.gain, best.rate, undefined, 0, true);
+      }));
+      const half = 2 * RATE;
+      const loud = momentaryMax([b.L.subarray(half), b.R.subarray(half)], RATE);
+      out.push({ place: p.name, sound: name, times: all.length, d: far(best), bed: loud, over: momentaryMax([s.L, s.R], RATE) - loud });
+    }
+  }
+  return out;
+}
+
+/** (earshot) One sound of a place alone: three of its takes, a few metres off, for an ear. */
+export async function placeAlone(name: string, gainDb = 0, secs = 12, d = 5): Promise<{ pcm: string; rate: number; loudest: number; peak: number }> {
+  const r = await rig(secs, 'speakers');
+  let n = 0;
+  const t = await run(r, secs, (now) => {
+    r.engine.ear = { at: { e: 0, n: 0, h: 4 }, yaw: 0, pitch: 0 };
+    r.engine.setRoom('quay');
+    if (now >= 0.3 + (n * (secs - 1)) / 3) {
+      r.engine.play(name, { e: 0.2 * d * (n - 1), n: d, h: 4 }, gainDb, 1, undefined, 0, true);
+      n++;
+    }
+  });
+  return { pcm: pcm(t.L, t.R), rate: RATE, loudest: momentaryMax([t.L, t.R], RATE), peak: truePeak([t.L, t.R]) };
+}
+
+/** (earshot) How far a place's sound steps back under a cue that matters, and how soon: a steady run of it with and without the cue, heard alone (dB, by tenths of a second from the cue). */
+export async function stepsBack(cue = 'tell', teller = 'ferry_lip'): Promise<{ t: number; db: number }[]> {
+  const one = async (withCue: boolean) => {
+    const r = await rig(5, 'speakers');
+    let next = 0;
+    return run(r, 5, (t) => {
+      r.engine.ear = { at: { e: 0, n: 0, h: 4 }, yaw: 0, pitch: 0 };
+      r.engine.setRoom('open');
+      for (; next <= t; next += 0.2) r.engine.play(teller, { e: next % 0.4 < 0.2 ? 5 : -5, n: 5, h: 4 }, -20, 1, undefined, 0, true);
+      // The cue is all but silent: only what it does to the rest is measured.
+      if (withCue && Math.abs(t - 2) < 0.05) r.engine.play(cue, { e: 0, n: 9, h: 4 }, -60);
+    });
+  };
+  const [a, b] = [await one(false), await one(true)];
+  const out: { t: number; db: number }[] = [];
+  for (let t = -0.2; t < 2.6; t += 0.1) {
+    const i0 = Math.round((2 + t) * RATE);
+    const e = (x: Take) => x.L.subarray(i0, i0 + RATE / 10).reduce((s, v) => s + v * v, 1e-12);
+    out.push({ t, db: 10 * Math.log10(e(b) / e(a)) });
+  }
+  return out;
 }
 
 /** (mixdown) Some scenes one after another, for an ear (tools/measure-stage.cjs wav). */

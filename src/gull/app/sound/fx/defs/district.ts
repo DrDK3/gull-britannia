@@ -5,7 +5,7 @@
  * models; the crease alone has a sheet of the desk's own paper under it (fx/recorded.ts).
  *
  * What has a pitch has the score's: the clock strikes D and A, and the hour on D; the bugle is in G; the bosun's pipe goes
- * from A to D; the shop's bell is a D (docs/sound/geography.md).
+ * from A to D; the shop's bell is a D (reports/agents/overture.md: D is safe everywhere, G and A good).
  */
 import type { FxDef } from '../bake';
 import { brown, buf, filter, mixInto, pink, scale, shape, soften, TAU, wander, white, type Buf } from '../dsp';

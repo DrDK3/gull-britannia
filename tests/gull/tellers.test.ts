@@ -10,10 +10,12 @@ import { RECIPES } from '../../src/gull/app/sound/recipes';
 import { COVE } from '../../src/gull/game/cove';
 import { createMission } from '../../src/gull/game/operations';
 import type { FreeFlight } from '../../src/gull/game/free';
-import { SoundWatch, type SoundSubject } from '../../src/gull/game/soundscape';
+import { bedsFor, SoundWatch, type Behind, type SoundSubject } from '../../src/gull/game/soundscape';
 import { AHEAD, APART_S, BUGLE, CLOCK, HERE_M, HUSH_M, SLIP, TELLERS, TELLER_CUES, TURN_S, Tellers, type Said } from '../../src/gull/game/tellers';
 import { Rng } from '../../src/gull/game/rng';
-import { v3, wrapAngle, type V3 } from '../../src/gull/game/world';
+import { v3, wrapAngle, type V3, type World } from '../../src/gull/game/world';
+import { detour, lossOf } from '../../src/gull/app/sound/stage/between';
+import { addTownsfolk } from './moverPlans';
 import { realTown } from './realtown';
 import { listenAt } from './soundPlaces';
 
@@ -210,6 +212,31 @@ describe('Bayard’s Cove', () => {
   });
 });
 
+describe('the lee', () => {
+  it('Bayard’s Cove and the fort’s yard are 4 dB and more off the town by the houses between; the Embankment, the Boat Float and the streets are as they were', () => {
+    const w = realTown();
+    addTownsfolk(w);
+    for (let i = 0; i < 50; i++) w.movers.step(0.1, { waterLevel: w.waterLevel });
+    const behind: Behind = (from, me) => lossOf(detour((e, n) => w.drawnTop(e, n), me, from)).db;
+    const murmur = (e: number, n: number, b?: Behind) => {
+      const m = listenAt(2);
+      const base = Object.create(m.world) as World;
+      Object.defineProperty(base, 'movers', { value: w.movers });
+      (m as unknown as { world: World }).world = base;
+      m.gull.pos = v3(e, n, Math.max(2, w.footAt(e, n)) + 0.4);
+      const s = new SoundWatch();
+      let scene = s.step(m, DT, undefined, b).scene;
+      for (let i = 0; i < 40; i++) scene = s.step(m, 0.25, undefined, b).scene;
+      return 20 * Math.log10(bedsFor(scene).find((x) => x.name === 'bed_town')?.gain ?? 1e-3);
+    };
+    const lee = (e: number, n: number) => murmur(e, n, behind) - murmur(e, n);
+    expect(lee(-300.5, 31), 'beside the board').toBeLessThan(-4);
+    expect(lee(-300.5, 31), 'beside the board').toBeGreaterThan(-8);
+    expect(lee(-290, -13), 'the fort’s yard').toBeLessThan(-6);
+    for (const [name, e, n] of [['the Embankment', -262, 420], ['the Boat Float', -317, 394], ['Foss Street', -446, 460], ['Newcomen Road', -352, 180]] as const) expect(lee(e, n), name).toBeGreaterThan(-1);
+  });
+});
+
 describe('St Saviour’s clock', () => {
   const strokes = (from: string, secs: number) => {
     const m = ear(v3(-300, 330, 20));
@@ -229,7 +256,7 @@ describe('St Saviour’s clock', () => {
 
   it('does not tire: at most three strokes in any ten minutes of play that begins at twenty past one', () => {
     const list = strokes('1967-06-03T12:20:00Z', 1200).map((s) => s.t);
-    for (let from = 0; from < 1200; from += 30) expect(list.filter((t) => t >= from && t < from + 600).length).toBeLessThanOrEqual(3 + 2);
+    for (let from = 0; from < 1200; from += 30) expect(list.filter((t) => t >= from && t < from + 600).length).toBeLessThanOrEqual(3);
     expect(list.filter((t) => t < 599)).toHaveLength(0);
   });
 

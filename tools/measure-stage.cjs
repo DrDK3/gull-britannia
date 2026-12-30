@@ -6,6 +6,7 @@
 //   PORT=5430 node tools/measure-stage.cjs overBed '["calm","watched3"]'
 //   PORT=5430 node tools/measure-stage.cjs jobs <outdir> '[["a","states",[]],["b","overBed",[["calm"]]]]'   (several in one browser, each to <outdir>/<name>.json)
 //   PORT=5430 node tools/measure-stage.cjs wav <outdir> <name> <job> '<args>'     (a job that returns { pcm, rate })
+//   (earshot) An argument "@/a/file.json" is what that file holds.
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -17,7 +18,10 @@ const PORT = +(process.env.PORT || 5430);
 const argv = process.argv.slice(2);
 const wav = argv[0] === 'wav' ? { dir: argv[1], name: argv[2] } : undefined;
 const many = argv[0] === 'jobs' ? { dir: argv[1], list: JSON.parse(argv[2]) } : undefined;
-const [job, args = '[]'] = wav ? argv.slice(3) : argv;
+const held = (x) => (typeof x === 'string' && x.startsWith('@') ? JSON.parse(fs.readFileSync(x.slice(1), 'utf8')) : x);
+if (many) for (const j of many.list) j[2] = (j[2] ?? []).map(held);
+const [job, given = '[]'] = wav ? argv.slice(3) : argv;
+const args = given.includes('@') ? JSON.stringify(JSON.parse(given).map(held)) : given;
 if (!job || ((wav || many) && !fs.existsSync((wav ?? many).dir || ''))) {
   console.error('usage: node tools/measure-stage.cjs [wav <existing outdir> <name>] <job> [args as JSON]');
   process.exit(2);

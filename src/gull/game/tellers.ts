@@ -82,6 +82,9 @@ const PORTS: readonly (readonly [number, number])[] = [
   [-281.8, -21.0],
 ];
 
+/** The cloth on the staff of the castle's turret (src/render/landmarks67/castle.ts), e, n and m ODN. */
+export const CASTLE_FLAG = [531.8, -640.9, 24.8] as const;
+
 export const TELLERS: readonly Teller[] = [
   // The draughts are not here: the men make that sound (Tellers.click), as they make their moves.
   {
@@ -107,8 +110,8 @@ export const TELLERS: readonly Teller[] = [
     cove: true,
   },
   ...PORTS.flatMap(([e, n], i): Teller[] => [
-    { id: `port-${i}`, sound: 'port_cluck', at: [e, n, 0.6], reach: 25, every: [5 + i * 0.7, 11 + i * 0.9], db: -2, when: (c) => !low(c), seen: 'the river in the gunport' },
-    { id: `port-${i}-low`, sound: 'drip', at: [e, n, 0.6], reach: 18, every: [4 + i, 12 + i * 1.3], db: -4, when: low, seen: 'the wet sill of the gunport' },
+    { id: `port-${i}`, sound: 'port_cluck', at: [e, n, 0.6], reach: 25, every: [9 + i * 1.3, 21 + i * 1.7], db: 0, when: (c) => !low(c), seen: 'the river in the gunport' },
+    { id: `port-${i}-low`, sound: 'drip', at: [e, n, 0.6], reach: 18, every: [4 + i, 12 + i * 1.3], db: -5, when: low, seen: 'the wet sill of the gunport' },
   ]),
   {
     id: 'crease',
@@ -117,21 +120,31 @@ export const TELLERS: readonly Teller[] = [
     reach: 32,
     every: [6, 11],
     run: { n: [5, 6], every: [0.8, 1.7] },
-    db: 0,
+    db: 3,
     calls: { rest: 12 },
     seen: 'the lieutenant folding his forms into boats',
     cove: true,
   },
   { id: 'slip-low', sound: 'slip_weed', at: [-293, 104, 0.2], reach: 28, every: [4, 9], db: 0, when: low, seen: 'the weed on the slip’s foot' },
-  { id: 'crate', sound: 'bottle_crate', at: [-374, 262, 0.6], reach: 34, every: [25, 60], db: 0, calls: { rest: 45 }, when: between(9, 18), seen: 'the Cherub and its door' },
-  { id: 'rowlock', sound: 'rowlock', at: [-317, 396, 0.8], reach: 38, every: [9, 20], db: 0, calls: { rest: 30 }, when: (c) => !low(c), seen: 'the dinghies in the Boat Float' },
-  { id: 'counter', sound: 'counter_stamp', at: [-279, 371, 1.2], reach: 30, every: [9, 24], db: 0, calls: { rest: 30 }, when: between(7, 20), seen: 'the booking office and its queue' },
+  { id: 'crate', sound: 'bottle_crate', at: [-374, 262, 0.6], reach: 34, every: [25, 60], db: 1, calls: { rest: 45 }, when: between(9, 18), seen: 'the Cherub and its door' },
+  { id: 'rowlock', sound: 'rowlock', at: [-317, 396, 0.8], reach: 30, every: [9, 20], db: 5, calls: { rest: 30 }, when: (c) => !low(c), seen: 'the dinghies in the Boat Float' },
+  { id: 'counter', sound: 'counter_stamp', at: [-279, 371, 1.2], reach: 26, every: [9, 24], db: 5, calls: { rest: 30 }, when: between(7, 20), seen: 'the booking office and its queue' },
   // The rest of the town, coarser.
   { id: 'ferry-inn', sound: 'inn_door', at: [-266, 957, 1.4], reach: 55, every: [20, 50], db: 0, calls: { rest: 40 }, when: open, seen: 'the Floating Bridge Inn’s door' },
-  { id: 'patter', sound: 'market_patter', at: [-476, 404, 1.6], reach: 60, every: [9, 20], db: 0, calls: { rest: 26 }, when: between(8, 16), seen: 'the market’s stalls' },
-  { id: 'shop-foss', sound: 'shop_bell', at: [-446, 458, 2.2], reach: 24, every: [35, 90], db: 0, calls: { rest: 70 }, when: between(9, 17.5), seen: 'the shops of Foss Street' },
+  { id: 'patter', sound: 'market_patter', at: [-476, 404, 1.6], reach: 60, every: [9, 20], db: 2, calls: { rest: 26 }, when: between(8, 16), seen: 'the market’s stalls' },
+  { id: 'shop-foss', sound: 'shop_bell', at: [-446, 458, 2.2], reach: 24, every: [35, 90], db: 6, calls: { rest: 70 }, when: between(9, 17.5), seen: 'the shops of Foss Street' },
   { id: 'mower', sound: 'hand_mower', at: [-430, 178, 0.4], reach: 45, every: [2.5, 6], run: { n: [4, 7], every: [2.3, 3.1] }, db: 0, when: between(9, 19.5), seen: 'the gardens of Above Town' },
-  { id: 'pipe', sound: 'bosun_pipe', at: [930, -1000, 14], reach: 300, every: [70, 160], db: 0, calls: { rest: 110 }, when: between(6, 22), seen: 'the cruiser' },
+  {
+    id: 'castle-flag',
+    sound: 'cloth_snap',
+    at: () => v3(...CASTLE_FLAG),
+    reach: 40,
+    every: (c) => [Math.max(0.8, 7 - 0.4 * c.windKn), Math.max(2, 14 - 0.7 * c.windKn)],
+    db: 3,
+    when: (c) => c.windKn > 4,
+    seen: 'the garrison’s flag on the castle’s turret',
+  },
+  { id: 'pipe', sound: 'bosun_pipe', at: [930, -1000, 14], reach: 300, every: [70, 160], db: 5, calls: { rest: 110 }, when: between(6, 22), seen: 'the cruiser' },
 ];
 
 /** St Saviour's clock: in the tower, under the lookout. */
@@ -147,6 +160,10 @@ export const SLIP = { at: [-287, 104] as const, ramp: 140, lip: 50 } as const;
 /** (deckLoad.ts) Her ramp is down, and one lane of cars follows another, so long after she has come (s). */
 const RAMP_DOWN_S = 8;
 const LANE_S = 4;
+/** Her ramp on the slip (dB): six over the bed at half its reach; and what a click and the bugle are given. */
+export const RAMP_DB = -7;
+export const CLICK_DB = 2;
+export const BUGLE_DB = 2.5;
 /** Newcomen Road's hill, and what is heavy enough to change down for it (roadTraffic.ts: the movers' ids end in the kind). */
 export const HILL = { at: [-352, 180] as const, near: 16, reach: 70 } as const;
 const HEAVY = /:(bedford|thames|single|decker)$/;
@@ -319,7 +336,7 @@ export class Tellers {
       const at = v3(BUGLE.at[0], BUGLE.at[1], c.m.world.groundAt(BUGLE.at[0], BUGLE.at[1]) + BUGLE.at[2]);
       const d = this.far(c, at);
       if (b >= 0 && d < BUGLE.reach && !c.m.completed && this.t >= this.last + APART_S) {
-        this.say('bugle', 'bugle_far', at, 0, d, BUGLE.reach);
+        this.say('bugle', 'bugle_far', at, BUGLE_DB, d, BUGLE.reach);
         this.spoke('bugle', d);
       }
     }
@@ -346,7 +363,7 @@ export class Tellers {
     const d = this.far(c, at);
     if (hush || d > CLICK_REACH) return;
     if (d > HERE_M && !(this.t >= this.last + TURN_S[0] && this.free() && this.ahead(c, at) && this.nearest(c, hush)?.id === 'click')) return;
-    this.say('click', v.took ? 'draughtsman_take' : 'draughtsman', at, 0, d, CLICK_REACH);
+    this.say('click', v.took ? 'draughtsman_take' : 'draughtsman', at, CLICK_DB, d, CLICK_REACH);
     this.spoke('click', d);
   }
 
@@ -387,7 +404,7 @@ export class Tellers {
         // A caller by its nature: from far off it is heard when it comes, if nobody has only just spoken.
         const near = d <= HERE_M;
         if (!hush && d <= SLIP.ramp && (near || (this.free() && this.ahead(c, at)))) {
-          this.say('ramp', 'ramp', at, now.down ? 1 : -3, d, SLIP.ramp, now.down ? 1 : 1.15);
+          this.say('ramp', 'ramp', at, now.down ? RAMP_DB : RAMP_DB - 4, d, SLIP.ramp, now.down ? 1 : 1.15);
           this.spoke('ramp', d);
         }
       }
