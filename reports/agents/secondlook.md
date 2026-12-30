@@ -46,3 +46,99 @@ beside him for fifteen seconds; walking right round the yard; sitting on the wat
 - The soldier who had left the board sits on nothing, near the wall.
 
 Pictures: `/tmp/claude-0/s/115872963749/scratchpad/agents/secondlook/pics/` (sheets `c1` to `c24`, `d1` to `d8`, `e1` to `e3`).
+
+(End of the note as written before reading. `CLAUDE.md` I have read by its headings and in the parts on play, the radio,
+the marker, the camera and tests, not every line of it; `o128-owner.md` most of the way.)
+
+### What each missed one offered, and why I did not notice it
+
+| Discovery | What was there | Why I missed it | Mended with |
+| --- | --- | --- | --- |
+| 1. The draughtsman in the nest on the ridge over the game | A bottle top among the red men; the boatman turning it over and glancing up now and then; from the roofs a red dot in an old nest | I looked at the board five times and never up. The glance was a tilt of the head too small to see from a gull's height, and the bottle top reads as a man at 640×360 | A movement: at the start of each round the private sits back and points up at the nest with his whole arm for about four seconds, until the piece is found (`roofward`) |
+| 2. The ticket at the dinghy's stern | A white card with a red seal | I saw the card. I pressed at the bow end, and once while his hand was over it, and was told "Nothing in reach" as if there were nothing to have | Words where there was a wrong answer: pressed under his hand, "The private has a hand on it. He needs that hand to play." |
+| 3. The lieutenant's paper boats (found, late) | Boats on the water off the fort; him behind his crate | White on glare: gulls, three times from the air. And `{land}` at the yard stood me on the wall | Colour: half of each sail is the form's red. `{land}` looking at the yard's floor comes down in the yard (row 19); looked at itself, the wall is still a perch |
+
+And after the first find, once, twelve seconds later: "That cove is not finished with you, Scrumpy. The Section declines
+to be more specific." No marker, list or counter. The soldier who "sits on nothing" I could not make happen again: with
+the cloth up he is on his feet at attention, at the wall. Commit `540de26`, `tests/gull/secondlook.test.ts` (four tests).
+
+## Part 1
+
+| | Before | After | Held by |
+| --- | --- | --- | --- |
+| 1. The table from a roof (row 18): twenty seeds, what "go" names pressed while it is shown | 0 of 20 at the table (on the lamp, or in the air 14 to 19 m short) | 20 of 20, the dispatch in the beak and nobody's eye on it | `secondlook.test.ts`; `540de26` |
+| 2. Quiet after the theft (row 21), theft to pot, 30 to 35 s | 4 to 7 lines (5.5 on average over 20 starts), 28 to 50 s of reading, up to 12 s of it waiting | 4 lines (one start in nine: 5), 26 to 27 s of reading (33 in that one), 6 to 7 s waiting | `quietHome.test.ts`; `ffaa3dc`, `ba68443` |
+| 3. File 5's first act (row 20) | Mid-river at 149 s, the long call's moment at about 78 s; the circle out of the picture | Mid-river at 120 s, the literal stranger's exchange at 131 s, the long call's moment at 54 s; the gull is turned to the circle and the marker stands on it | `secondlook.test.ts`, `crossing5.test.ts`; `ffaa3dc`, `98596b9` |
+
+1. With "go" on the screen, `{land}` looking at the marker reaches 36 m instead of 18 and comes down at the table's own
+   place (`TABLE_REACH`, `snatchPlace`'s `reach`), and a long glide is flown faster (9 m/s at least). "Go" is shown when it
+   was, never under an eye.
+2. The first sight of a seaplane, a helicopter, the steamer, the band or the tank waits for the pot and eight seconds more
+   (`Mission.quietSky`). "Has noticed it's gone" is said to a gull still on its feet near him; the banner tells one on the
+   wing. What is left is the theft's own line and the ranging shot's three (the tank, its gun, "It missed"). **It is still
+   more than the brief's one line**: the shot belongs to the way home by an earlier decision (D163), and its introduction
+   to an earlier review (X-10). To get lower the owner would have to give up one of them.
+3. Of the ways offered I shortened the wait by the file's own clock: on the way out the exchange opens a quarter of the
+   way over instead of a third (`MID_OUT`), with Kulik's net and the plate's countdown moved with it. The return and the
+   second sitting keep the thirds, since each has its own work before mid-river. The turn to the circle happens once; the
+   look is the player's after that.
+
+## Part 2
+
+| Row | | What |
+| --- | --- | --- |
+| 19 | Mended, `540de26` | Above, with the cove |
+| 22 | Left | File 4's bulkhead at the crate ramp. The lens is outside it and the gull is in the picture; the near-lens rule knows "inside" and "hidden" and has no measure of how much of the frame a wall fills. One would move the lens in all twelve measured walks, which is a job of its own |
+| 23 | Mended, `ffaa3dc` | The full bill is not brought up unasked while the gull is in trouble (it stood behind the prompt under "SEARCHING"). Asked for, it still comes, and at 960×540 can still reach the prompt. **No test and no picture of it** |
+| 24 | Mended, `ffaa3dc` | A line on the air whose point has gone comes down once it has been up two seconds; it is in the log. `secondlook.test.ts` |
+| 25 | Mended, `ffaa3dc` | The pasty is not offered to a gull with food in its beak or lunch done. `secondlook.test.ts` |
+| 26 | Left: nothing found to mend | Take-off held for 2, 3.5, 5, 6 and 8 s and no turn: "Come round" is on the screen from 7.0 to 7.2 s in all five and stays. The player who waits 40 s is reading it |
+| 27 | Mended, `ffaa3dc` | Nothing is "nearby" under "Stand easy"; a thing nobody wants is offered to be set down for 10 s on the wing, and on the ground. Both in `secondlook.test.ts` |
+| 28 | Mended, `ba68443` | The medal was for the creature entered that moment, and pushed that creature's own plate off the screen. The plate comes first now. **No test**: it is the controller's order, and the `book` suite runs over it |
+| Note | Mended, `ffaa3dc` | The mast through the gull on the Dorothy May: File 7's camera to one side is every file's that has the boat. `restview.test.ts` |
+| Note | Mended, `ba68443` | "South along the river to Bayard's Cove" does not come back within 80 m of a cove already reached. `secondlook.test.ts` |
+| Note | Nothing to do | "He threw his cap" late: the play-through's own mend covers it |
+
+**Looked at in play**, of the play-through's mends: 2 (the dispatch knocked out: "below you, at the marker", with the
+marker 10 m off) and 11 (the marker on the paper and not on the tank, 392 m) are as the tests say. 3 I saw only in part:
+"You have it" was not on the radio after the loss; the cap's line I did not stage. All three were set up by script.
+
+## Two tests changed
+
+- `shakedown.test.ts`, "There's your sentry": the radio is free sooner after lunch, so she now says it on the way in, with
+  him in the view. The test sets the gull down with its back to him to ask its question.
+- `m5pilot.ts`, the second chance: one seed (32676) failed. The pilot walked round the loose dog past the film's prompt; it
+  now takes the prompt when it is offered. Eight seeds of eight are won. With mid-river put back at a third that seed
+  failed as well, so the shorter wait is not the cause; I did not find which change moved it.
+
+## Pictures
+
+`docs/screenshots/secondlook/`, 960×540. Set up by script, the landings flown by keys:
+`cove-pointing-balanced`, `cove-boats-balanced`, `cove-boats-ultra`, `cove-yard-smooth`, `table-go-balanced`,
+`table-landed-balanced`, `circle-balanced`, `wheelhouse-balanced`, `dispatch-below-balanced`, `marker-paper-balanced`.
+Smooth had the cove and the table, Ultra the cove only. In `circle-balanced` the camera is still easing round.
+
+## What touches other people's files
+
+`// handoff: (secondlook)` in `garrisonPlay.ts`, `helicoptersPlay.ts` and `seaplanesPlay.ts`: each asks `quietSky` first.
+Nothing here is fixed scenery and nothing was baked. No command was refused. No decision number was used.
+
+## Three things next
+
+1. The ranging shot's three lines on File 1's way home: whether the tank can be introduced before the theft.
+2. A measure of how much of the frame is wall for the near lens, with File 4's ramp as its first case (row 22).
+3. The cove again, with a player who has not read this: whether the pointing arm sends anybody up to the ridge is a guess
+   until somebody is watched.
+
+## For `CLAUDE.md`
+
+- **File 1's way home is quiet, and a line comes down when its point has gone.** From the theft until eight seconds after
+  the pot `Mission.quietSky` is true (`src/gull/game/m1.ts`): the jets, helicopters and seaplanes begin nothing, and the
+  first sight of the steamer, the band or the tank waits. A new first sight or a new visitor asks `quietSky` too. The
+  ranging shot keeps its three lines. A radio line with a `moot` test is taken off the air once it has been up two seconds
+  and the test is true (`MOOT_UP_S`, `src/gull/app/messages.ts`), so a `moot` must stay false while the line is still
+  worth reading. With "go" on File 1's screen `{land}` looking at the marker reaches 36 m (`TABLE_REACH`; `SnatchPlace.reach`
+  in `src/gull/game/mission.ts`). File 5's exchange opens a quarter of the way over on the way out of a first sitting
+  (`T_MID_OUT`, `src/gull/game/m5ferry.ts`) and at the third everywhere else (`T_MID0`): read `Mission5.midStart`, never
+  either constant. The camera to one side of the Dorothy May's mast (`restAside`) is every file's that has her.
+  `tests/gull/secondlook.test.ts`, `quietHome.test.ts`, `restview.test.ts`.

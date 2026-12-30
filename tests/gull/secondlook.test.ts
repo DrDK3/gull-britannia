@@ -329,4 +329,16 @@ describe('what is said when its moment has passed (rows 24, 25 and 27)', () => {
     expect(at(60)).toBe('');
     expect(at(120)).toMatch(/^South along the river/);
   });
+
+  it('under "Stand easy" nothing is "nearby"', () => {
+    const m = layFile('m1', { seed: 1000 }).m as Mission1;
+    m.start();
+    m.skipTutorial();
+    const c = m.chips[0]!.pos;
+    m.gull.spawn(v3(c.e + 3.5, c.n, c.h + 1), 0, 0);
+    expect(m.prompt()).toMatch(/nearby/);
+    for (const o of m.objectives) if (!o.optional && o.state !== 'done') o.state = 'done';
+    expect(m.standingEasy()).toBe(true);
+    expect(m.prompt()).toBe('');
+  });
 });
