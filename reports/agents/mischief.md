@@ -181,7 +181,7 @@ Built as designed, with one change. **You** stand by the crust on the pavement a
 > 18.30.17 Orders on lectern: none. I had not counted those.
 > 18.30.21 The other sentry, told to watch the lectern, turned round. There was a lectern.
 > 18.30.22 Reached three. The company then numbered off, from four. Nobody had ordered it. It was very well done.
-> 18.30.28 Counted again. Gulls: four.
+> 18.30.30 Counted again. Gulls: four.
 > TOTAL: gulls, four. Certified correct. That is the only thing here that is.
 > *Minute by Col. Grushkov: There were no gulls. There was wind. I was on the stand and I saw it.*
 

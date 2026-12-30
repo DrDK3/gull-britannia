@@ -35,13 +35,14 @@ export const COUNT = {
   off: 5,
   /** Her pace to the gulls (of a walk). */
   pace: 1.45,
-  /** The first count, her opinion of the company, and the second count (s). */
+  /** The first count, how long before she hears the company, her opinion of it, and the second count (s). */
   firstS: 3.2,
+  hearsS: 2.2,
   notYouS: 2.6,
   againS: 4,
   /** The other sentry has been told to watch the lectern. He turns round to do it after this long, and looks for this long (s). */
   lateS: 13,
-  looksS: 11,
+  looksS: 14,
   /** The men number off this far apart (s). */
   everyS: 0.3,
   /** The caller, on its feet in her sight this near her (m) as she counts again, is the fifth. */
@@ -210,6 +211,8 @@ export class M2Count {
       ...(north ? down : []),
       { ...spot, ...go },
       { ...there, yaw, anim: 'point', wait: COUNT.firstS, say: say.count, then: () => this.counted(where, at) },
+      // She takes a moment to hear what is happening, and by then they are at ten.
+      { ...there, yaw: north ? PI / 2 : yaw, anim: 'look_around', wait: COUNT.hearsS },
       { ...there, yaw: north ? PI / 2 : yaw, anim: 'outrage', wait: COUNT.notYouS, say: say.notYou },
       { ...there, yaw, anim: 'point', wait: COUNT.againS, say: say.recount, then: () => this.total() },
       { ...there, yaw, anim: 'read', wait: 1.4 },
@@ -291,7 +294,7 @@ export class M2Count {
       return;
     }
     this.m.pose2(p, 'salute', 0.9);
-    this.m.say2(p, TROUBLE_SAID.ranks[q.next] ?? '', 1.5);
+    this.m.say2(p, TROUBLE_SAID.ranks[q.next] ?? '', 0.8);
     q.next++;
     q.t = COUNT.everyS;
   }

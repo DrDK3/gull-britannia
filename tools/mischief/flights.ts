@@ -144,7 +144,7 @@ export const FLIGHTS: Record<string, (m: never, snap: Snap) => string[]> = {
       if (k === 3) look(() => calm() && shown(m, 'no-gulls'), '6a-bold-notice');
       if (k === 4) look(() => calm() && s.anim === 'sit', '6b-bold-chair');
       if (k === 5) look(() => calm() && m.watch.covered && s.anim === 'sit', '6d-bold-mug');
-      if (k > 2) away();
+      if (k === 3 || k === 4) away();
     }
     return p.log;
   },

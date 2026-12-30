@@ -149,7 +149,7 @@ for (const seed of [7, 1000]) {
 describe('the count goes wrong', () => {
   it('by the caller staying to be counted: five', () => {
     const f = begin(7);
-    call(f, 24);
+    call(f, 27);
     expect(what(f)).toContain('count.five');
     expect(f.m.stats.spotted).toBe(1);
     expect(f.m.alert.level).toBeLessThanOrEqual(1);
@@ -266,7 +266,7 @@ describe('File 2 without it', () => {
   it('and the same start flown the same way counts the same gulls at the same moments', () => {
     const play = () => {
       const f = begin(7);
-      call(f, 24);
+      call(f, 27);
       return JSON.stringify({ log: f.m.count!.log.entries, at: f.m.gull.pos, heat: f.m.alert.heat });
     };
     expect(play()).toBe(play());
