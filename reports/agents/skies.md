@@ -117,3 +117,70 @@ What each step cost was not timed apart: steps 2 to 6 are one shader, and only t
 ## 8. For `CLAUDE.md`
 
 - **The clouds are two things, and three readers share their place.** (`src/gull/view/skyDome.ts`, agent `skies`.) Near ones are a layer marched in four steps out to 4.6 cloud heights; below that, four rows of heaps stand on drums round the middle of the river (`NEAREST_ROW_KM`), fixed in bearing, with right parallax. `CLOUD_TURN` (`cloudShade.ts`) is the noise's scale for the sky, the shadows on the ground and the river's mirror: change it there or a shadow leaves its cloud (`tests/gull/clouds.test.ts`). The puffs are `cloudForm.ts`, made in the page. By night the clouds' light is the moon's (`uBy`). Try a change without a browser: `node_modules/.bin/tsx tools/skies/preview.ts <outdir> <views.json>` turns the shader's own text into C++ and draws a view in under a second; it needs `clang++`, knows no town and no grade, and is no proof that the card compiles the shader.
+
+## 9. File 6's night (5c, D662): three darker versions to choose from
+
+**Nothing a player sees has changed.** The switch stands at today's sky (`tests/gull/night6sky.test.ts` holds it there). Pictures: `docs/screenshots/night6/` (`dusk.jpg`, `moon.jpg`, `dark.jpg`, each beside today's; `start.jpg`, the three at the start). They are the tests' pilot's own flight of the file, played again in the page, from the player's camera.
+
+**The decision of 11 December (look3; T-14, U-11, D32).** The sun ran at the story's rate (4), and the town at the last train was barely darker than at the gate. It was made to run at 6.5: from 2.4° up at the start to about six under. That bought an evening that moves, with the castle and the river's mouth still to be read, and it touched nothing the guards see. It left the sun up for the first two and a half minutes, while the plate says "gulls regarded after dark". Two things are plainer now than then:
+
+- The sky away from the sunset is a daytime blue with white clouds as late as 22.31, half way through the file (`dusk.jpg`, left, fourth row). The searchlight is pale against it.
+- The sun does not hurry when the clock does (the wait beside Mrs Wimbush), so a quick player ends brighter: −4.7° on this flight, not −6.1°.
+
+**The real sun.** The story opens at 22.05 (the brief says 22.15). At Dartmouth on 16 June 1967 the sun was then 5.2° under the horizon, in the north-west (317°). By 22.45 it was 9.1° under. Today's file opens where the real sun was an hour earlier: its starting time is 21.04 BST. The moon that night, by a short almanac, was two thirds lit, 32° up in the south-south-west at 22.05 and 28° by 22.48.
+
+**The three versions.**
+
+- **Late dusk.** The sun opens at its true place, 5° under, with a rose afterglow in the north-west and the windows lit. By the castle it is 11° under and only a violet edge is left. The moon is up but faint, so nothing casts a shadow.
+- **Moonlight.** Night from the first second, with the last violet low in the north-west. The real moon stands high over the river's mouth: silver on the slates, the wet road and the clouds' edges, and hard shadows to hide in. It brightens as the dusk goes, and the sun ends 16° under.
+- **Dark under cloud.** No moon. The lid thickens from seven tenths to all but whole by the castle, and the last mauve goes with it. The lamps, the windows and the searchlight do all the work.
+
+**The gull and the route** (Balanced; `tools/night6/contrast.py`: CIE lightness, 0 to 100, of the bird less that of the ring round it; the lightest quarter of the bird, its head and tail, in brackets).
+
+| Leg, from its first frame | Today | Late dusk | Moonlight | Dark | The next place read: today, dusk, moon, dark |
+| --- | --- | --- | --- | --- | --- |
+| The nest to the College | +24.5 (+40.1) | +20.1 (+34.1) | +22.4 (+38.4) | +20.0 (+33.2) | Yes, Yes, Yes, Yes |
+| The river to the College | +9.2 (+24.5) | +18.8 (+33.3) | +23.9 (+41.5) | +18.3 (+32.5) | Yes, Yes, Yes, Yes |
+| The hill to the Commandant's window | +19.0 (+36.7) | +16.0 (+32.2) | +14.7 (+31.7) | +14.2 (+29.1) | Yes, Yes, Yes, Yes |
+| The College to the pontoon | +21.9 (+43.2) | +20.4 (+39.5) | +22.3 (+41.5) | +18.1 (+34.9) | Yes, Yes, Yes, Yes |
+| The shelter to Borovsky | +26.8 (+50.0) | +21.7 (+42.3) | +20.0 (+40.2) | +19.6 (+37.9) | Yes, Yes, Yes, Yes |
+| The rail to the Harbour Office | +19.6 (+36.5) | +14.2 (+28.9) | +11.5 (+24.7) | +13.2 (+27.1) | Yes, Yes, Yes, Yes |
+| Mrs Wimbush and the moon side | +13.5 (+32.7) | +18.5 (+34.9) | +12.2 (+24.3) | +14.7 (+28.5) | Yes, Yes, Yes, Yes |
+| The river to the castle | +21.0 (+38.8) | +22.9 (+38.9) | +26.5 (+45.2) | +16.0 (+28.1) | Yes, Yes, Yes, Hardly: a few lights at the mouth |
+| The castle, the light coming down | +12.3 (+29.5) | +11.6 (+28.4) | +15.4 (+35.3) | +8.1 (+20.8) | Yes, Yes, Yes, Yes |
+| The boat at the chain | +21.7 (+42.3) | +18.3 (+36.7) | +22.1 (+43.2) | +14.2 (+28.1) | Yes, Yes, Yes, Yes |
+| The castle to the Dorothy May | +19.5 (+37.4) | +23.7 (+40.6) | +30.3 (+50.3) | +14.9 (+27.3) | Yes, Yes, Yes, Faintly |
+| The end, up the river | +10.7 (+27.0) | +13.0 (+29.2) | +6.1 (+17.3) | +9.2 (+20.2) | Yes, Yes, Yes, Yes |
+
+- **The least over the flight:** today 9.2 (against the sun's glitter on the river), late dusk 11.6 (the castle), moonlight 6.1 (the end), dark 8.1 (the castle). Moonlight's one weak frame is the last: the gull stands in the wheelhouse's moon shadow on the Dorothy May's pale roof. Its next lowest is 11.5, on the Embankment. No outline is used.
+- "The next place read" is my own judgement of each frame without the HUD. With the HUD on, the marker names it in every version.
+- **The searchlight** is a pale fan on a blue sky today. In all three versions it is the brightest thing in the picture, with dark on both sides of it (`10_chain`). Its cone shows as three stepped layers in every version, today's too.
+- **The HUD** was on in two frames (22.05 and 22.31) in all four nights. Its plates are solid and look the same in each; I did not measure their contrast again.
+- **Smooth** (four of the twelve frames): the same order. The least is 6.1 today, 8.4, 3.8 and 5.5, all four in the last frame, which holds two pale things in every version.
+- **The evening moves** in all three: at the start the dusk has a rose horizon, the moon a violet one and the dark a mauve one, and all are gone or nearly so by the end. Late dusk moves most.
+- **Ultra** (the start and the castle; the three versions, not today's): 11.6, 14.9 and 8.2 at the castle, as on Balanced. Measured with the bird's outline from the Balanced frames, because the marked bird's glow spreads on Ultra.
+
+**What a frame costs** (Balanced, draw calls and triangles over all passes).
+
+| Stop | Today | Late dusk | Moonlight | Dark |
+| --- | --- | --- | --- | --- |
+| The start | 1,615; 11.6 M | 454; 3.2 M | 976; 8.2 M | 454; 3.2 M |
+| Over the town | 1,592; 10.2 M | 614; 3.3 M | 1,189; 7.6 M | 614; 3.3 M |
+| Down river | 273; 1.8 M | 273; 1.8 M | 584; 4.8 M | 273; 1.8 M |
+| The searchlight | 319; 2.2 M | 319; 2.2 M | 760; 6.0 M | 319; 2.2 M |
+| Over the castle | 1,451; 8.1 M | 1,451; 8.1 M | 2,104; 13.1 M | 1,451; 8.1 M |
+| The end | 1,430; 8.4 M | 1,430; 8.4 M | 2,031; 13.5 M | 1,430; 8.4 M |
+
+Late dusk and dark cost the same as today once the sun is down, and about a third of it before (no sun, so no shadow pass). Moonlight pays for its shadows all through: about two thirds of today's cost at the start, and up to half as much again as today's at the end, where its dearest frame has more triangles than today's dearest. The page held 140 programs after today's first frame, 188 after dusk's and 194 after moonlight's; I did not find out how many of those today's file meets for itself when its sun goes down. These are counts, not times: the machine was shared.
+
+**Not taken.** Mist and the gale's lid: File 6 has its own weather (fair, a gale easing), so it cannot have either; the dark version is its lid. The guards' dark (`Mission6.darkness`) is not touched, and nothing in `src/gull/game/` is changed.
+
+**My recommendation: moonlight.** It is the only one where the dark is somewhere to hide and the picture is still full: the roofs, the road and the river's edges are drawn by the moon, the gull is pale against them, and the lamps are the only warm thing. It gives the gull its best contrast of the four on five of the twelve legs, all of them over water, roofs or the castle. The moon is where it stood that night. What it costs: its shadows, and one soft frame at the very end. **Late dusk** is the safe second: it is the true hour, it has the best least contrast, and it costs nothing; but at the start it is still an evening. **Dark under cloud** makes the best searchlight and the weakest river: the castle can hardly be picked out from up the river, and the picture is dull.
+
+**How it is built.** `src/gull/view/night6.ts` has the three as rows of the sun, the cloud and the moon on the mission's own clock, so a night does hurry with it. `window.__gull.game.night6 = 'moon'` in the page shows one. To choose a version is one word in `src/gull/app/game.ts` (`night6: Night6 = 'today'`) and that test. The tools are in `tools/night6/` (`record.ts`, `shoot.cjs`, `contrast.py`, `sheets.py`).
+
+**Checks.** With `lead/b10` merged: type check, lint and build, exit 0. `m6`, `m6pilot`, `m6end`, `turns`, `night6` and the new `night6sky`: 65 tests, all passed, exit 0. The pictures were taken before that last merge. For some hours this branch held my new test under the name `night6.test.ts`, over the lead's test of File 6's lessons; the lead's is back as it is on `lead/b10`, and mine is `night6sky.test.ts`.
+
+| Ref | Question | Built |
+| --- | --- | --- |
+| D662 | **Which night for File 6?** Today's, late dusk, moonlight or dark under cloud. | Today's, until the owner chooses. Recommended: moonlight |
