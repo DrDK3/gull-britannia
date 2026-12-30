@@ -17,9 +17,10 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CIRCLE, FREEBOARD, HALF_BEAM, HALF_LEN, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, TOWER } from '../game/m5ferry';
+import { FREEBOARD, HALF_BEAM, HALF_LEN, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, TOWER } from '../game/m5ferry';
 import type { Prop } from '../game/mission';
 import { Mesher } from './props';
+import { ferryDeck } from './ferryDeck';
 import { DOG_COLOURS, buildDachshund, furMaterial, leadClip, poseDachshund, wetMaterial } from './dachshund';
 import { Atlas, cellGrid, hash, letter, lattice, lifebelt, meshOf, paintedMaterial, quad, sagging, steps, whiteTexel } from './art4';
 import { shared, sharedAll } from '../../render/dispose';
@@ -257,7 +258,6 @@ function makeMats() {
   return sharedAll({
     paint: paintedMaterial(tex, 0.7, 0.08),
     lights: new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }),
-    chalk: new THREE.MeshBasicMaterial({ color: 0xf4f3ee }),
     poop: M(0xf4f3ea, 0.35),
     // Comrade Coco (dachshund.ts): her skins carry their own colours; her eyes and nose are wet; the canister is brass.
     fur: furMaterial(),
@@ -535,6 +535,12 @@ function buildFerry(g: THREE.Group, crewed = false): void {
   boards.userData = { solidCount: 0, farCount: lettered.far };
   g.add(boards);
   g.add(ferryEnsign(at, T.paint));
+  if (!crewed) {
+    // (interiors) File 5 is played on this deck: its plates, their wear and shadow, her lamps' light and what lies about.
+    const { mesh, flame } = ferryDeck();
+    g.add(mesh);
+    light(lit, flame, 0.05, [3.4, 2.3, 1.1]);
+  }
   g.add(meshOf(lit.build(), T.lights, 'lights', false));
   // The ramps (they move): steel, with ribs across and side cheeks, hinged at her ends.
   for (const p of PARTS) {
@@ -576,11 +582,6 @@ function buildFerry(g: THREE.Group, crewed = false): void {
     wheel.position.set(x, y, z);
     g.add(wheel);
   }
-  // The chalk circle by the port paddle box.
-  const ring = new THREE.Mesh(new THREE.RingGeometry(CIRCLE.r - 0.07, CIRCLE.r, 40), T.chalk);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(...F(CIRCLE.x, CIRCLE.c, 0.065));
-  g.add(ring);
   // Splats on her, as the mission keeps them (in her frame).
   const sp = new THREE.Group();
   sp.name = 'splats';

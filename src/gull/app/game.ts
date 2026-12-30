@@ -124,6 +124,7 @@ import { FreeFlight } from '../game/free';
 import { Mission7 } from '../game/m7'; // (the lead, O-40) the signal from a gull
 import { Mission8 } from '../game/m8'; // (the lead, O-67) the casemate's gun, out of true
 import { traverseGun } from '../../render/landmarks67/passages';
+import { lightBattery } from '../view/batteryInside';
 import type { DecodeView } from '../game/decode';
 import type { SurveyRecord, Threshold } from '../game/survey';
 import { loadSettings, saveSettings, type Settings } from './settings';
@@ -2774,7 +2775,11 @@ export class GullGame {
     if (!m) this.goodsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (goods)
     if (!m) this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (trains) under the title too
     // (the lead, O-67) The Old Battery's gun stands as File 8 has it: put out of true by the gull, squared by Pichugin.
-    if (this.dart?.batteryInside) traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
+    // handoff: (interiors) and its rooms have the hour's light at their ports; File 8 begins in one.
+    if (this.dart?.batteryInside) {
+      traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
+      lightBattery(this.dart.batteryInside, this.dart.daylight, v.camera.position, m instanceof Mission8);
+    }
     this.sound.step(playing ? m : undefined, dt, this.st.screen === 'results' || this.st.screen === 'briefing' ? this.st.screen : 'title'); // handoff: (sound)
     const cam = v.camera.position;
     // (soundstage) The ear: between the camera's eye and the gull, facing as the picture does, and never banked (sound/stage/ear.ts).
