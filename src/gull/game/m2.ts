@@ -17,6 +17,7 @@ import { AlertLevel } from './alert';
 import { Guard, GuardState, type DistractionStep } from './guard';
 import { Mode, type GullProfile, type Perch } from './gull';
 import { ItemState, type Item } from './items';
+import { M2Count } from './m2count';
 import { HALYARD, TABLE, UmbrellaPlan } from './m2second';
 import { Mission, type DropPoint, type MissionConditions, type Npc, type Objective, type Poop, type PoopTarget, type Prop } from './mission';
 import { APPROACHES, type Approach } from './scoring';
@@ -430,6 +431,8 @@ export class Mission2 extends Mission {
   private seed = 1967;
   /** (sitting2) The second sitting's umbrellas, glasses and halyard; undefined in the first. */
   again: UmbrellaPlan | undefined;
+  /** (O-129) The count: gulls called down among the companies, and who goes to count them (first sitting; m2count.ts). */
+  count: M2Count | undefined;
   /** (sitting2) What lost it, if anything has. */
   lostTo: 'tide' | 'lockdown' | undefined;
   /** (sitting2) Times the column has come before the stand, and how many there will have been when the launch goes. */
@@ -632,6 +635,7 @@ export class Mission2 extends Mission {
 
     if (again) this.setUpAgain(O);
     else {
+      this.count = new M2Count(this);
       this.addObjective('scout', O('scout'), v3(M2.voronova.e, M2.voronova.n, deck + 1.7));
       this.addObjective('signal', O('signal'), this.roostPerch.pos, false, 'hidden');
       this.addObjective('strike', O('strike'), () => this.runMarker(), false, 'hidden');
@@ -1023,6 +1027,16 @@ export class Mission2 extends Mission {
     this.rankTalk = best < 7 ? 14 : 26;
   }
 
+  /** (O-129) The companies have something else to say for `s` seconds. */
+  quietRanks(s: number): void {
+    this.rankTalk = Math.max(this.rankTalk, s);
+  }
+
+  /** (O-129) She has left the lectern: the Order may be had, strike or no strike (as with the samovar). */
+  orderInReach(): void {
+    if (this.objectiveState('document') === 'hidden') this.setObjective('document', 'active');
+  }
+
   private rankLine(key: 'calm' | 'suspicious' | 'afterwards', p: Npc | undefined): void {
     if (!p || this.poseTimers.has(p)) return;
     const lines = barks('m2', 'garrison', key);
@@ -1114,11 +1128,11 @@ export class Mission2 extends Mission {
     return 200;
   }
 
-  private say2(n: Npc, text: string, t = 3.5): void {
+  say2(n: Npc, text: string, t = 3.5): void {
     n.speech = { text, t };
   }
 
-  private pose2(n: Npc, anim: string, t?: number, then = 'attention'): void {
+  pose2(n: Npc, anim: string, t?: number, then = 'attention'): void {
     n.anim = anim;
     if (t) this.poseTimers.set(n, { t, then });
     else this.poseTimers.delete(n);
@@ -1200,6 +1214,7 @@ export class Mission2 extends Mission {
     if (!this.again) {
       this.tickBanner();
       this.tickSamovar();
+      this.count?.tick(dt);
     }
     if (this.objectiveState('bun') === 'active' && this.stats.food.some((f) => f.kind === 'bun')) this.completeObjective('bun');
     // Theft discovered: the Commandant loses what composure he had.
@@ -1276,6 +1291,7 @@ export class Mission2 extends Mission {
 
   private breakFormation(): void {
     this.brokenCount++;
+    this.count?.note('broken', 'voronova', this.brokenCount);
     this.chaosTimer = CHAOS_TIME;
     this.banner('FORMATION BROKEN', 'good', 2.5);
     this.sfx('flock', undefined, -2);
@@ -1335,6 +1351,8 @@ export class Mission2 extends Mission {
 
   protected override onSignal(): boolean {
     const g = this.gull;
+    // (O-129) On its feet beside food, near the men: the long call is for whoever is hungry.
+    if (this.count?.foodBy()) return false;
     // The first signal is given from the hotel roof, where they can see it. After that they know the voice, and the
     // call carries from anywhere.
     if (!this.wingCalled && Math.hypot(g.pos.e - this.roostPerch.pos.e, g.pos.n - this.roostPerch.pos.n, g.pos.h - this.roostPerch.pos.h) > 26) {
@@ -1368,6 +1386,15 @@ export class Mission2 extends Mission {
       this.sayLine('m2.signalled', 1, undefined, struck);
     }
     return true;
+  }
+
+  protected override onLongCall(): void {
+    this.count?.called();
+  }
+
+  override onGuardAlert(g: Guard): void {
+    super.onGuardAlert(g);
+    if (g === this.voronova) this.count?.note('seen');
   }
 
   override spawnPoop(pos: V3, vel: V3, fromFlock = false): void {
@@ -1510,6 +1537,7 @@ export class Mission2 extends Mission {
   slipHitch(): void {
     if (this.bannerDown) return;
     this.bannerDownAt = this.elapsed;
+    this.count?.note('banner');
     this.bannerProp.data = { ...this.bannerProp.data, fall: 0 };
     const c = this.bannerCorner();
     this.sfx('bonk', c, 0, 0.55);
@@ -1715,7 +1743,7 @@ export class Mission2 extends Mission {
   override approach(): Approach {
     const s = this.stats;
     if (s.spotted > 0) return APPROACHES.hooligan;
-    if (s.watcherHits > 0 || this.bannerDown || this.samovarHits > 0) return APPROACHES.saboteur;
+    if (s.watcherHits > 0 || this.bannerDown || this.samovarHits > 0 || this.orderTakenDuring === 'count') return APPROACHES.saboteur;
     return super.approach();
   }
 
@@ -1782,6 +1810,7 @@ export class Mission2 extends Mission {
       // Sent for fresh tea (Guard.onPooped: the first hit only; a second is a question).
       if (this.voronova.distractionKind() === 'tea' && !this.hasSaid('samovar')) {
         this.sayLineOnce('samovar', 'm2.samovar');
+        this.count?.note('samovar');
         if (this.objectiveState('document') === 'hidden') this.setObjective('document', 'active');
       }
       return;
@@ -1791,6 +1820,7 @@ export class Mission2 extends Mission {
       this.marshalHits[p.fromFlock ? 'wing' : 'leader']++;
       if (!this.hasSaid('marshal_hit')) {
         this.sayLineOnce('marshal_hit', 'm2.marshal_hit');
+        this.count?.note('marshal');
         this.sayLine('m2.marshal_hit', 1);
         this.say2(this.general, beat('m2.marshal_hit').lines[2]!.text, 3);
         this.voronova.say(bark('m2', 'voronova', 'marshal'), 4);
@@ -1839,9 +1869,10 @@ export class Mission2 extends Mission {
     if (this.again && it === this.again.glasses) this.sayLineOnce('got_glasses', 'm2.second.got_glasses', 0, undefined, () => this.again!.gone);
     if (it === this.document && this.orderTakenDuring === undefined) {
       const busy = this.voronova.distractionKind();
-      this.orderTakenDuring = busy === 'banner' ? 'banner' : busy === 'tea' ? 'samovar' : this.chaosTimer > 0 ? 'chaos' : '';
+      this.orderTakenDuring = busy === 'banner' ? 'banner' : busy === 'tea' ? 'samovar' : busy === 'count' ? 'count' : this.chaosTimer > 0 ? 'chaos' : '';
     }
     if (it === this.document && this.objectiveState('document') !== 'done') {
+      this.count?.orderGone([this.voronova, this.kulik, this.osipov].some((x) => x.noticing && !x.isBusy()));
       this.completeObjective('document');
       this.setObjective('deliver', 'active');
       if (this.objectiveState('strike') === 'active') this.setObjective('strike', 'done');

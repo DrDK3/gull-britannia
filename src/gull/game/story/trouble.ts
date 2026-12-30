@@ -59,6 +59,33 @@ export const TROUBLE_SAID = {
     mob: 'My plate! The gulls are at my plate!',
     served: 'Another portion? You are too kind. I shall sit.',
   },
+  // File 2: the count (../m2count.ts).
+  kulik: {
+    gulls: 'Lieutenant! Gulls! Five! …No. Four. Some gulls.',
+    total: 'I had four. The second time, I had four.',
+    again: 'One. Two. …It moved. One.',
+    listed: 'They are on the list. I am not to shout.',
+    lectern: 'I have it, Lieutenant! It has not moved!',
+  },
+  osipov: {
+    gulls: 'Gulls, Lieutenant. Not mine.',
+    again: 'I make it the same gulls. I make it always the same gulls.',
+    listed: 'Gulls. They are on the list now.',
+    lectern: 'I am watching it. It is a lectern.',
+  },
+  voronova: {
+    went: 'I will count them MYSELF. Osipov! The lectern!',
+    wentSouth: 'I will count them MYSELF. Kulik! The lectern!',
+    count: 'One. Two. Three.',
+    notYou: 'Not YOU! The BIRDS!',
+    recount: 'One. Two. Three. Four. Four.',
+    five: 'Five. The fifth one is not eating!',
+    none: 'There are no gulls here. I have counted.',
+    again: 'It was four last time. It is four.',
+    stand: 'Off! This is a saluting base! You do not salute!',
+  },
+  /** The company numbers off, from where the Lieutenant had got to. */
+  ranks: ['Four!', 'Five!', 'Six!', 'Seven!', 'Eight!', 'Nine!', 'Ten!', 'Eleven!', 'Twelve!', 'Thirteen!'],
 } as const;
 
 type Lines = Record<string, string | readonly string[]>;
@@ -103,7 +130,7 @@ const BOROVSKY: Lines = {
   'courier.recalled': 'Courier sent for. Courier ran.',
 };
 
-const REPORTS: Record<'borovsky' | 'dunayev' | 'cook' | 'filin', Author> = {
+const REPORTS: Record<'borovsky' | 'dunayev' | 'cook' | 'filin' | 'voronova', Author> = {
   borovsky: {
     heading: `KOMMANDATURA DARTMOUTH · INCIDENT REPORT · Pte G. Borovsky · ${DAY}`,
     lines: BOROVSKY,
@@ -166,6 +193,32 @@ const REPORTS: Record<'borovsky' | 'dunayev' | 'cook' | 'filin', Author> = {
     end: () => 'PUNISHMENT: Pte Lapin, whitewash, one further day. He thanked me.',
     footnote: 'Minute by Lt Voronova: Starshina. You are the only one who writes down what happened. What does it want? See me.',
   },
+  voronova: {
+    heading: 'KOMMANDATURA · OFFICE OF THE ADJUTANT · RETURN OF GULLS, NO. 1 · Lt I. P. Voronova · 7.6.67',
+    lines: {
+      'count.gulls': 'Pte Kulik reported gulls. Number: five, then four. I do not accept a number with ‘then’ in it.',
+      'count.south': 'Pte Osipov reported gulls. He reported that they were not his.',
+      'count.went': 'Left lectern to count them. There was nobody to send who can count.',
+      'count.numbered': 'Reached three. The company then numbered off, from four. Nobody had ordered it. It was very well done.',
+      'count.watched': 'The other sentry, told to watch the lectern, turned round and watched it. That took him some time.',
+      'count.late': 'The other sentry, told to watch the lectern, turned round. There was a lectern.',
+      'count.total': 'Counted again. Gulls: four.',
+      'count.five': 'Counted again. Gulls: five. Four were eating. The fifth was looking at me.',
+      'count.none': 'Arrived. Gulls: none. Counted them twice.',
+      'count.again': ['', 'Gulls reported again. Did not go. Wrote down four.'],
+      'count.listed': 'Gulls. They are on the list. The list did not discourage them.',
+      'count.stand': 'Gulls on the saluting base. Removed them with one hand. The other was on the Order.',
+      broken: ['Parade broken by gulls in formation. The gulls were in formation. The parade was not.', 'Parade broken again. I had only just finished writing the first one.'],
+      samovar: 'Absent for tea. Something had got into the samovar. I know what.',
+      banner: 'Banner came down on me. Knots found on peg: none. Knots signed for: one.',
+      marshal: 'The Marshal was hit, and laughed. I record it because nobody else will.',
+      seen: 'Observed gull. It was observing the Order.',
+      'order.gone': 'Orders on lectern: none. I had not counted those.',
+      'order.seen': 'Order left lectern with a gull. That gull is not on this return. It would not wait.',
+    },
+    end: (log) => (log.has('count.five') ? 'TOTAL: four gulls, and one other.' : 'TOTAL: gulls, four. Certified correct. That is the only thing here that is.'),
+    footnote: 'Minute by Col. Grushkov: There were no gulls. There was wind. I was on the stand and I saw it.',
+  },
 };
 
 export type ReportAuthor = keyof typeof REPORTS;
@@ -173,21 +226,23 @@ export type ReportAuthor = keyof typeof REPORTS;
 /** Who writes it: whoever had the one chain that ran; Borovsky if there were more, or only visits. */
 export function reportAuthor(log: TroubleLog): ReportAuthor {
   const c = log.chains();
+  if (c.includes('count')) return 'voronova';
   if (c.length !== 1) return 'borovsky';
   // Gulls at the table are the sentry's: the cook never saw them.
   if (c[0] === 'mob' && !log.has('mob.kitchen') && !log.has('mob.lid')) return 'borovsky';
   return c[0] === 'pasty' ? 'dunayev' : c[0] === 'mob' ? 'cook' : c[0] === 'kerb' ? 'filin' : 'borovsky';
 }
 
-/** The minutes past 13.00 at the courier's clock's start, and the most lines a report has between its heading and end. */
-const FROM_MIN = 20;
+/** The minutes of the day at which File 1's clock starts (the courier's, 13.20) and File 2's (18.30); and the most lines a report has between its heading and end. */
+const TWENTY_PAST_ONE = 13 * 60 + 20;
+export const HALF_PAST_SIX = 18 * 60 + 30;
 const MOST_LINES = 11;
 
 /**
  * The report on a run with trouble in it, or undefined when nothing happened that the file's own carbon does not
- * cover. `from`: the mission second at which the file's clock stood at 13.20.
+ * cover. `from`: the mission second at which the file's clock stood at `clock` (minutes of the day).
  */
-export function troubleReport(log: TroubleLog, from: number): { heading: string; body: string[]; footnote: string; author: ReportAuthor } | undefined {
+export function troubleReport(log: TroubleLog, from: number, start = TWENTY_PAST_ONE): { heading: string; body: string[]; footnote: string; author: ReportAuthor } | undefined {
   if (!log.chains().length && !log.has('visit.3')) return undefined;
   const author = reportAuthor(log);
   const a = REPORTS[author];
@@ -200,9 +255,9 @@ export function troubleReport(log: TroubleLog, from: number): { heading: string;
     const text = l === undefined || typeof l === 'string' ? l : l[Math.min(x.n, l.length) - 1];
     if (!text || text === said) continue;
     said = text;
-    const min = FROM_MIN + Math.max(0, Math.floor((x.t - from) / 60));
+    const min = start + Math.max(0, Math.floor((x.t - from) / 60));
     // It all happens very fast, and a report has only minutes.
-    const clock = `${13 + Math.floor(min / 60)}.${String(min % 60).padStart(2, '0')}`;
+    const clock = `${Math.floor(min / 60)}.${String(min % 60).padStart(2, '0')}`;
     same = min === last ? same + 1 : 0;
     last = min;
     out.push(`${same === 0 ? clock : same % 2 ? 'Same minute.' : `Still ${clock}.`} ${text}`);

@@ -53,6 +53,11 @@ export const COMMON_RADIO: RadioBeat[] = [
       say('mother', 'From the barrier: “Same gull. List now inside my coat. I check from memory. Nobody is who I remember.”'),
     ],
   },
+  {
+    id: 'common.permits_seen',
+    when: 'Free flight: the first time within forty-five metres of a permit check, once the radio is quiet (permits.ts).',
+    lines: [say('mother', 'Travel permits. One man, one list, one queue. They have all brought lunch. They know how long the list is.', 'flavour')],
+  },
   // (orders, O-117) The orders of the day (orders.ts, ordersWatch.ts).
   {
     id: 'common.orders_start',

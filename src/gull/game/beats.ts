@@ -204,7 +204,7 @@ export class FileBeats {
       // Gristle's verdicts on the new boy: basic training, graded from a chimney.
       if (e.kind === 'objective' && e.id === 'takeoff' && e.state === 'done') this.later.push({ t: t + 6, beat: 'm1.gristle_up' });
       if (e.kind === 'objective' && e.id === 'perch' && e.state === 'done') this.later.push({ t: t + 25, beat: 'm1.gristle_down' });
-      if (this.first('fed', e.kind === 'food' && e.food.how === 'eaten')) this.later.push({ t: t + 8, beat: 'm1.gristle_fed' });
+      if (this.first('fed', e.kind === 'food' && e.food.how === 'eaten')) this.later.push({ t: t + 8, beat: 'm1.gristle_fed' }, { t: t + 26, beat: 'm1.gristle_call' });
       if (this.first('hit', e.kind === 'hit' && (e.key === 'borovsky' || e.key === 'tea:borovsky'))) this.later.push({ t: t + 5, beat: 'm1.gristle_hit' });
       if (e.kind === 'food' && e.food.how === 'eaten') this.play('m1.food_is_ammunition');
       if (e.kind === 'guardState' && e.guard === sentry && t - this.shoutAt < 3 && (e.now === GuardState.Suspicious || e.now === GuardState.Investigate) && paper?.state === ItemState.Placed) this.play('m1.baker');
@@ -224,6 +224,8 @@ export class FileBeats {
       const n = m.npcs.find((x) => x.id === id);
       if (n && this.dist(n.pos) < 30) this.play(beatId);
     }
+    // (O-129) What the Adjutant is like, before the player could have a use for it (m2count.ts).
+    if (h.some((e) => e.kind === 'objective' && e.id === 'scout' && e.state === 'done')) this.later.push({ t: t + 14, beat: 'm2.counts' });
     // The Marshal in view: a clear line to him within 150 m (looked for twice a second).
     const gen = m.npcs.find((x) => x.id === 'general');
     if (gen && !this.played.includes('m2.marshal_seen') && t >= this.sightCheck) {
