@@ -16,6 +16,8 @@
 import * as THREE from 'three';
 import { CLOSE_GLSL } from '../../render/closeDetail';
 import { shared } from '../../render/dispose';
+import { fadeIn, fadedNormals } from '../../render/closeFade';
+import { drawNormalsWith } from '../../render/occlusion';
 
 export interface BoneDef {
   name: string;
@@ -555,7 +557,13 @@ vec3 castDetail(vec3 c) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = pdRough;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = pdTilt(normal, vec2(dFdx(pdRise), dFdy(pdRise)));');
   };
-  m.customProgramCacheKey = () => 'rig-wrap-3-cast-3';
+  const cloth = m.onBeforeCompile;
+  m.onBeforeCompile = (shader, renderer) => {
+    cloth.call(m, shader, renderer);
+    fadeIn(shader); // Gull Britannia: (nearlens) a file's people go thin beside the lens and before the gull, as the street's do
+  };
+  drawNormalsWith(m, fadedNormals());
+  m.customProgramCacheKey = () => 'rig-wrap-3-cast-4';
   CAST = shared(m);
   return m;
 }

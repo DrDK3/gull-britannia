@@ -21,6 +21,7 @@ import { FERRY } from '../game/m6route';
 import type { Prop } from '../game/mission';
 import { Mesher } from './props';
 import { Atlas, cellGrid, hash, lampLitMaterial, lifebelt, meshOf, paintedMaterial, quad, sagging, whiteTexel, letter } from './art4';
+import { fadeSoft } from '../../render/closeFade'; // handoff: (nearlens)
 import { shared, sharedAll } from '../../render/dispose';
 
 export const M6_PROPS = new Set(['pavilion', 'paperweight', 'jetty_rail', 'launch', 'winch', 'boom', 'winch_key', 'searchlight', 'moon']);
@@ -406,6 +407,7 @@ function buildPavilion(g: THREE.Group): void {
   g.add(meshOf(ext.build(), T.paint, 'wing'));
   const im = meshOf(ins.build(), T.inside, 'inside', false);
   im.receiveShadow = true;
+  fadeSoft(im, [[7.38, 7.92, F + 1.48, F + 2.12, -(a0 + 0.66), -(a0 + 0.59)]]); // handoff: (nearlens) the flag in the corner thins before the lens; a box a cloth
   g.add(im);
   // The lamps over the windows: lit after dark (the lights mesh), and the panes of the outer windows.
   const lights = new Mesher();

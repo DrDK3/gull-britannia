@@ -28,6 +28,7 @@ import { RIG_LAMP } from './rig';
 import { Cast, LOOKS, type FigureLook } from './figures';
 import { flip } from './shapes';
 import { sleepingDachshund } from './dachshund';
+import { fadeSoft } from '../../render/closeFade'; // handoff: (nearlens)
 import { shared, sharedAll } from '../../render/dispose';
 import { markSolid, nearOnly } from '../../render/afloat/nearDetail';
 import { RUNGS_AT, s197Gear, s197Lines, type HoleRow, type S197Shape } from './s197Gear';
@@ -1679,6 +1680,7 @@ function buildSubmarine(g: THREE.Group, p: Prop): void {
   if (!underWay) bake(geo, bulbs(), 0.48);
   const im = meshOf(geo, T.lit, 'inside', false);
   g.add(im);
+  if (!underWay) fadeSoft(im, [[-0.55, -0.3, Y(FLOOR) + 0.8, Y(FLOOR) + 2.4, -4, -3.3]]); // handoff: (nearlens) the wardroom's curtain thins before the lens
   if (!underWay) movingParts(g, T);
   // Gull Britannia (agent figures2): a halo round the fin's lamp, for dusk and night.
   const halo = meshOf(new THREE.SphereGeometry(0.32, 12, 8).translate(...P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.25)), T.glow, 'finHalo', false);

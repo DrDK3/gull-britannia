@@ -27,10 +27,10 @@ describe('people beside the camera', () => {
     for (let look = 0; look < 3; look++) {
       const f = compiled(peopleMaterial(look)).fragmentShader;
       expect(f).toContain('discard');
-      expect(f).toContain('vViewPosition');
+      expect(f).toContain('closeFade(vViewPosition)');
       // After the colour is set and before the lighting: nothing is lit that will not be drawn.
-      expect(f.indexOf('discard')).toBeGreaterThan(f.indexOf('#include <color_fragment>'));
-      expect(f.indexOf('discard')).toBeLessThan(f.indexOf('#include <lights_physical_fragment>'));
+      expect(f.indexOf('closeFade(vViewPosition)')).toBeGreaterThan(f.indexOf('#include <color_fragment>'));
+      expect(f.indexOf('closeFade(vViewPosition)')).toBeLessThan(f.indexOf('#include <lights_physical_fragment>'));
     }
     expect(compiled(peopleMaterial(0, true)).fragmentShader).not.toContain('discard');
     expect(peopleMaterial(0).customProgramCacheKey()).not.toBe(peopleMaterial(0, true).customProgramCacheKey());

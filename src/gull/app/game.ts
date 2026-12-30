@@ -58,7 +58,9 @@ import { tideReaches } from '../game/tideMask';
 import { coverToInt16, dropToInt16, gridToInt16, loadCollision } from '../view/collisionData';
 import { data1967 } from '../view/era1967';
 import { GullModel } from '../view/gullModel';
-import { CAMERA_LABEL, GULL_CAMERAS, GULL_FLOOR_Y, GullScene, type GullCamera, type GullPose, type PrintPending } from '../view/gullScene';
+import { CAMERA_LABEL, GULL_CAMERAS, GULL_FLOOR_Y, GullScene, type GullCamera, type GullPose, type GullSceneEnv, type PrintPending } from '../view/gullScene';
+import { openAir, type Body } from '../view/nearLens'; // (nearlens)
+import { isAlive } from '../game/movers'; // (nearlens)
 import { captureHeights, gatherPosts, gatherScenery, type CaptureArea } from '../view/heightCapture';
 import { addSceneryLists, listSolids, type SceneryList } from '../game/scenery'; // handoff: (solids)
 import { passageRooms } from '../game/passages'; // (passages)
@@ -509,6 +511,10 @@ function noteSmoothOffered(): void {
     /* not kept: it may be offered once more */
   }
 }
+
+/** (nearlens) How far about the gull the lens is kept clear of things (m), and how tall a file's person stands (m). */
+const LENS_REACH = 7;
+const PERSON_TALL = 1.8;
 
 export class GullGame {
   view?: GullScene;
@@ -2642,6 +2648,36 @@ export class GullGame {
     return (e, n, h) => near.some((s) => h >= s.h0 && h <= s.h1 && insideSolid2d(s, e, n));
   }
 
+  /**
+   * (nearlens) What the chase camera may read of the world about the gull: the tops of the scenery and the solids its
+   * boom keeps out of (the street's people are not walls to it: they were, and it leapt at each one), and for the last
+   * word on where the lens stands (src/gull/view/nearLens.ts) the open air about it and the people, the file's and the
+   * street's.
+   */
+  private cameraWorld(pose: GullPose): Pick<GullSceneEnv, 'groundAt' | 'solidAt' | 'lens'> {
+    const world = this.world!;
+    const m = this.mission;
+    const scenery = world.sceneryNear(pose.e, pose.n, 42);
+    const bodies: Body[] = [];
+    const body = (e: number, n: number, h: number, top: number) => {
+      if (Math.hypot(e - pose.e, n - pose.n) < LENS_REACH) bodies.push({ e, n, h, top });
+    };
+    for (const g of m?.guards ?? []) body(g.pos.e, g.pos.n, g.pos.h, g.pos.h + PERSON_TALL);
+    for (const n of m?.npcs ?? []) body(n.pos.e, n.pos.n, n.pos.h, n.pos.h + PERSON_TALL);
+    const hard = scenery.filter((s) => {
+      if (!isAlive(s)) return true;
+      body(s.e, s.n, s.h0, s.h1);
+      return false;
+    });
+    const all = [...world.solids, ...hard];
+    const near = [...all, ...world.postsNear(pose.e, pose.n, LENS_REACH)].filter((s) => Math.hypot(s.e - pose.e, s.n - pose.n) - (s.kind === 'cyl' ? s.r : Math.hypot(s.hx, s.hy)) < LENS_REACH);
+    return {
+      groundAt: (e, n) => world.cellTop(e, n),
+      solidAt: this.solidsNear(all, pose),
+      lens: { bodies, open: (p, margin) => openAir(world, near, p, margin) },
+    };
+  }
+
   renderFrame(dt: number): void {
     if (this.frozen) this.flushBuilds(); // (loadtime) a picture is never taken of a plain stand-in
     const v = this.view;
@@ -2810,9 +2846,8 @@ export class GullGame {
       puffs: this.puffs,
       tideRate: env?.waterLevel ? (env.waterLevel(t + 60) - env.waterLevel(t - 60)) / 120 : undefined, // handoff: (water) the drawn stream follows the tide
       sea: env?.seaState ? (n, e) => env.seaState!(t, n, e) : undefined,
-      groundAt: (e, n) => world.cellTop(e, n),
-      // handoff: (solids) The camera keeps out of the scenery's solids near the gull too (a car, a hull).
-      solidAt: pose ? this.solidsNear([...world.solids, ...world.sceneryNear(pose.e, pose.n, 42)], pose) : undefined,
+      // (nearlens) What the chase camera keeps clear of: the scenery, the solids near her (a car, a hull) and the people.
+      ...(pose ? this.cameraWorld(pose) : { groundAt: (e: number, n: number) => world.cellTop(e, n) }),
       dart: dart ? { waterLevel: wl, epochMs: this.epochMs(), sunEpochMs: this.sunEpochMs(), stream: (n, e) => env?.current(t, n, e) ?? { n: 0, e: 0 }, windFromDir, windSpeed, windAt, showLabels: false, hideVessels: m?.hiddenVessels, vessels: this.world?.movers.driver<RiverMovers>('river')?.drawnStates(this.drawAlpha), mooredPose: (b) => this.world?.movers.driver<MooringMovers>('moorings')?.drawnAt(b.e, b.n, this.drawAlpha) } : undefined,
     });
     if (m && playing) this.placeAnchors(m, alpha);

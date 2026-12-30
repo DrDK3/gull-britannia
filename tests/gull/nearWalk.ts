@@ -12,14 +12,16 @@
  *   baked grids as drawn, a file's solids, the scenery's, the posts), and whether a
  *   corner of the near plane is (what is cut open at the picture's edge).
  * - **How much of the gull is seen.** Twelve points of her, each a line from the lens: stopped by a solid, by a person
- *   who is drawn whole, or off the picture. A person drawn thin (peopleFade) lets the line by. tools/nearlens/ counts
+ *   who is drawn whole, or off the picture. A person drawn thin (src/render/closeFade.ts) lets the line by. tools/nearlens/ counts
  *   the pixels in the browser; this is the same question asked of the game's own shapes.
  */
 import * as THREE from 'three';
 import { GullGame } from '../../src/gull/app/game';
+import { keepAt } from '../../src/render/closeFade';
 import { ChaseRig } from '../../src/gull/view/chaseCam';
 import { GULL_FLOOR_Y, GullScene } from '../../src/gull/view/gullScene';
 import type { GullPose, GullSceneEnv } from '../../src/gull/view/gullScene';
+import { NearLens } from '../../src/gull/view/nearLens';
 import type { Mission } from '../../src/gull/game/mission';
 import { isAlive } from '../../src/gull/game/movers';
 import { insideSolid2d, type Solid, type V3, type World } from '../../src/gull/game/world';
@@ -33,19 +35,21 @@ export interface Body {
   e: number;
   n: number;
   h: number;
+  /** Their crown. */
+  top: number;
 }
 
 /** Everybody within `reach` of a point: the file's people, and the street's. */
 export function bodiesNear(m: Mission, at: { e: number; n: number }, reach = 12): Body[] {
   const out: Body[] = [];
   const near = (p: { e: number; n: number }) => Math.hypot(p.e - at.e, p.n - at.n) < reach;
-  for (const g of m.guards) if (near(g.pos)) out.push({ id: g.id, e: g.pos.e, n: g.pos.n, h: g.pos.h });
-  for (const n of m.npcs) if (near(n.pos)) out.push({ id: n.id, e: n.pos.e, n: n.pos.n, h: n.pos.h });
-  for (const s of m.world.sceneryNear(at.e, at.n, reach)) if (isAlive(s)) out.push({ id: s.mover?.id ?? 'someone', e: s.e, n: s.n, h: s.h0 });
+  for (const g of m.guards) if (near(g.pos)) out.push({ id: g.id, e: g.pos.e, n: g.pos.n, h: g.pos.h, top: g.pos.h + BODY_H });
+  for (const n of m.npcs) if (near(n.pos)) out.push({ id: n.id, e: n.pos.e, n: n.pos.n, h: n.pos.h, top: n.pos.h + BODY_H });
+  for (const s of m.world.sceneryNear(at.e, at.n, reach)) if (isAlive(s)) out.push({ id: s.mover?.id ?? 'someone', e: s.e, n: s.n, h: s.h0, top: s.h1 });
   return out;
 }
 
-const inBody = (b: Body, p: V3) => p.h > b.h && p.h < b.h + BODY_H && Math.hypot(p.e - b.e, p.n - b.n) < BODY_R;
+const inBody = (b: Body, p: V3) => p.h > b.h && p.h < b.top && Math.hypot(p.e - b.e, p.n - b.n) < BODY_R;
 
 /** What solid thing a point is in, or undefined. */
 export function solidAt(w: World, p: V3, solids: readonly Solid[]): string | undefined {
@@ -93,8 +97,8 @@ export class WalkCamera {
   readonly frames: Frame[] = [];
   readonly scene: GullScene;
   private readonly game: GullGame;
-  /** People drawn thin enough to see through, by the drawing's own rule (undefined: today's, none of the file's). */
-  thin?: (b: Body, eye: V3, gull: V3, p: V3) => boolean;
+  /** How much of a person is drawn at a point, by the drawing's own rule (src/render/closeFade.ts): half gone, she is seen through it. */
+  thin = (eye: V3, gull: V3, p: V3): boolean => !this.m.gull.scouting && keepAt({ x: p.e, y: p.h, z: -p.n }, { x: eye.e, y: eye.h, z: -eye.n }, { x: gull.e, y: gull.h, z: -gull.n }) < 0.5;
   on = true;
   private last?: { off: V3; q: THREE.Quaternion };
 
@@ -106,6 +110,8 @@ export class WalkCamera {
     Object.assign(s, {
       camera: new THREE.PerspectiveCamera(70, 16 / 9, 0.25, 4000),
       rig: new ChaseRig(),
+      lensKeeper: new NearLens(),
+      lensLook: new THREE.Vector3(0, 0, -1),
       waterLevel: m.world.waterLevel,
       mode: 'chase',
       chaseDist: 4.2,
@@ -147,6 +153,39 @@ export class WalkCamera {
       if (this.on) this.frame();
     };
     return this;
+  }
+
+  /**
+   * The player's inputs of every step from now on, as `[looks, presses, controls, poop, camera on, where she is]`: the
+   * browser plays them again (tools/nearlens/see.cjs) and draws the frames the camera was read in.
+   */
+  record(): unknown[] {
+    const m = this.m;
+    const g = m.gull;
+    const steps: unknown[] = [];
+    let looks: number[] = [];
+    let calls: [string, ...unknown[]][] = [];
+    let inside = false;
+    const wrap = (o: object, name: string, keep: (a: unknown[]) => void) => {
+      const f = (o as Record<string, (...a: unknown[]) => unknown>)[name]!.bind(o);
+      (o as Record<string, unknown>)[name] = (...a: unknown[]) => {
+        if (inside) return f(...a);
+        keep(a);
+        inside = true;
+        const out = f(...a);
+        inside = false;
+        return out;
+      };
+    };
+    wrap(g, 'look', (a) => looks.push(a[0] as number, a[1] as number));
+    for (const n of ['interact', 'press', 'signal', 'eat']) wrap(m, n, (a) => calls.push([n, ...a]));
+    wrap(m, 'step', (a) => {
+      const c = Object.entries(a[1] as Record<string, unknown>).filter(([, v]) => v);
+      steps.push([looks, calls, c.map(([k]) => k), a[2] ? 1 : 0, this.on ? 1 : 0, [g.pos.e, g.pos.n, g.pos.h].map((v) => Math.round(v * 1000) / 1000)]);
+      looks = [];
+      calls = [];
+    });
+    return steps;
   }
 
   private get camera(): THREE.PerspectiveCamera {
@@ -203,7 +242,7 @@ export class WalkCamera {
       for (let r = 0.25; r < d - 0.3 && !stop; r += 0.05) {
         const q = { e: eye.e + ((p.e - eye.e) * r) / d, n: eye.n + ((p.n - eye.n) * r) / d, h: eye.h + ((p.h - eye.h) * r) / d };
         const b = bodies.find((x) => inBody(x, q));
-        if (b && !this.thin?.(b, eye, gull, q)) stop = b.id;
+        if (b && !this.thin(eye, gull, q)) stop = b.id;
         else stop = solidAt(w, q, near);
       }
       if (stop) by[stop] = (by[stop] ?? 0) + 1;
@@ -227,10 +266,22 @@ export class WalkCamera {
     const name = (k: string) => (t.who[k] = (t.who[k] ?? 0) + 1);
     for (const f of this.frames.slice(from, to)) {
       t.frames++;
-      if (f.body) (t.body++, name(`in ${f.body}`));
-      if (f.solid) (t.solid++, name(`in ${f.solid}`));
-      if (f.cornerBody && !f.body) (t.cornerBody++, name(`corner in ${f.cornerBody}`));
-      if (f.cornerSolid && !f.solid) (t.cornerSolid++, name(`corner in ${f.cornerSolid}`));
+      if (f.body) {
+        t.body++;
+        name(`in ${f.body}`);
+      }
+      if (f.solid) {
+        t.solid++;
+        name(`in ${f.solid}`);
+      }
+      if (f.cornerBody && !f.body) {
+        t.cornerBody++;
+        name(`corner in ${f.cornerBody}`);
+      }
+      if (f.cornerSolid && !f.solid) {
+        t.cornerSolid++;
+        name(`corner in ${f.cornerSolid}`);
+      }
       if (!f.seen && !f.apart) {
         t.hidden++;
         run += FRAME;
@@ -251,4 +302,18 @@ export function row(place: string, t: Tally): string {
     .map(([k, v]) => `${k} ${v}`)
     .join(', ');
   return `| ${place} | ${t.frames} | ${t.body} | ${t.cornerBody} | ${t.solid} | ${t.cornerSolid} | ${t.hiddenS.toFixed(2)} | ${t.jump.toFixed(2)} | ${who} |`;
+}
+
+/** What every walk is held to: no frame from inside a body or a thing, never lost for more than half a second, no leaping. */
+export function faults(cam: WalkCamera, reduced: boolean): string[] {
+  const t = cam.tally();
+  const out: string[] = [];
+  if (t.body) out.push(`${t.body} frames inside a body`);
+  if (t.solid) out.push(`${t.solid} frames inside a solid`);
+  if (t.hiddenS > 0.5) out.push(`the gull wholly hidden for ${t.hiddenS.toFixed(2)} s`);
+  // A way with something solid in it is passed at once; under reduced motion a room is a cut, as every change of view is.
+  const leaps = cam.frames.filter((f) => f.moved > 0.6).length;
+  if (!reduced && leaps > 8) out.push(`${leaps} leaps of the lens over 0.6 m in a frame`);
+  if (!reduced && t.jump > 1.8) out.push(`a leap of ${t.jump.toFixed(2)} m`);
+  return out;
 }
