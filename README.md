@@ -116,7 +116,7 @@ npm run e2e -- --only launch    # one suite
 | `missions` | The autopilot flies every file over the real town with the player's controls |
 | `onboarding`, `keyboard`, `layout`, `settings` | The first minute of File 1; File 1 with real key events alone; the HUD at three sizes; the settings tabs and rebinding |
 | `fold` | The briefing and every end sheet, lost and won, at 1280×720 and 960×540: the last line in view or a "More below" plate |
-| `a11y`, `a11yends`, `a11yfiles`, `a11ylast` | axe-core scans of every menu, briefing, end-of-file screen and Form 7G |
+| `a11y`, `a11ypause`, `a11yends`, `a11yfiles`, `a11ylast` | axe-core scans of every menu, briefing, end-of-file screen and Form 7G |
 | `papers`, `papers2`, `papers3` | What the title offers for four saves, a file's two pages, and that no saved record loses anything; every button of them pressed by key and by thumb |
 | `padmenus` | The whole of File 1's screens with a fake controller alone: title, briefing, settings, remapping, the end-of-file sheets; no key or mouse event is sent |
 | `launch` | The phone landing page at 390×844 (nothing under `geo/` before "Try anyway"); Copy result and Save card (PNG size and words); nothing leaves the page with counting off; the press page; the game inside an iframe |
