@@ -21,7 +21,7 @@ export const REC_CUTS: Record<RecKind, { file: keyof typeof REC_FILES; at: reado
   shutter: { file: 'paper', at: [[49600, 8640], [58240, 9280]] },
 };
 /** The effects that ask for a cut: made again when the recordings come. */
-export const LAYERED: readonly string[] = ['ui_move', 'ui_press', 'ui_back', 'ui_open', 'ui_begin', 'tag', 'deliver', 'objective', 'orderstamp', 'slip', 'typed', 'photo'];
+export const LAYERED: readonly string[] = ['ui_move', 'ui_press', 'ui_back', 'ui_open', 'ui_begin', 'tag', 'deliver', 'objective', 'orderstamp', 'slip', 'typed', 'photo', 'paper_crease'];
 
 const pcm: Partial<Record<keyof typeof REC_FILES, Float32Array>> = {};
 

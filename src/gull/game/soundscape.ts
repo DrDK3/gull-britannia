@@ -10,6 +10,8 @@ import type { TankPatrol } from './tankPatrol';
 import type { Seaplanes } from './seaplanes'; // handoff: (floats)
 import type { Helicopters } from './helicopters';
 import type { SteamerRun } from './steamer';
+import type { Cove } from './cove';
+import { TELLER_CUES, Tellers } from './tellers';
 import { inRoom, type Room, type V3 } from './world';
 
 /** A bed to play: its name, level (0 to 1), a tone (0 to 1: speed, wind…), and where it is, if it has a place. */
@@ -28,6 +30,8 @@ export interface Cue {
   at?: V3;
   gain?: number;
   rate?: number;
+  /** (earshot) What a place says of itself: it gives way to what matters (tellers.ts; the mix's rule, fx/mix.ts ASIDE_DB). */
+  teller?: boolean;
 }
 
 /** A thing that makes a noise of its own: a set piece's prop, where it is, how fast it is going. */
@@ -246,6 +250,9 @@ export function bedsFor(s: SceneState): Bed[] {
       case 'station':
         out.push({ name: 'bed_station', key: 'station', gain: 0.8 * outside * end, at });
         break;
+      case 'overflow':
+        out.push({ name: 'bed_stream', key: `overflow:${src.id}`, gain: 0.9 * outside * end, at });
+        break;
       case 'post':
         out.push({ name: 'bed_post', key: `post:${src.id}`, gain: 0.8 * outside * end, at });
         break;
@@ -315,6 +322,40 @@ export function crowdOf(people: number): number {
 }
 export const PEOPLE_M = 55;
 
+/** (earshot) People nearer than this are about the gull (m); those beyond are asked after by so many sides of it, a way each. */
+const CLOSE_M = 18;
+const SIDES = 8;
+const HEAD_M = 1.6;
+
+/**
+ * (earshot) How many of the street's people are heard within PEOPLE_M. Those behind a row of houses count for what comes
+ * over it: a way is asked from the middle of each side's people to the gull. So the cove is quiet because it has houses
+ * between it and the traffic, and so is any other yard; nothing is pinned to a place.
+ */
+export function crowdBehind(m: SoundSubject, behind?: Behind): number {
+  const g = m.gull.pos;
+  let near = 0;
+  const side = Array.from({ length: SIDES }, () => ({ n: 0, e: 0, nn: 0, h: 0 }));
+  for (const mv of m.world.movers?.all ?? []) {
+    if (mv.kind !== 'person') continue;
+    const de = mv.pose.e - g.e;
+    const dn = mv.pose.n - g.n;
+    if (Math.abs(de) >= PEOPLE_M) continue;
+    const d = Math.hypot(de, dn);
+    if (d >= PEOPLE_M) continue;
+    if (!behind || d < CLOSE_M) near++;
+    else {
+      const s = side[Math.floor(((Math.atan2(de, dn) / (2 * Math.PI) + 1) * SIDES) % SIDES)]!;
+      s.n++;
+      s.e += mv.pose.e;
+      s.nn += mv.pose.n;
+      s.h += mv.pose.h;
+    }
+  }
+  for (const s of side) if (s.n) near += s.n * Math.pow(10, behind!({ e: s.e / s.n, n: s.nn / s.n, h: s.h / s.n + HEAD_M }, g) / 10);
+  return near;
+}
+
 /** How much of an edge a share of water is: none where all is water or all is land, whole where they are half and half. */
 export function edgeOf(waterNear: number): number {
   return 1 - Math.abs(2 * clamp01(waterNear) - 1);
@@ -329,6 +370,9 @@ export type LandSense = (
   /** (habitat) The crowns' area as a share of the ground's: a garden's trees 0.3, a wood's 1 to 5. Their cells are roofs to the grid. */
   cover?: number;
 };
+
+/** (earshot) What stands between a place and the ear (dB, nought or less): the app answers by the stage's own rule (stage/between.ts). */
+export type Behind = (from: V3, ear: V3) => number;
 
 /** How muffled the world is (the cut-off of the air between the gull and everything else, Hz). */
 export function airCutoff(s: SceneState): number {
@@ -351,7 +395,7 @@ export function placeOf(s: SceneState): Place {
 }
 
 /** (foley) Places that sound of themselves, where they are (e, n, h): Sandquay's yard, Kingswear station, the garrison's posts. */
-export const PLACES: readonly { kind: 'yard' | 'station' | 'post' | 'tower'; id: string; pos: V3; reach: number }[] = [
+export const PLACES: readonly { kind: 'yard' | 'station' | 'post' | 'tower' | 'overflow'; id: string; pos: V3; reach: number }[] = [
   { kind: 'yard', id: 'sandquay', pos: { e: -330, n: 1150, h: 4 }, reach: 220 },
   { kind: 'station', id: 'kingswear', pos: { e: 60, n: 80, h: 5 }, reach: 200 },
   { kind: 'post', id: 'station', pos: { e: -280, n: 404, h: 4.5 }, reach: 90 },
@@ -363,6 +407,8 @@ export const PLACES: readonly { kind: 'yard' | 'station' | 'post' | 'tower'; id:
   { kind: 'tower', id: 'castle', pos: { e: 535, n: -670, h: 16 }, reach: 160 },
   { kind: 'tower', id: 'kingswear-castle', pos: { e: 960, n: -661, h: 14 }, reach: 140 },
   { kind: 'tower', id: 'college', pos: { e: -639, n: 1002, h: 85 }, reach: 170 },
+  // (earshot) Water let go from the mill's leat at the head of Warfleet Creek, whatever the tide.
+  { kind: 'overflow', id: 'warfleet', pos: { e: -20, n: -535, h: 4 }, reach: 60 },
 ];
 
 // ------------------------------------------------------------------ watching the game
@@ -371,7 +417,7 @@ export const PLACES: readonly { kind: 'yard' | 'station' | 'post' | 'tower'; id:
 export interface SoundSubject {
   id: string;
   completed: boolean;
-  gull: { pos: V3; vel: V3; mode: number; airSpeed: number; diving: boolean; walkPhase: number; wind: V3 };
+  gull: { pos: V3; vel: V3; mode: number; airSpeed: number; diving: boolean; walkPhase: number; wind: V3; yaw?: number };
   world: {
     waterLevel: number;
     rooms: readonly Room[];
@@ -392,6 +438,10 @@ export interface SoundSubject {
   visibility(): number | undefined;
   /** File 6's searchlight. */
   light?: { busyWith: string };
+  /** (earshot) The file's clock (s), its seed, and Bayard's Cove where it is played (tellers.ts). */
+  elapsed?: number;
+  missionSeed?: number;
+  cove?: Cove;
 }
 
 /** The place is read this often (s) and eased by this share each time; the sea begins south of the castles (n, m). */
@@ -459,6 +509,8 @@ export class SoundWatch {
   private sense: Senses = { shore: 0, sea: 0, trees: 0, built: 0, people: 0, field: 0, mud: 0, bare: 0, surf: 0, quay: 0 };
   private water = -1;
   private senseAcc = Infinity;
+  /** (earshot) What the places say of themselves, and who calls: none until the file's day is known. */
+  tellers?: Tellers;
 
   /** Forget everything (a new operation). */
   reset(): void {
@@ -475,10 +527,16 @@ export class SoundWatch {
     this.mode = -1;
     this.senseAcc = Infinity;
     this.water = -1;
+    this.tellers = undefined;
+  }
+
+  /** (earshot) The file's day began at `epoch0` (ms, UTC): its clocks go by it, and its callers by its seed. */
+  begin(seed: number, epoch0: number): void {
+    this.tellers = new Tellers(seed, epoch0);
   }
 
   /** What the place is: the water's edge, the sea, roofs, trees and people about the gull; (habitat) fields, mud, surf and quays. */
-  private senses(m: SoundSubject, land?: LandSense): Senses {
+  private senses(m: SoundSubject, land?: LandSense, behind?: Behind): Senses {
     const g = m.gull;
     const w = m.world;
     const level = w.waterLevel;
@@ -522,8 +580,7 @@ export class SoundWatch {
     }
     const about = land?.(g.pos.e, g.pos.n);
     const trees = clamp01(about?.trees ?? 0);
-    let people = 0;
-    for (const mv of w.movers?.all ?? []) if (mv.kind === 'person' && Math.abs(mv.pose.e - g.pos.e) < PEOPLE_M && Math.hypot(mv.pose.e - g.pos.e, mv.pose.n - g.pos.n) < PEOPLE_M) people++;
+    const people = crowdBehind(m, behind);
     // A tree's crown is a "roof" to the grid (a third of its spread is solid, so 0.15 of its area): what is left when
     // they are taken off is the town's.
     const sea = smooth(-g.pos.n, SEA_FROM_N[0], SEA_FROM_N[1]);
@@ -544,7 +601,7 @@ export class SoundWatch {
     return { shore, sea, trees, built, people, field, mud, bare, surf, quay };
   }
 
-  step(m: SoundSubject, dt: number, land?: LandSense): { scene: SceneState; cues: Cue[] } {
+  step(m: SoundSubject, dt: number, land?: LandSense, behind?: Behind): { scene: SceneState; cues: Cue[] } {
     const cues: Cue[] = [];
     const g = m.gull;
     const w = m.world;
@@ -701,7 +758,7 @@ export class SoundWatch {
     // (the lead, O-80) What the place is.
     this.senseAcc += dt;
     if (this.senseAcc >= SENSE_EVERY) {
-      const now = this.senses(m, land);
+      const now = this.senses(m, land, behind);
       const k = this.senseAcc === Infinity ? 1 : SENSE_EASE;
       for (const key of SENSES) this.sense[key] += (now[key] - this.sense[key]) * k;
       this.senseAcc = 0;
@@ -734,6 +791,8 @@ export class SoundWatch {
       over: m.completed,
       sources,
     };
+    // (earshot) The places' own words. Below decks nothing of them is heard; elsewhere the walls have their say (the stage).
+    if (scene.indoors !== 'steel') for (const s of this.tellers?.step(m, scene.windKn) ?? []) cues.push({ name: s.name, at: s.at, gain: s.gain, rate: s.rate, teller: true });
     return { scene, cues };
   }
 
@@ -794,6 +853,7 @@ export const WATCH_CUES = [
   'light_lost',
   'takeoff',
   'tumble',
+  ...TELLER_CUES,
 ];
 
 /** Every bed name bedsFor can ask for. */

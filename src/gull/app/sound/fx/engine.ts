@@ -19,7 +19,7 @@ import { BED_DEFS, texturesOf, type BedDef, type BedEvent, type BedLayer } from 
 import type { Room } from './hall';
 import { FX } from './index';
 import { JET_LAYERS, JET_TEX, crowdGain, hearJet, type AirborneJet, type JetHeard, type JetLayer } from './jets';
-import { BUSES, BUS_DB, DUCK_DB, DUCK_S, FX_TRIM_DB, airAt, bandDuck, busOf, doppler, fallOff, sendAt, type Bus } from './mix';
+import { ASIDE_DB, ASIDE_TC, BUSES, BUS_DB, DUCK_DB, DUCK_S, GIVES_WAY_TO, FX_TRIM_DB, airAt, bandDuck, busOf, doppler, fallOff, sendAt, type Bus } from './mix';
 import { rng, type Rng } from './rng';
 import type { FxStore } from './store';
 import { CALL_OF, type Callers } from '../callers';
@@ -208,6 +208,7 @@ interface Pending {
   gainDb: number;
   rate: number;
   until: number;
+  teller: boolean;
 }
 
 export class Engine {
@@ -216,6 +217,9 @@ export class Engine {
   /** (the lead, O-82) The world and the people behind a band that is playing (mix.ts bandDuck). */
   private readonly behindBand: GainNode;
   private behind = 1;
+  /** (earshot) The places' own sounds, on their way to the world's bus: they give way here (mix.ts GIVES_WAY_TO). */
+  private readonly aside: GainNode;
+  private asideTill = 0;
   readonly air: BiquadFilterNode;
   readonly input: GainNode;
   /** (soundstage) Everything but the cues and the loud things: what steps back under a loud one, and is dulled by it. */
@@ -327,6 +331,8 @@ export class Engine {
       g.connect(b === 'world' || b === 'people' ? this.duck : b === 'gull' || b === 'near' ? this.closed : b === 'loud' ? this.loudAir : this.input);
       this.buses[b] = g;
     }
+    this.aside = ctx.createGain();
+    this.aside.connect(this.buses.world);
     this.buses.loud.connect(this.meter);
     this.revIn = ctx.createGain();
     this.standHall = ctx.createGain();
@@ -465,9 +471,9 @@ export class Engine {
   /**
    * Play an effect: `at` places it (quieter, duller and wetter with distance, to the left or right); `into` plays it
    * inside a bed (its one-shots) instead of on its bus, from a side of its own; `when` is a time on the context's clock.
-   * True if it sounded (or will, once baked).
+   * True if it sounded (or will, once baked). (earshot) `teller`: a place's own, which gives way to what matters.
    */
-  play(name: string, at?: V3, gainDb = 0, rate = 1, into?: Into, when = 0): boolean {
+  play(name: string, at?: V3, gainDb = 0, rate = 1, into?: Into, when = 0, teller = false): boolean {
     const ctx = this.ctx;
     const r = RECIPES[name];
     const def = FX[name];
@@ -503,8 +509,10 @@ export class Engine {
     if (at) vel = this.movingAt?.(at)?.vel;
     const takes = def ? this.store.get('fx', name) : undefined;
     const bus = this.buses[busName];
-    const dest = into?.node ?? bus;
+    const dest = into?.node ?? (teller ? this.aside : bus);
     const t = Math.max(ctx.currentTime + 0.005, when);
+    const way = teller || (at && worth < -46) ? undefined : GIVES_WAY_TO[name];
+    if (way !== undefined) this.stepAside(t, way || r.len);
     if (!takes) {
       // Not baked yet: its old self, if it has one; else it waits a moment.
       if (r.layers.length && this.synth) {
@@ -514,7 +522,7 @@ export class Engine {
         const end = this.synth.play(r, out, t, rate);
         this.voices.push({ nodes: [out], out, end, worth });
         setTimeout(() => out.disconnect(), (end - ctx.currentTime) * 1000 + 250);
-      } else if (def && !into) this.pending.push({ name, at, gainDb, rate, until: ctx.currentTime + PEND_S });
+      } else if (def && !into) this.pending.push({ name, at, gainDb, rate, until: ctx.currentTime + PEND_S, teller });
       else return false;
       this.onPlayed?.(name, at && about);
       return true;
@@ -686,6 +694,15 @@ export class Engine {
     if (Math.abs(g - this.behind) < 0.002) return;
     this.behind = g;
     this.behindBand.gain.setTargetAtTime(g, this.ctx.currentTime, 0.5);
+  }
+
+  /** (earshot) The places' own sounds give way from `t` for `s` seconds; while one thing holds them back another never lets them up. */
+  private stepAside(t: number, s: number): void {
+    this.asideTill = Math.max(this.asideTill, t + s);
+    const g = this.aside.gain;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(dB(ASIDE_DB), t, ASIDE_TC);
+    g.setTargetAtTime(1, this.asideTill, 0.4);
   }
 
   private duckFor(t: number): void {
@@ -999,6 +1016,7 @@ export class Engine {
    */
   setAircraft(list: readonly AirborneJet[], level = 1, water = 2, t = this.ctx.currentTime): void {
     if (!list.length && !this.jets.size) return;
+    if (list.length && level > 0.1 && t > this.asideTill - 0.5) this.stepAside(t, 1.5);
     const since = t - this.jetsAt;
     if (list.length && since >= 0 && since < JET_STEP_S * 0.75) return;
     this.jetsAt = t;
@@ -1210,7 +1228,7 @@ export class Engine {
         if (this.store.has('fx', p.name)) {
           // (mixdown) The asking was counted when it was made (`twice`).
           this.lately.delete(p.name);
-          this.play(p.name, p.at, p.gainDb, p.rate);
+          this.play(p.name, p.at, p.gainDb, p.rate, undefined, 0, p.teller);
         } else this.pending.push(p);
       }
     }

@@ -14,6 +14,7 @@ import { GULL_FX } from '../../src/gull/app/sound/fx/defs/gull';
 import { MACHINE_FX } from '../../src/gull/app/sound/fx/defs/machines';
 import { PEOPLE_FX } from '../../src/gull/app/sound/fx/defs/people';
 import { PLACE_FX } from '../../src/gull/app/sound/fx/defs/places';
+import { DISTRICT_FX } from '../../src/gull/app/sound/fx/defs/district';
 import { WATER_FX } from '../../src/gull/app/sound/fx/defs/water';
 import { WILDLIFE_FX } from '../../src/gull/app/sound/fx/defs/wildlife';
 import { ROOMS } from '../../src/gull/app/sound/fx/hall';
@@ -45,7 +46,7 @@ describe('the ledger of the audio', () => {
   });
 
   it('has one line for every family of effects and every hall', () => {
-    const FAMILIES: Record<string, object> = { gull: GULL_FX, water: WATER_FX, people: PEOPLE_FX, machines: MACHINE_FX, cues: CUE_FX, desk: DESK_FX, birds: BIRD_FX, places: PLACE_FX, wildlife: WILDLIFE_FX };
+    const FAMILIES: Record<string, object> = { gull: GULL_FX, water: WATER_FX, people: PEOPLE_FX, machines: MACHINE_FX, cues: CUE_FX, desk: DESK_FX, birds: BIRD_FX, places: PLACE_FX, district: DISTRICT_FX, wildlife: WILDLIFE_FX };
     for (const name of Object.keys(FX)) expect(Object.entries(FAMILIES).filter(([, f]) => name in f).length, name).toBe(1);
     const defs = readdirSync(join(root, 'src/gull/app/sound/fx/defs')).map((f) => f.replace(/\.ts$/, ''));
     expect(sorted(EFFECT_ROWS.map((e) => e.id))).toEqual(sorted([...defs, 'beds']));

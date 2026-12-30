@@ -220,6 +220,7 @@ export const EFFECT_ROWS: readonly { id: string; code: string; what: string }[] 
   { id: 'desk', code: 'fx/defs/desk.ts', what: 'the interface’s own, on Section G’s desk: paper, a typewriter’s key, the stamp, a pencil, a teacup' },
   { id: 'birds', code: 'fx/defs/birds.ts', what: 'the birds of a Devon June' },
   { id: 'places', code: 'fx/defs/places.ts', what: 'what the places make of themselves' },
+  { id: 'district', code: 'fx/defs/district.ts', what: 'what each place says of itself: draughts, a paper boat’s crease, gunports, washing, the ferry’s ramp, St Saviour’s clock, and the rest of the town' },
   { id: 'wildlife', code: 'fx/defs/wildlife.ts', what: 'what the wildlife says' },
   { id: 'beds', code: 'fx/beds.ts', what: 'the beds that play on: wind, water, crowds, engines' },
 ];
