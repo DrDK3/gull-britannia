@@ -11,7 +11,7 @@ export const TRACKPAD_NUDGE = 'Point at the yellow marker, then come back to the
 /** What a finger and two do there is the bindings' defaults (left button, right button). */
 export const TRACKPAD_NOTE = 'Trackpad: the further the pointer is from the middle, the faster you turn, until you bring it back. A tap drops; two fingers look closer.';
 /** (shakedown) The Ready card with a pad in hand: it told a pad's player to click, and how the mouse and a trackpad steer. */
-export const PAD_NOTE = '{look} steers, and the gull keeps its own height. The rest is said as you need it. {pause} pauses.';
+export const PAD_NOTE = '{look} steers. The rest is said as you need it. {pause} pauses.'; // (the lead) true of both styles of flight
 /** The Ready card's one action, by what is in hand. */
 export const goWords = (pad: boolean, refused: boolean): string => (refused ? 'Click again to fly' : pad ? 'Fly' : 'Click to fly');
 
