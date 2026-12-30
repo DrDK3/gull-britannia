@@ -53,6 +53,8 @@ export interface M1Stage extends Mission {
   pasty: Item;
   /** (sitting) The courier's carbon, in the second sitting. */
   carbon?: Item;
+  /** (O-129) The first sitting's chains. */
+  trouble?: { uncovered(it: Item): void; recalled(): void };
 }
 
 export class M1Watch implements StealthDirector {
@@ -137,6 +139,7 @@ export class M1Watch implements StealthDirector {
     c.offDuty = true;
     c.area = P.sentryArea;
     c.routine = [{ ...rest, yaw: Math.atan2(k.e - rest.e, k.n - rest.n), wait: 8, anim: 'sip', label: 'off duty, with tea' }];
+    this.teaRoutine = c.routine;
     c.routineText = c.routineLabels().join(' · ');
     c.lines = { ...c.lines, ...guardLines(pool('m1', 'dunayev')) };
     this.corporal = m.addGuard(c);
@@ -209,29 +212,71 @@ export class M1Watch implements StealthDirector {
     const m = this.m;
     if (level <= prev) return;
     if (level >= AlertLevel.Suspicious) m.sayLineOnce('alert_1', 'm1.alert_suspicious');
-    if (level >= AlertLevel.Searching && !this.posted) {
-      this.posted = true;
-      const c = this.corporal;
-      c.offDuty = false;
-      c.guardedItem = m.dispatch;
-      c.vigilance = level;
-      c.say(bark('m1', 'dunayev', 'posted'), 2.5);
-      c.setRoutine(this.watchRoutine());
-      m.sayLine('m1.corporal');
-    }
+    if (level >= AlertLevel.Searching) this.post(level);
     // Mother says so with her warning (the base mission's `m1.alarmed`).
     if (level >= AlertLevel.Alarmed && !this.coverOrdered) this.coverOrdered = true;
+  }
+
+  /** The corporal is posted at the foot of the lane, for good. */
+  post(level = this.m.alert.level as number): void {
+    if (this.posted) return;
+    this.posted = true;
+    const c = this.corporal;
+    c.offDuty = false;
+    c.guardedItem = this.m.dispatch;
+    c.vigilance = level;
+    c.say(bark('m1', 'dunayev', 'posted'), 2.5);
+    c.setRoutine(this.watchRoutine());
+    this.m.sayLine('m1.corporal');
+  }
+
+  /** (O-129) He is up already, over Mrs Pascoe's pasty: he watches the table for a while (m1trouble.ts). */
+  lend(): void {
+    const c = this.corporal;
+    if (this.posted || !c.offDuty) return;
+    c.offDuty = false;
+    c.guardedItem = this.m.dispatch;
+    c.setRoutine(this.watchRoutine());
+  }
+
+  /** (O-129) And back to his tea, unless he has been posted meanwhile. */
+  unlend(): void {
+    const c = this.corporal;
+    if (this.posted || c.offDuty) return;
+    c.offDuty = true;
+    c.guardedItem = undefined;
+    c.setRoutine(this.teaRoutine);
+  }
+  private teaRoutine: RoutineStep[] = [];
+
+  /** (O-129) What a second portion has added to the courier's lunch (s). */
+  late = 0;
+
+  /** (O-129) The gulls have had his plate: lunch is served again, and he is back at his table that much later. */
+  serveAgain(seconds: number): void {
+    if (this.courierPhase !== 'lunch') return;
+    this.late += seconds;
+    const d = this.m.deadline;
+    if (d && this.clockFrom !== undefined) {
+      d.at = this.backAt;
+      d.clock = `13.${String(30 + Math.floor(this.late / 60)).padStart(2, '0')}`;
+      if (this.backAt - this.m.elapsed > COURIER_WARNING) this.warned = false;
+    }
   }
 
   onAlertTop(): void {
     if (this.courierPhase !== 'lunch') return;
     this.courierRecalled = true;
+    this.m.trouble?.recalled();
     this.m.sayLine('m1.courier_recalled');
     this.startReturn(COURIER_RUN);
   }
 
   onItemUncovered(it: Item): void {
-    if (it !== this.m.dispatch) return;
+    if (it !== this.m.dispatch) {
+      this.m.trouble?.uncovered(it);
+      return;
+    }
     this.covered = false;
     const d = it.pos;
     this.weight.pos = v3(d.e + 0.35, d.n - 0.2, d.h);
@@ -285,12 +330,12 @@ export class M1Watch implements StealthDirector {
     if (this.clockFrom !== undefined) return;
     const m = this.m;
     this.clockFrom = m.elapsed;
-    m.deadline = { label: 'Courier back from lunch', clock: '13.30', at: m.elapsed + COURIER_BACK };
+    m.deadline = { label: 'Courier back from lunch', clock: '13.30', at: this.backAt };
   }
 
   /** When (mission seconds) the courier is due back on his own clock; Infinity before it has started. */
   get backAt(): number {
-    return this.clockFrom === undefined ? Infinity : this.clockFrom + COURIER_BACK;
+    return this.clockFrom === undefined ? Infinity : this.clockFrom + COURIER_BACK + this.late;
   }
 
   /** When (mission seconds) he asks for his bill, two minutes before; Infinity before his clock has started. */

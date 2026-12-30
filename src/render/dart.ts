@@ -1992,7 +1992,7 @@ export class DartScene {
         parent: terrace ? terrace.houses[0]!.k : num,
       });
       const roofSeed = (num * 37) % 97;
-      let flatOn: FlatFrame | undefined; // Gull Britannia: (sides) set for an ordinary building's flat roof (below)
+      let flatOn: FlatFrame | undefined = undefined; // Gull Britannia: (sides) set for a building's flat roof (below)
       const tri = (a: number[], b2: number[], c: number[], colour = roof, on?: Slope) => {
         // Flat-shaded triangle, wound to face up (roofs) or out (vertical faces keep their winding).
         v.set(b2[0]! - a[0]!, b2[1]! - a[1]!, b2[2]! - a[2]!);
@@ -2061,6 +2061,8 @@ export class DartScene {
             tri([p0[0], eavesP, -p0[1]], [p1[0], eavesP, -p1[1]], [q1[0], b.t, -q1[1]]);
             tri([p0[0], eavesP, -p0[1]], [q1[0], b.t, -q1[1]], [q0[0], b.t, -q0[1]]);
           }
+          // Gull Britannia: (leads) the flat in the middle has a covering too (File 6's nest is on the Royal Castle Hotel's).
+          flatOn = flatFrame(inner, flatKind(num, false, ringAreaOf(inner)), num);
           flatTop(inner, () => b.t);
         } else flatTop(pts as [number, number][], () => eavesP);
         return;
@@ -2263,10 +2265,9 @@ export class DartScene {
         return;
       }
       for (let i = 0; i < pts.length; i++) emitWall(pts[i]!, pts[(i + 1) % pts.length]!, b.t, b.t, !party(i), i);
-      if (!look) {
-        // Gull Britannia: (sides) felt, lead, asphalt or chippings; under the garrison's painted order, asphalt newly tarred: its white letters want a dark roof.
-        flatOn = flatFrame(pts, inRing(pts, ROOF_SLOGAN.e, ROOF_SLOGAN.n) ? FLAT.tarred : flatKind(num, SHED_CLASSES.has(b.c ?? ''), ringAreaOf(ring)), num);
-      }
+      // Gull Britannia: (sides) felt, lead, asphalt or chippings; under the garrison's painted order, asphalt newly tarred: its white letters want a dark roof.
+      // Gull Britannia: (leads) a landmark's too (File 4's hotel, File 6's): they had the older rule, a plain grey with ruled lines.
+      flatOn = flatFrame(pts, inRing(pts, ROOF_SLOGAN.e, ROOF_SLOGAN.n) ? FLAT.tarred : flatKind(num, SHED_CLASSES.has(b.c ?? ''), ringAreaOf(ring)), num);
       flatTop(pts, () => b.t);
     });
     // Gull Britannia: (walls12, H-8) and a house the rule left with no door, or with none on its street, is given one where the ground

@@ -10,6 +10,7 @@ import { GULL_SIZE } from './fauna/flockPlumage';
 import { FaunaView } from './fauna/faunaView';
 import { GuardState, type Guard } from '../game/guard';
 import { ItemState, type Item, type ItemKind } from '../game/items';
+import { buildCoveProp, COVE_PROPS, syncCoveProp } from './coveProps'; // handoff: (cove)
 import type { Mission, MissionEvent, Npc, Prop } from '../game/mission';
 import type { Staged } from '../game/photographs';
 import type { V3 } from '../game/world';
@@ -35,6 +36,7 @@ import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
 import { M9Effects } from './m9effects';
 import { M9_PROPS, buildM9Prop, levelLighter, syncM9Prop } from './m9props';
+import { TROUBLE_PROPS, buildTroubleProp, syncTroubleProp } from './troubleProps';
 import { M9_CONDITIONS, Mission9 } from '../game/m9';
 import { GRIP_AHEAD, SEEN, buildItem, buildOpenTin, holdItem, seenScale, showOpenTin, type ThrownKind } from './items';
 import { buildPayoffProp, syncPayoffProp } from './payoffProps';
@@ -326,6 +328,8 @@ function buildProp(p: Prop, roof?: (e: number, n: number) => number): THREE.Obje
   if (M7_PROPS.has(p.kind)) return buildM7Prop(p);
   // File 9's periscope, records lighter, dinghy, guard boats and searchlights (m9props.ts).
   if (M9_PROPS.has(p.kind)) return buildM9Prop(p);
+  // (O-129) File 1's wet kerb, bucket, board, notice and colander (troubleProps.ts).
+  if (TROUBLE_PROPS.has(p.kind)) return buildTroubleProp(p);
   const g = new THREE.Group();
   switch (p.kind) {
     case 'nest': {
@@ -774,7 +778,7 @@ export class MissionView {
       this.mudHolder.add(this.mud.mesh);
     }
     for (const p of mission.props) {
-      const o = buildPayoffProp(p, this.shop) ?? buildM2Prop(p, this.shop) ?? (M4_PROPS.has(p.kind) ? undefined : buildArtProp(p, this.shop)) ?? buildProp(p, (e, n) => mission.world.cellTop(e, n));
+      const o = buildPayoffProp(p, this.shop) ?? buildM2Prop(p, this.shop) ?? buildCoveProp(p, this.shop) ?? (M4_PROPS.has(p.kind) ? undefined : buildArtProp(p, this.shop)) ?? buildProp(p, (e, n) => mission.world.cellTop(e, n));
       this.props.set(p, o);
       this.group.add(o);
     }
@@ -1219,7 +1223,8 @@ export class MissionView {
       } else if (p.kind === 'lobster_pot') {
         const lid = o.getObjectByName('lid');
         if (lid) lid.rotation.x += ((p.data?.open ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 6);
-      } else if (syncPayoffProp(o, p, dt, this.still)) {
+      } else if (COVE_PROPS.has(p.kind)) syncCoveProp(o, p, this.t, m.world.windSpec?.speed ?? 0, this.still, camera.position.distanceTo(o.position)); // handoff: (cove)
+      else if (syncPayoffProp(o, p, dt, this.still)) {
         // (payoffProps.ts)
       } else if (syncM2Prop(o, p)) {
         // (m2props.ts)
@@ -1228,6 +1233,7 @@ export class MissionView {
       else if (M6_PROPS.has(p.kind)) syncM6Prop(o, p, dt, Math.max(0, Math.min(1, this.lampLight)), camera);
       else if (M7_PROPS.has(p.kind)) syncM7Prop(o, p, dt);
       else if (M9_PROPS.has(p.kind)) syncM9Prop(o, p, dt, this.still, camera, m instanceof Mission9 && m.times.burst >= 0 ? m.elapsed - m.times.burst : 0);
+      else if (TROUBLE_PROPS.has(p.kind)) syncTroubleProp(o, p);
       else if (p.kind === 'peg') {
         const peg = o.getObjectByName('peg');
         const pulls = (p.data?.pulls as number) ?? 0;
@@ -1298,7 +1304,7 @@ export class MissionView {
       const lying = it.state === ItemState.Placed || it.state === ItemState.Loose;
       const far = camera.position.distanceTo(obj.position);
       // (O-105) Tossed food is no smaller to the eye for being further off (items.ts `seenScale`).
-      const seen = it.tossed && lying ? seenScale(far) : 1;
+      const seen = (it.tossed || it.kind === 'draughtsman' || it.kind === 'ticket') && lying ? seenScale(far) : 1; // handoff: (cove) the last two
       obj.scale.setScalar(it.state === ItemState.Held ? it.heldScale : seen);
       holdItem(obj, it.state === ItemState.Held);
       if (shade) {
@@ -1389,7 +1395,7 @@ export class MissionView {
         P.headPitch = n.headPitch;
         P.mug = n.mug ?? false;
         P.held = n.held ?? false;
-        P.capOff = false;
+        P.capOff = n.capOff ?? false; // handoff: (cove)
         f.pose(pos, this.yawAt(n, n.yaw, alpha), P, dt);
       }
     }

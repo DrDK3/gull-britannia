@@ -43,6 +43,16 @@ export const COMMON_RADIO: RadioBeat[] = [
       say('mother', '%what%. The Section has wanted one of those since 1964. Nobody recalls why. Carry on.', 'flavour'),
     ],
   },
+  // (mischief, O-129) The permit checks' trouble in free flight (permits.ts): there is no end sheet, so she reads it out.
+  {
+    id: 'common.trouble_permits',
+    when: 'Free flight: a drop has come down on a permit sentry’s list; on his queue; on his list again.',
+    lines: [
+      say('mother', 'From the barrier: “List altered by gull. Queue returned to the beginning. One has started lunch.” Lunch, operative.'),
+      say('mother', 'From the barrier: “Queue altered by gull. Queue has put its lunch away. List unaffected, and pleased.”'),
+      say('mother', 'From the barrier: “Same gull. List now inside my coat. I check from memory. Nobody is who I remember.”'),
+    ],
+  },
   // (orders, O-117) The orders of the day (orders.ts, ordersWatch.ts).
   {
     id: 'common.orders_start',
