@@ -307,7 +307,7 @@ function paintJobs(a: Atlas): (() => void)[] {
   at('forms', 516, 850, 170, 84, (c, w, h) => {
     boards(rgb(0xa9865a), 3, 37)(c, w, h);
     words(c, w, h, 'forms', [
-      ['ФОРМЫ. ЧИСТЫЕ.', 0.4, 'rgba(28,24,20,0.88)', STENCIL],
+      ['БЛАНКИ. ЧИСТЫЕ.', 0.4, 'rgba(28,24,20,0.88)', STENCIL],
       ['FORMS, BLANK', 0.3, 'rgba(28,24,20,0.88)', STENCIL],
     ], 0.12);
   });
