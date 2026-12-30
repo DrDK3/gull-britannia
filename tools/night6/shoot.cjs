@@ -59,8 +59,8 @@ const PRESETS = {
       const m = g.mission;
       const G = m.gull;
       for (; window.AT < to; window.AT++) {
-        const s = F.steps[window.AT];
-        for (const a of F.acts) if (a.at === window.AT) a.fn === 'press' ? m.press(a.arg) : m.interact();
+        const s = window.F.steps[window.AT];
+        for (const a of window.F.acts) if (a.at === window.AT) m[a.fn](a.arg);
         G.yaw = s[1];
         G.pitch = s[2];
         window.S.run(1);
@@ -100,9 +100,36 @@ const PRESETS = {
       g.snapPrev();
       g.missionView?.snapshot();
       g.setCamera('chase');
+      // A frozen page's camera does not ease (its frame's time is nothing): the last perch's turn is dropped, the boom
+      // starts afresh behind the gull, and in to its place if she is down.
+      const v = g.view;
+      v.turn = undefined;
+      v.faced = G.faced;
+      v.rig.started = false;
+      v.groundK = G.isAirborne() ? 0 : 1;
+      const draw = v.renderer.render;
+      v.renderer.render = () => {};
+      for (let i = 0; i < 10; i++) g.renderFrame(0.1);
+      v.renderer.render = draw;
       return `clock ${m.clock()} t ${m.elapsed.toFixed(0)} page ${g.time.toFixed(0)} given ${m.givenAt.toFixed(0)} wimbush ${m.wimbushState} chain ${m.chainAt.toFixed(0)} beam ${m.beamProp.data.on} beak ${m.beak?.id ?? ''} alert ${m.alert.name}`;
     }, s);
     console.log(s.name, secs(), said);
+    {
+      const how = await page.evaluate(() => {
+        const v = g.view;
+        const c = v.camera;
+        const p = g.mission.gull.pos;
+        const b = v.toScene(p.e, p.n, p.h);
+        const r = v.rig;
+        const m = g.model.root ?? {};
+        return { d: c.position.distanceTo(b), eye: c.position.toArray(), gull: b.toArray(), mode: v.mode, st: g.st.camera, screen: g.st.screen, root: m.visible, off: r.off, rise: r.rise, round: r.round, pull: r.pull, scouting: g.mission.gull.scouting, dist: v.chaseDist, groundK: v.groundK, wasClose: v.wasClose, wasGate: v.wasGate, blend: !!v.blend, room: v.roomId, wide: v.wideK, solids: [...g.world.solids, ...g.world.sceneryNear(p.e, p.n, 42)].filter((s) => Math.hypot(s.e - p.e, s.n - p.n) < (s.kind === 'cyl' ? s.r : Math.hypot(s.hx, s.hy)) + 1).map((s) => [s.tag, s.h0, s.h1]) };
+      });
+      console.log(JSON.stringify(how));
+      if (how.d < 1.2) {
+        console.log(s.name, 'the camera is on top of the gull: not photographed');
+        continue;
+      }
+    }
     for (const n of nights.split(',')) {
       const el = await page.evaluate((n) => {
         g.night6 = n;
