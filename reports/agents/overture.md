@@ -114,6 +114,18 @@ Nothing was refused by a permission or safety check.
 
 **The places told apart** (the owner's "sound as geography", as you passed it on). Measured, three of the seven were too near one another (town, yard and Kingswear shared a walking bass, a kit and a chopping guitar). They were written again: each has its own leader, height and timekeeper from the first bar, and the table of them is in `music.md`. None has a bell, a wireless or a voice, and what each has between 1 and 4 kHz is 14 dB or more under its whole, so a sound that draws the player on has that band. The list asks that the cove be the quietest open place: the town's piece has no kit and is lighter below than the others, at the same loudness.
 
+### The `sound` suite's reload that did not go through
+
+**It is not the score, nor memory. It is the picture.** A document does not leave until the graphics process has drawn the frames it was given, and on CI's software renderer the frames of a file just begun take one and a half minutes to draw. The reload had 120 s.
+
+- **Seen in the act.** The suite's reload was made to say, after 40 s, what each of the browser's threads was doing, and the job was run again on CI until it failed (f479c93, six runs). Every one of the six was still waiting at 40 s; five went through after 85, 99, 97, 104 and 113 s, and the sixth ran past 120 and failed as yours did. In all six the four drawing threads of the graphics process were at work (60 to 97 per cent of a processor each in five) while the page's own thread, its workers and its sound were idle.
+- **It was there before the score.** From the end of the pause's check to the title again after the reload took 150 s on `mixdown`'s 8443a06, before my score was joined, and 78 to 177 s on the runs since. The limit was always a few seconds off.
+- **Memory.** At the reload the page is 1.7 to 1.9 GB, of a CI machine's 16 with 12 free; over 15 reloads here it touched 3.5 GB with the old page and the new together, and never died. The effects hold 26 to 45 MB decoded, **the music 7 at most** (four bars of what is playing and what is next, never a whole piece) and 4 to 5 MB still coded. Closing the sound on `pagehide` was not built: nothing measured asks for it.
+- **Here** it never failed: 15 reloads from inside File 1, and 2 of the whole suite, before the mend.
+- **The mend** (`tests/e2e/lib.cjs`): before the reload the suite puts a fence behind the frames already asked for and waits for it, with a limit of its own (five minutes), then reloads with the same 120 s as before. So the reload is now a check of the page alone: its scripts, workers and sound letting go. It no longer tries three times, since the second and third never could go through, and one that hangs says what the browser was doing. @RELOAD@
+
+**A player could meet it**, but only without a graphics card: leaving or reloading in the first moments of a file is slow by as many frames as the browser has let the page queue. The mend for that is in the frame loop (ask for no frame until the last but one is drawn), which is the picture's and not mine.
+
 ### For `earshot`: the music in the lower town
 
 Against `docs/design/sound-geography.md`:
