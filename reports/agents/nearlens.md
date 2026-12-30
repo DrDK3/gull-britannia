@@ -4,13 +4,18 @@ Branch `agent/nearlens`, on `lead/b10` with the four redrawn rooms and Bayard's 
 
 ## In short
 
-- On the walk the lens was inside a person on 108 frames and inside a solid on 96. It is inside neither now, with and without reduced motion, and the gull is never wholly hidden for longer than 0.27 s (before: up to 0.93 s).
+- On the walk the lens was inside a person on 108 frames and inside a solid on 97. It is inside neither now, with and without reduced motion, and the gull is never wholly hidden for longer than 0.27 s (before: up to 0.93 s).
 - The files' own people never faded at all before this; only the street's did. All people, the flag and the curtains in the Colonel's office, his gramophone and the open leaves of his French windows now use one fade.
 - The gull is not lost over the town or the river from the chase camera: that was measured, and a darker back made it worse. She is lost only level with or under a bright sky, which the chase camera hardly ever shows. There, and only there, she is now seen against the light.
 
 ## The two pictures
 
-@@REPRO@@
+Both from the chase camera in play, on the build before this branch.
+
+- **File 5, the chalk circle** (`ferry-before.jpg`, 155.7 s into the scripted flight, by the player's inputs alone): the lens is in the skipper, his jersey and arms fill the frame and the gull is behind him. The same instant now: `ferry-after.jpg`. Three seconds later Lt Krull stood before her (`ferry-fade-before.jpg`); now the lens has gone round her and what is left of her beside it is thin (`ferry-fade-balanced.jpg`).
+- **File 6, the Colonel's office** (`office-before.jpg`; the gull put on the floor by the corner, the lens as play puts it): the lens is in the corner's furniture and a grey sheet fills a third of the frame. The room had no curtain then. What the owner called one is most likely this sheet or the flag that hung beside it; I could not tell which. The room has been redrawn since. The same place now: `office-after.jpg`.
+
+By preset: `ferry-fade-smooth.jpg` and `ferry-fade-ultra.jpg` are one instant on Smooth and on Ultra, the skipper gone thin and no shade left where he is. No picture was taken under reduced motion; the walk covers it.
 
 ## The walk
 
@@ -70,7 +75,16 @@ Who: the street's people and what they hold and lead (as before, now by the same
 
 ## The four places from the rooms' agent
 
-@@ROOMS@@
+They are walks of their own now (`rooms4`, `rooms6`), each pose held three seconds and then a look all round. The lens never enters a body or a solid in them.
+
+| Pose | Before | Now | |
+| --- | --- | --- | --- |
+| `o6_way_out` | The gramophone's table hid the lower half | The table, the gramophone and the flag with its pole fade; the way out is clear (`o6_way_out.jpg`) | **Mended** |
+| `o3_tray` | Seen through an open leaf | The leaf fades; the gull and the desk are both plain (`o3_tray.jpg`) | **Mended** |
+| `s1_way_in` | The crates filled the picture and the gull was out of it | The lens stands up through the open hatch and sees her on the ramp and both men below (`s1_way_in.jpg`) | **Mended** |
+| `s3_crew_hammock` | Straight down, 61 degrees | Lower and further off, 45 degrees; the gull is whole in the picture (`s3_crew_hammock.jpg`) | **Half mended** |
+
+The hammock hangs against the hull and the gull looks out from it, so there is no room behind her: the lens stands before her and looks back. More would want the hammock or the perch moved, which I have not done.
 
 ## The gull against pale things
 
@@ -115,7 +129,7 @@ No new pass and no cap raised; the `budget` and `gate` suites pass. Two programs
 
 ## Checks
 
-@@CHECKS@@
+Each file alone, exit 0: `nearlens1` 14 tests, `nearlens2` 5, `nearlens3` 5, `nearlensflight` 2, `closefade` 6, `besidecamera` 3, `setPiecesView` 10 (one new: nothing of the gramophone or the flag's pole is left out of the fade), `plumage` 8, `gullView` 8, `camera` 27, `openingRoofs` 9, `groundcam` 5, `restview` 2, `wingframe` 2, `tableView` 5, `listed` 12, `closeup` 4, `people` 17, `peopleTown` 6, `figures2` 7, `figuresView` 10, `propsView` 8, `heldProps` 8, `finish` 10, `interiors` 7, `room` 3, `m4` 25, `m4pilot` 7, `m5pilot` 8, `m6pilot` 6, `m8pilot` 1. Type check and lint, exit 0. The browser suites, `budget`, `gate`, `layout`, `settings`, `touch` and the four `a11y` among them, are CI's.
 
 ## What is left
 
