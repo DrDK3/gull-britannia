@@ -16,7 +16,7 @@ import { fundamental } from '../../src/gull/app/sound/music/meter';
 import { NoteCache, renderBar } from '../../src/gull/app/sound/music/mix';
 import { chordAt, inChord, nameOf } from '../../src/gull/app/sound/music/notation';
 import { STING_CLIPS } from '../../src/gull/app/sound/music/player';
-import { ACTION, PLACE_WISH, SUITE_OF, TRACKS } from '../../src/gull/app/sound/score';
+import { ACTION, EVENING, PLACE_WISH, SUITE_OF, TRACKS, pieceOfFile } from '../../src/gull/app/sound/score';
 
 const SR = 48000;
 /** (score67) A tune that comes round changed, as the tune it then is; and every other take of each. */
@@ -33,15 +33,19 @@ describe('the recorded score, as it ships', () => {
   const { theme, day, night, action, stings, ends } = man.pieces as Record<string, ScoreManifest['pieces'][string]>;
   const mb = (piece: string, kind: 'opus' | 'mp3' = 'opus') => man.files[`${piece}.${kind}`]!.bytes / 1e6;
 
-  it('weighs what a download may: the theme under 1.5 MB, a suite under 2.6 and with all a file asks for under 4.1, the whole under 9 (17 in the fallback)', () => {
+  it('weighs what a download may: the theme under 1.5 MB, what a file waits for (its own and its suite) under 3, all it asks for under 5.3 (free flight 5.9), the whole under 18 (29 in the fallback)', () => {
     for (const [f, x] of Object.entries(man.files)) expect(statSync(join(dir, f)).size, f).toBe(x.bytes);
     expect(mb('theme')).toBeLessThan(1.5);
-    // The suite is what a file waits for; the stings, the action and the ends come after it, while it plays.
-    for (const s of ['day', 'night']) expect(mb(s), s).toBeLessThan(2.6);
-    for (const id of Object.keys(SUITE_OF)) expect(mb(SUITE_OF[id]!) + mb('stings') + mb('ends') + (ACTION[id] ? mb('action') : 0), id).toBeLessThan(4.1);
+    // A file waits for its own piece and its suite; the stings come with the title, and the rest while the suite plays.
+    for (const id of Object.keys(SUITE_OF)) {
+      const waits = mb(pieceOfFile(id)) + mb(SUITE_OF[id]!);
+      expect(waits, id).toBeLessThan(3);
+      const more = mb('ends') + (ACTION[id] ? mb('action') : 0) + (id === 'm6' ? mb('epilogue') : 0) + (id === 'free' ? mb('places') : 0);
+      expect(waits + mb('stings') + more, id).toBeLessThan(id === 'free' ? 5.9 : 5.3);
+    }
     const all = (kind: 'opus' | 'mp3') => Object.keys(man.pieces).reduce((a, p) => a + mb(p, kind), 0);
-    expect(all('opus')).toBeLessThan(9);
-    expect(all('mp3')).toBeLessThan(17);
+    expect(all('opus')).toBeLessThan(18);
+    expect(all('mp3')).toBeLessThan(29);
   });
 
   it('is at its levels: the theme and the ends −16 LUFS, a section −23, each layer of trouble its own, and nothing over −1.5 dBTP', () => {
@@ -50,6 +54,26 @@ describe('the recorded score, as it ships', () => {
     for (const c of Object.values(ends!.clips)) expect(Math.abs(c.lufs + 16)).toBeLessThan(0.3);
     expect(Math.abs(action!.clips.theme!.lufs + 17)).toBeLessThan(0.3);
     for (const s of [day!, night!]) for (const [n, c] of Object.entries(s.clips)) expect(Math.abs(c.lufs - (c.rung ? [-28.5, -23.5, -23][c.rung - 1]! : -23)), n).toBeLessThan(0.3);
+  });
+
+  it('has each file’s opening and the credits at the theme’s level, the evening and the epilogue a little under, the briefing sheet under those, and every own section at the suite’s', () => {
+    const at = (p: string, c: string) => man.pieces[p]!.clips[c]!.lufs;
+    for (const id of Object.keys(SUITE_OF)) expect(Math.abs(at(pieceOfFile(id), 'open') + 16), id).toBeLessThan(0.3);
+    expect(Math.abs(at('credits', 'theme') + 16)).toBeLessThan(0.3);
+    expect(Math.abs(at('epilogue', 'theme') + 17)).toBeLessThan(0.3);
+    expect(Math.abs(at(EVENING.piece, EVENING.clip) + 18)).toBeLessThan(0.3);
+    expect(Math.abs(at('briefing', 'theme') + 20)).toBeLessThan(0.3);
+    // A file's own section and a place's: the suite's level, tempo, length and one of its sets of changes.
+    const own = [...Object.keys(SUITE_OF).filter((f) => f !== 'free').map((f) => [f, 'own', SUITE_OF[f]!] as const), ...Object.keys(man.pieces.places!.clips).filter((c) => c !== EVENING.clip).map((c) => ['places', c, 'day'] as const)];
+    expect(own.length).toBe(16);
+    for (const [p, c, suite] of own) {
+      const x = man.pieces[p]!.clips[c]!;
+      const s = man.pieces[suite]!;
+      const like = Object.values(s.clips)[0]!;
+      expect(Math.abs(x.lufs + 23), `${p}/${c}`).toBeLessThan(0.3);
+      expect([x.bars, barOf(man.pieces[p]!, x)], `${p}/${c}`).toEqual([like.bars, barOf(s, like)]);
+      expect(Object.values(s.clips).filter((y) => y.rung && y.plan === x.plan).length, `${p}/${c}`).toBe(3);
+    }
   });
 
   it('has suites whose sections and layers fit bar for bar, two sets of changes each, and in each something without a tune', () => {
@@ -88,7 +112,7 @@ describe('the recorded score, as it ships', () => {
       expect(man.pieces[i.piece], t).toBeDefined();
       if (i.clip) expect(man.pieces[i.piece]!.clips[i.clip], t).toBeDefined();
     }
-    for (const [place, w] of Object.entries(PLACE_WISH)) expect((place.endsWith(':late') ? night! : day!).clips[w], place).toBeDefined();
+    for (const [place, w] of Object.entries(PLACE_WISH)) expect(place.endsWith(':late') ? night!.clips[w] : man.pieces[w.split('/')[0]!]!.clips[w.split('/')[1]!], place).toBeDefined();
   });
 });
 

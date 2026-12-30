@@ -576,7 +576,7 @@ describe('the music', () => {
       const t = TRACKS[name]!;
       expect(!!t.piece !== !!t.cue, name).toBe(true);
       if (isFileTrack(name)) expect(name === 'm9out' ? 'action' : SUITE_OF[name], name).toBe(t.piece);
-      if (END_TRACKS.includes(name)) expect(t.piece, name).toBe('ends');
+      if (END_TRACKS.includes(name)) expect(t.piece, name).toBe(name === 'epilogue' ? 'epilogue' : 'ends');
     }
     expect(TITLE_ROUNDS).toBe(2);
     expect(REST.title).toBeGreaterThanOrEqual(45);

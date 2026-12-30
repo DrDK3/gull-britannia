@@ -1121,6 +1121,7 @@ export class GullGame {
     const op = OPERATIONS.find((o) => o.id === id);
     if (!op?.playable) return;
     this.audio.unlock();
+    this.audio.briefing(id); // handoff: (overture) the sheet's own music
     this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: sitting === 2 ? SECOND_BRIEFINGS[id] : BRIEFINGS[id], again: sitting === 2 ? 2 : undefined, results: undefined, record: undefined });
     this.layGrounds();
     // Build the operation and compile what it draws while the dossier is being read, so it starts without a stall.
@@ -1488,6 +1489,7 @@ export class GullGame {
     this.clock.reset();
     this.setCamera(this.st.camera === 'scenic' || this.st.camera === 'orbit' ? 'chase' : this.st.camera);
     this.audio.setPaused(false);
+    this.audio.opening(id); // handoff: (overture) the file's own opening, over the Ready slip
     this.publish({ screen: 'playing', gate: 'ready', paused: false, captureRefused: 0, operation: id, again: sitting === 2 ? 2 : undefined, operationTitle: m.title, dateline: BRIEFINGS[id]?.dateline ?? FREE_DATELINE, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined, sighting: undefined, runBook: undefined });
     this.publishHud(m);
   }

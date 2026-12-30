@@ -9,8 +9,8 @@ from . import band, dsp, harmony
 from .desk import master
 
 # the order a piece's clips lie in, in its file: what is wanted first comes first
-ORDER = {'day': ['amble', 'sidle', 'errand', 'gossip', 'x1', 'y1', 'washing', 'lookout', 'x2', 'y2', 'x3', 'y3'], 'night': ['lamps', 'watch', 'cat', 'tide', 'n1', 'm1', 'moon', 'ledger', 'n2', 'm2', 'n3', 'm3']}
-ALL = ['theme', 'day', 'night', 'action', 'stings', 'ends']
+ORDER = {'day': ['amble', 'sidle', 'errand', 'gossip', 'x1', 'y1', 'washing', 'lookout', 'x2', 'y2', 'x3', 'y3'], 'night': ['lamps', 'watch', 'cat', 'tide', 'n1', 'm1', 'moon', 'ledger', 'n2', 'm2', 'n3', 'm3'], 'places': ['town', 'kingswear', 'castle', 'yard', 'college', 'creek', 'range', 'evening'], 'free': ['open'], **{f'm{n}': ['open', 'own'] for n in range(1, 10)}}
+ALL = ['theme', 'day', 'night', 'action', 'stings', 'ends', 'briefing', 'files', 'free', 'places', 'epilogue', 'credits']
 
 
 def save(work, name, x, info):
