@@ -121,7 +121,8 @@ thing to give back is the front's years in the wall's shader (`yearsOf`): they a
 - **Load to the title**, three runs each: median 36.2 s before, 34.8 s after (runs 35.0 to 38.3 and 33.9 to 40.8): no change.
 - **The water's shimmer** (`steps.cjs day`, Balanced): 1.29, 0.35 and 0.49 at the three eyes, before and after alike.
 
-These builds are of the tree before the last merge of `lead/b10` (`a6a97fa`); the pictures too.
+These builds are of the tree before the two last merges of `lead/b10` (`a6a97fa`, `586d646`); the pictures too. On the last merged build the door, the churchyard and the platform
+were looked at again on Smooth and are as they should be.
 
 ## 6. Tests
 
