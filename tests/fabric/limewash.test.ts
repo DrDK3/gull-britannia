@@ -41,7 +41,7 @@ describe('the age of a front’s paint', () => {
 });
 
 describe('what the years do to a colour', () => {
-  it('makes a new coat paler and an old one darker, step by step', () => {
+  it('leaves a new coat no paler than the palette and makes an old one darker, step by step', () => {
     for (const w of WALLS.filter((x) => painted.has(x.finish))) {
       const L = [0.05, 0.5, 1, 1.4, 1.8].map((a) => lab(yearsOf(paintOf(w.hex), a)).L);
       for (let i = 1; i < L.length; i++) expect(L[i]!).toBeLessThan(L[i - 1]!);
@@ -74,6 +74,26 @@ describe('what the years do to a colour', () => {
     expect(washed / N).toBeLessThan(1 / 6);
     // The strongest a new coat may be: no more than a pale ochre's, and well short of a painted door's (over 30).
     for (const w of WALLS) if (painted.has(w.finish)) expect(chroma(yearsOf(paintOf(w.hex), 0.05)), w.hex.toString(16)).toBeLessThan(35);
+  });
+});
+
+describe('the roofs', () => {
+  it('come from a dozen quarries, none read as tile, with red tile on fewer than one in twenty', () => {
+    const N = 4000;
+    const slates = new Set<string>();
+    let tiled = 0;
+    for (let i = 0; i < N; i++) {
+      const c = facadeFor(i, { storeys: 2, shop: false, garage: false }).roof;
+      // src/render/dart.ts takes a red over 1.5 times the blue for tile.
+      if (c[0] > 1.5 * c[2]) tiled++;
+      else {
+        expect(c[0] / c[2]).toBeLessThan(1.45);
+        slates.add(c.join());
+      }
+    }
+    expect(slates.size).toBe(12);
+    expect(tiled / N).toBeGreaterThan(0.03);
+    expect(tiled / N).toBeLessThan(0.05);
   });
 });
 

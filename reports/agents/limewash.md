@@ -67,16 +67,19 @@ the frame (no sky, water or green); *apart* is how far two places taken at rando
 | a1 old town, noon | Balanced | 5.4 → 6.2 | 4.4 → 5.4 | 63 → 59 % | 4.5 → 5.6, 3.4 → 5.0, 63 → 61 % | 6.6 → 7.1 |
 | a2 lower town, noon | Balanced | 4.5 → 5.3 | 4.1 → 5.1 | 68 → 60 % | 4.0 → 5.5, 3.0 → 5.1, 69 → 54 % | 4.9 → 5.3 |
 | a3 straight down, noon | Balanced | 4.6 → 6.8 | 3.8 → 5.7 | 62 → 51 % | 4.4 → 7.1, 3.3 → 5.6, 66 → 50 % | 5.5 → 6.4 |
+| a4 over Newcomen Road, noon | Balanced | 5.1 → 6.2 | 4.1 → 5.6 | 66 → 59 % | 5.1 → 6.5, 3.4 → 5.8, 66 → 56 % | 5.5 → 6.2 |
+| a1c old town, overcast | Balanced | 4.5 → 5.2 | 3.5 → 4.5 | 77 → 71 % | 3.3 → 4.1, 2.4 → 3.4, 96 → 87 % | 5.2 → 5.8 |
+| a3c straight down, overcast | Balanced | 3.9 → 5.4 | 2.8 → 4.4 | 84 → 75 % | 3.1 → 5.1, 2.1 → 3.9, 96 → 82 % | 4.7 → 5.5 |
 | a1 old town, noon | Smooth | 5.3 → 6.0 | 4.4 → 5.4 | 63 → 59 % | 4.5 → 5.7, 3.5 → 5.0, 63 → 60 % | 6.3 → 6.8 |
 | a1c the same, overcast | Smooth | 4.5 → 5.2 | 3.6 → 4.5 | 77 → 71 % | 3.3 → 4.1, 2.4 → 3.5, 96 → 87 % | 5.2 → 5.8 |
 | a3 straight down, noon | Smooth | 4.6 → 6.7 | 3.7 → 5.7 | 62 → 50 % | 4.3 → 7.1, 3.2 → 5.7, 66 → 50 % | 5.5 → 6.4 |
 
 **What did not move: brightness.** Its spread over the built part is as it was (a1 12.4 → 12.4, a2 12.5 → 12.8, a3 10.4 → 10.7 of L*;
-overcast 11.3 → 10.6, a little *less*). The town is less grey, not more contrasted. Three more views (a4, a5, a6) were taken after only,
-under the new sky, and are not in the table.
+overcast 11.3 → 10.6, a little *less*). The town is less grey, not more contrasted. Two more views (a5 Victoria Road, a6 Kingswear) were taken
+after only, under the new sky, and are not in the table.
 
 **What the walls' paint can do from above: little.** Walls are a third to a half of the built part from over the town, most of that in shade or edge on, and
-their hue moved by 0.4 to 0.9 where the roofs' moved by 0.8 to 2.8. Under cloud the roofs are still 87 % grey: slate is grey, and a truthful Devon
+their hue moved by 0.4 to 0.9 where the roofs' moved by 0.8 to 2.8 (and the walls' own figure takes in listed fronts, brick and stone, which no paint touches). Under cloud the roofs are still 82 to 87 % grey: slate is grey, and a truthful Devon
 town under cloud will be. What would do more, in files that are not mine or that would be a bake: yards and gardens between the houses, and chimney stacks in brick rather than in the
 roof's own tone.
 
@@ -91,6 +94,61 @@ They are far darker than the gull, but whoever has the camera should know (D614)
 
 ## 4. Pictures (`docs/screenshots/limewash/`, before on the left, all under the new sky)
 
-`above_balanced.jpg`, `above_smooth.jpg` (from over the town), `near_balanced.jpg` (gardens, park, door, churchyard, platform, foreshore, the Cove),
+`above_balanced.jpg`, `above_cloud_balanced.jpg`, `above_smooth.jpg` (from over the town), `near_balanced.jpg` (gardens, park, door, churchyard, platform, foreshore, the Cove),
 `weather_balanced.jpg` (evening, wet, cloud, low water, File 5's mist, night), `smooth.jpg`, `ultra.jpg` (the Cove, the park, the door, the quay at low water).
 On Ultra those four frames are all that were looked at. The door's plinth in `smooth.jpg` still has a step beside the frame: that was mended after it was taken, and `ultra.jpg` has it as it is.
+
+## 5. What it costs
+
+`tools/proof/times.cjs`, the base (`c0c567e`) against mine, 960 × 540, the two builds turn about. **No cost was found on either preset, and this method cannot see one under about 5 %.**
+
+| Preset | Frames, readings | Others' share of the machine | Now over before |
+| --- | --- | --- | --- |
+| Smooth | the twenty and my six, 4 | 38 % | 0.996 (single frames 0.87 to 1.10) |
+| Smooth | the five slowest again, 10 | 72 % | Gardens 0.96, park 0.99, old town 1.03, river noon 1.04, river evening 1.06 |
+| Smooth | from above, builds loaded in the other order, 16 | 56 % | old town 1.01, straight down 1.03 |
+| Smooth | from above, 14 | **0 %** | old town 0.98 (0.94 to 1.04), straight down 1.04 (1.01 to 1.10) |
+| Smooth | **control: the base against itself**, 14 | 27 % | old town 0.96, straight down 0.95 |
+| Balanced | the twenty, 4 | **0 %** | with my six 0.994 (0.91 to 1.07) |
+| Balanced | my six, 4 | 31 % | 0.990 (0.91 to 1.06) |
+
+The views from above leaned dearer often enough (1.03, 1.01, 0.98; straight down 1.03, 1.04) that the control was taken: two copies of one build come 4 to 5 % apart on
+the same two frames. So the 3 % ceiling is met as far as can be read, and a cost of 1 to 3 % looking straight down on Smooth is not ruled out. If a better method shows one, the first
+thing to give back is the front's years in the wall's shader (`yearsOf`): they are one value a house and could be multiplied into its colour on the processor.
+**What each step cost by itself was not measured**, as the brief asks: this method could not have told them apart. Ultra was not timed.
+
+- **At the title**, before and after alike: 1,358 made, 7,552,089 vertices, 54 textures, 53 programs, 344.5 MB.
+- **Load to the title**, three runs each: median 36.2 s before, 34.8 s after (runs 35.0 to 38.3 and 33.9 to 40.8): no change.
+- **The water's shimmer** (`steps.cjs day`, Balanced): 1.29, 0.35 and 0.49 at the three eyes, before and after alike.
+
+These builds are of the tree before the last merge of `lead/b10` (`a6a97fa`); the pictures too.
+
+## 6. Tests
+
+New: `tests/fabric/limewash.test.ts` (7: the ages' shares, next doors apart, no paint paler than the palette, listed houses' hues held, few washes and none strong, the roofs' quarries and tiles) and
+`tests/green/lawns.test.ts` (4). Changed: `tests/fabric/terrace.test.ts` lists the off-whites by their colour, and one has changed (0xd9d3c6 to 0xcfc3ab).
+On the merged tree: type check and lint clean, and 16 files with 136 tests pass, `facadeAudit`, `listed`, `monuments` and `shelves` among them. The whole of `npm test` was left to CI.
+
+## 7. Left, ranked
+
+1. From the river the paint's years are faint in the picture (section 3). Stronger ones would want either the owner's leave to alter listed houses' colours (D613) or paler new paint, which the gull forbids.
+2. The foam at the tide line (D616). 3. Yards, garden walls and stacks, for what is still grey from above (D615).
+4. `n07`'s eye is inside a house: move it. 5. **Item 14's shade on Smooth**, and **the black ground between lamps in frame 19: not begun.**
+
+## 8. Decisions taken, open for the owner
+
+| No. | What was done | The other way |
+| --- | --- | --- |
+| D613 | Listed houses keep their line's colour and take only its age | let the paint's year alter them as much as any other |
+| D614 | Bleached, lichened slate on two quarries in twelve, so roofs are 0.5 to 1.9 of L* paler from above | drop the two: a little more even, and darker behind the gull |
+| D615 | Red tile on one outline in twenty-two (was one in forty), red clay ridges on three roofs in ten | none beyond what was: greyer |
+| D616 | The white broken line at the water's edge left as the water's agent made it | thinner over mud |
+| D617 | Stripes along each lawn's longest side, seen from the air; none in a churchyard | no stripes from above |
+| D618 | Plinths level and stepped by 0.6 m | following the pavement, as before |
+
+No `// handoff:` was made. No command was refused. The sky was not read by any file of mine. `points.json`, which the launch text names, was not in the scratch directory; the eyes are in `tools/limewash/frames.json`.
+On CI, `onboarding` failed once on my first push (10.3 s against a limit of 10, before any change to the picture) and has passed since.
+
+## 9. For CLAUDE.md
+
+- **A house's paint has a year, and its roof a quarry, both by its number.** `coatAge` and `COAT_YEARS` (`src/render/fabric/facade.ts`) give each front the years since it was painted (a quarter fresh, a fifth not since before the war), and every stain, flake and the paint's own lightness go by it; no paint may come out paler than its entry in `WALLS`, because a white gull is seen against it. `ROOFS` is twelve quarries, each with red under 1.4 times blue (over 1.5 is tile). A hex may be changed freely; a change to the *number* of entries or to a weight in `WALLS` re-deals every house. From above, roofs do the work and walls little: judge by `tools/limewash/spread.py` (its header; needs `FRONTS=1 SWAP=tools/limewash/fronts.js`). A lawn's stripes follow its own longest side (`src/render/green/lawns.ts`), and mud's wetness its height above the water there now (`aboveTide`, `src/render/dart.ts`). `tests/fabric/limewash.test.ts`, `tests/green/lawns.test.ts`.
