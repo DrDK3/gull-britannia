@@ -86,9 +86,10 @@ export interface ArchiveRun {
 }
 
 /** Play File 8 on `seed` to its end. */
-export function playArchive(seed = 1967): ArchiveRun {
+export function playArchive(seed = 1967, watch?: (m: Mission8) => void): ArchiveRun {
   const m = new Mission8(realTown(M8_WATER), seed).init();
   m.start();
+  watch?.(m); // (nearlens) whoever follows the camera through it (nearWalks.ts)
   const p = new ArchivePilot(m);
   const fail = (why: string): ArchiveRun => {
     p.note(`FAILED: ${why}`);
