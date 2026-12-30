@@ -273,9 +273,16 @@ export function planNear(w: NearWall, world: NearWorld, turn: readonly [number, 
       const far = Math.max(...wideFeet);
       const two = rise > 0.27 && far < w.datum - rise / 2 - 0.02 && !inRoad(2 * NEAR.stepOut - 0.04);
       const foot0 = (two ? Math.min(lo, ...wideFeet) : lo) - 0.12; // handoff: (storeys) the wider lower step reaches its own ground
-      const parts = [box(u - half, u + half, foot0, w.datum, 0, NEAR.stepOut, rgb, 0.32, wide)];
+      // Gull Britannia: (limewash) worn stone, the same block: its riser in the colour of the street's dirt, its tread trodden pale, and
+      // between the tread and the wall the joint, 4 mm down and dark.
+      const pale = rgb.map((x) => x * (1.12 + 0.2 * hd(4))) as unknown as Part['rgb'];
+      const dirt = rgb.map((x, i) => x * [0.62, 0.6, 0.54][i]!) as unknown as Part['rgb'];
+      const parts = [
+        box(u - half, u + half, foot0, w.datum - 0.004, 0, NEAR.stepOut - 0.004, dirt, 0.32, wide),
+        box(u - half, u + half, w.datum - 0.05, w.datum, 0.018, NEAR.stepOut, pale, 0.32, wide),
+      ];
       const v1 = two ? 2 * NEAR.stepOut - 0.04 : NEAR.stepOut;
-      if (two) parts.push(box(u - half - 0.08, u + half + 0.08, foot0, w.datum - rise / 2, 0, v1, rgb, 0.6, wide));
+      if (two) parts.push(box(u - half - 0.08, u + half + 0.08, foot0, w.datum - rise / 2, 0, v1, pale, 0.6, wide));
       const o = two ? half + 0.08 : half;
       out.push({ kind: 'step', u0: u - o, u1: u + o, v0: 0, v1, h0: foot0, h1: w.datum, parts });
       stepTop = w.datum;

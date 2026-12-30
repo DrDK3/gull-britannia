@@ -126,7 +126,7 @@ export function planGardens(g: Ground, box: { e0: number; e1: number; n0: number
 }
 
 /** The Royal Avenue Gardens' paths (public/geo/roads.json, footways): beds and palms are set beside them. */
-const RAG_PATHS: readonly (readonly [number, number])[][] = [
+export const RAG_PATHS: readonly (readonly [number, number])[][] = [
   [[-329, 502], [-323, 494], [-323, 488], [-305, 474], [-281, 457], [-272, 457]],
   [[-281, 457], [-342, 424]],
   [[-300, 431], [-306, 443], [-356, 445]],

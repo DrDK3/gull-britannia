@@ -196,7 +196,7 @@ describe('the houses of one terrace', () => {
   // Gull Britannia: (blocks, O-104) a row up the hill read as one long pale wall.
   it('no two neighbours of a row in one paint, nor in two of one kind where the finish has other kinds', async () => {
     const { rowPaint, FINISH } = await import('../../src/render/fabric/facade');
-    const white = [0xe6e1d3, 0xddd6c4, 0xd9d3c6];
+    const white = [0xe6e1d3, 0xddd6c4, 0xcfc3ab];
     const seen = new Set<number>();
     for (let p = 100; p < 160; p++) {
       const row = Array.from({ length: 16 }, (_, i) => (i ? 1_000_000 + p * 64 + i : p));

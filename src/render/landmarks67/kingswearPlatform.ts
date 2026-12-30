@@ -47,9 +47,9 @@ const C = {
   coping: 0xb2ac9f,
   joint: 0x77726a,
   white: 0xf2efe6,
-  paving: 0x8f897e,
-  pavingB: 0x878177,
-  pavingJoint: 0x6c675f,
+  // Gull Britannia: (limewash) the courses' shades, in no order (two turn about read as a pattern), and joints with soot and moss in them.
+  paving: [0x938d81, 0x857f74, 0x8d8576, 0x817d75, 0x979084],
+  pavingJoint: 0x74705f,
 };
 
 /** A flat quad (scene space from e, y, n), wound to face up. */
@@ -200,7 +200,7 @@ export function buildPlatformDetail(
     if (!run) return;
     const o = (Math.round(run.s / (P.course * RUN)) % 2) * 0.3;
     for (let w = run.w0 + 0.6 + o; w < run.w1 - 0.2; w += 0.6) {
-      flat(thin, [point(run.s, w - 0.01), point(run.s, w + 0.01), point(s, w + 0.01), point(s, w - 0.01)], top + 0.013, C.pavingJoint);
+      flat(thin, [point(run.s, w - 0.007), point(run.s, w + 0.007), point(s, w + 0.007), point(s, w - 0.007)], top + 0.013, C.pavingJoint);
     }
     run = undefined;
   };
@@ -214,9 +214,9 @@ export function buildPlatformDetail(
     const w0 = Math.max(a[0], b[0]);
     const w1 = Math.min(a[1], b[1]);
     thin.surface = KIT_FACE.paving; // Gull Britannia: (groundeye) its grit and stains (landmarks.ts kitFaces)
-    flat(thin, [point(s, w0), point(s, w1), point(s + P.course, w1), point(s + P.course, w0)], top + 0.01, k % 2 ? C.paving : C.pavingB);
+    flat(thin, [point(s, w0), point(s, w1), point(s + P.course, w1), point(s + P.course, w0)], top + 0.01, C.paving[(k * 7 + (k >> 2) * 3) % 5]!);
     thin.surface = KIT_FACE.plain;
-    flat(thin, [point(s, w0), point(s, w1), point(s + 0.02, w1), point(s + 0.02, w0)], top + 0.013, C.pavingJoint);
+    flat(thin, [point(s, w0), point(s, w1), point(s + 0.014, w1), point(s + 0.014, w0)], top + 0.013, C.pavingJoint);
     reached = s + P.course;
     if (!run) run = { s, w0, w1 };
     else {
