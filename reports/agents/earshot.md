@@ -130,7 +130,10 @@ and they are heard.
 | oi | 19.5 / 21.4 / 20.2 | 19.9 / 20.6 / 20.7 | 14.7 / 17.9 / 14.6 | 23.3 / 24.8 / 23.0 |
 | sam_siren | 20.3 / 22.8 / 20.3 | 22.1 / 24.3 / 22.6 | 13.3 / 15.7 / 13.6 | 23.3 / 24.8 / 23.3 |
 
-`tell` is the weakest of them, 5 dB when the garrison is alarmed. The old cues are where they were to a tenth of a dB on
+`tell` is the weakest of them, 5 dB when the garrison is alarmed. Being in the list, it also has the score step back for it,
+as `room.test.ts` asks of everything there: 4 dB for 0.6 s, the least of any cue. (I had missed that rule; CI found it.) That is
+a small change in what the music does near a guard. `tell`'s row was measured again with it and is the same to 0.1 dB: this
+measure sets the cue against the scene without it, so it does not show the music giving room. The old cues are where they were to a tenth of a dB on
 speakers and the telephone band (there was no headphones baseline: `overBed` could not take it before).
 
 **Giving way**: under `tell` the places' own share is at −2.9 dB after 0.20 s and −3.0 by 0.35 s, and coming back from 1.2 s
@@ -158,7 +161,8 @@ The voice and bed caps are as they were. Nothing is made before the first gestur
 
 Type check and lint exit 0. Run singly on the merge with `lead/b10`, each exit 0: `tellers` 17 (new), `cove` 13, `sound` 37,
 `soundPlaces` 4, `foley` 14, `audioLedger` 7, `stage` 20, `stagePlaces` 9, `wildlifeCalls` 13, `music67` 14, `story` 16,
-`text` 7, `playbill` 5: 176 tests. The full `npm test` was left to CI. `sound.test.ts`'s list of long far sounds was widened
+`text` 7, `playbill` 5, `room` 3: 179 tests. The `sound` browser suite here: 40 of 40, exit 0 (before the score's step back for
+`tell`). The full `npm test` was left to CI. `sound.test.ts`'s list of long far sounds was widened
 by three (the clock's two and the bugle).
 
 The reel: `/tmp/claude-0/s/115872963749/scratchpad/agents/earshot/reel/` (not committed): the walk in 86 s, cut in four
@@ -178,10 +182,12 @@ licensing hours are a custom assumed. The lieutenant comes out without a sound, 
 - **D670** How far the cove's lee goes: 4.5 dB, with its own people heard. A full 6 wants fewer people on that quay.
 - **D671** Whether the board should call from the end of the quay (it would have to be some 6 dB louder, and is a small sound).
 - **D672** Whether 53 s of hush in the cove is right now that there is something to miss.
+- **D673** Whether the score should give way to `tell` at all, since a man turns at every post.
 
 ## Handoffs
 
 - `src/gull/game/cove.ts`: a turn at the board is 6 to 14 s, not 9; the board's own `tap` is gone; `moves`, `took`, `boardAt`, `nextMove`, `goingBack` are read by `tellers.ts`.
+- `src/gull/app/sound/stage/room.ts`: the score's step back for `tell`.
 - `defs/machines.ts`: `stickSlip` exported. `tools/measure-stage.cjs`: an argument `"@file.json"` is that file's contents.
 
 No command was refused.
