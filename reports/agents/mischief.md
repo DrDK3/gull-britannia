@@ -2,7 +2,7 @@
 
 Branch `agent/mischief`, from `lead/b10`. Brief: `reports/agents/briefs/mischief.md`; the design, written first, is `docs/design/trouble.md`. I read `CLAUDE.md`'s paragraphs about play, the radio, people, guards and tests in full, and the drawing and scenery ones by their headlines.
 
-**Built:** four chains (three in File 1, one in free flight), two of which one other feeds; a log every report is written from, with four men to write it; and a sentry who remembers. **Left:** the fifth chain (File 2, "the count"), and what is at the foot.
+**Built:** five chains (three in File 1, one in File 2, one in free flight), two of which one other feeds; a log every report is written from, with five people to write it; and a sentry who remembers. The fifth chain, the ten seeds and the flown pictures are in **Second sitting**, at the end. **Left:** what is at the foot of section 8.
 
 ## 1. The mechanism
 
@@ -27,7 +27,7 @@ Branch `agent/mischief`, from `lead/b10`. Brief: `reports/agents/briefs/mischief
 
 ## 3. The price of boldness
 
-Eight dives, 2.5 m over the table without stopping, 52 s apart, on the real town (`boldPilot.ts`). Seen, questions asked, highest rung (0 to 3):
+*(The first sitting's table. The second sitting changed it: see the ten seeds at the end.)* Eight dives, 2.5 m over the table without stopping, 52 s apart, on the real town (`boldPilot.ts`). Seen, questions asked, highest rung (0 to 3):
 
 | Seed | Before | After | After, seen by the 2nd, 4th and 8th dive | Rung after the 2nd, 4th, 8th |
 | --- | --- | --- | --- | --- |
@@ -45,7 +45,8 @@ He is sure of the gull 1.25 times as fast on the 2nd visit, 2.2 on the 4th, 3.8 
 - **2nd:** he looks up. "You again. It is you, yes?"
 - **3rd:** a notice on the table: gulls are not to sit.
 - **4th:** he takes the courier's chair and watches from it. One of the two times his back is turned is gone from his round; the river wall stays, so waiting still works.
-- **6th:** his mug goes on the dispatch.
+- **5th:** his mug goes on the dispatch.
+- **6th, and each after:** for a minute he does not go to the river wall. "I do not turn my back now. Not for one minute. I will count it." (second sitting)
 - **8th:** he sends for the corporal, who stays.
 
 It is still one incident, one rung (`alert.ts` is untouched). `boldness.test.ts` holds the table.
@@ -129,7 +130,7 @@ One flaw seen: in 6b the sentry, up from the chair, stands with a leg against th
 - **D639.** A report with trouble in it replaces the file's carbon, not joins it.
 - **D640.** Free flight's entry is read by Mother, once a flight for each of its three outcomes.
 - **D641.** The permits have no marker and no lesson: they are for finding.
-- **D642.** The fifth chain (File 2, "the count") is left, not half built: four that are tested were worth more.
+- **D642.** Moot: the fifth chain was built in the second sitting.
 
 ## 7. Changes outside my files
 
@@ -139,12 +140,11 @@ One flaw seen: in 6b the sentry, up from the chair, stands with a leg against th
 
 ## 8. Left, and known limits
 
-- The fifth chain; and nothing in Files 3 to 9 keeps a log yet.
-- A player is taught none of this. Mother says one line the first time each runs, so the first is always found by accident.
-- Seed 23 (section 3): boldness still goes unpaid on some afternoons.
+- Nothing in Files 3 to 9 keeps a log yet.
+- A player is taught none of this; since the second sitting each has a word or a sight before it.
 - The report's clock is in minutes, and a chain is over in one, hence "Same minute" and "Still 13.20".
 - No new sound: what is heard is shouts, squawks and calls the game had. Nobody has listened to it.
 
 ## 9. For CLAUDE.md
 
-- **Trouble is a log, and the report is written from it.** `src/gull/game/trouble.ts` has the one mechanism for chains of cause and effect: `TroubleLog` (what, when, who suffered, which time round), `Grudge` (one man's memory of visits; `WARY` is how much quicker each makes him, through `Guard.wary`) and `send` (an errand by distraction steps). File 1's three are in `m1trouble.ts` (the pasty, the kerb, the mob; first sitting only), free flight's in `permits.ts`; the words and the four reports are `story/trouble.ts`, and `FileRules.report` (`awards.ts`) puts one in place of the file's carbon when a chain ran or the table was visited three times. A new link notes itself in the log, and every author who would have seen it gets a line, or it is left out of his report. The mechanism draws no random number, so a quiet run plays as it did. A trick must wear out, go wrong by the player's own hand and show with the sound off: `tests/gull/trouble1.test.ts`, `trouble4.test.ts` and `troubleReports.test.ts` fly each with the player's inputs, and `boldness.test.ts` holds what eight dives at the table cost.
+- **Trouble is a log, and the report is written from it.** `src/gull/game/trouble.ts` has the one mechanism for chains of cause and effect: `TroubleLog` (what, when, who suffered, which time round), `Grudge` (one man's memory of visits; `WARY` is how much quicker each makes him, through `Guard.wary`) and `send` (an errand by distraction steps). File 1's three are in `m1trouble.ts` (the pasty, the kerb, the mob; first sitting only), free flight's in `permits.ts`; File 2's is `m2count.ts` (the count; first sitting only); the words and the five reports are `story/trouble.ts`, and `FileRules.report` (`awards.ts`) puts one in place of the file's carbon when a chain ran or the table was visited three times (`troubleReport` takes the second the file's clock starts and what it reads). From the sixth visit Borovsky leaves the river wall out of his round for a minute (`TROUBLE.sitS`), and from the courier's chair he goes round the table's end by two steps of his round. Each chain has one line of colour or a sight before it (`m1.gristle_call`, `m2.counts`, `common.permits_seen`: `tests/gull/leadins.test.ts`): a new chain needs its own. File 2's long call is the count's only on foot beside food near the companies or the stand (`M2Count.foodBy`); everywhere else it is the Wing's signal. A new link notes itself in the log, and every author who would have seen it gets a line, or it is left out of his report. The mechanism draws no random number, so a quiet run plays as it did. A trick must wear out, go wrong by the player's own hand and show with the sound off: `tests/gull/trouble1.test.ts`, `trouble2.test.ts`, `trouble4.test.ts` and `troubleReports.test.ts` fly each with the player's inputs, and `boldness.test.ts` holds what eight dives at the table cost on ten starts. Pictures from a scripted flight in the page, by key events: `tools/mischief/mk.cjs` and `flights.ts`.
