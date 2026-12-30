@@ -323,6 +323,11 @@ export const LOOKS: Record<string, FigureLook> = {
   castle_visitor0: { ...CIVILIAN, id: 'castle_visitor0', height: 1.76, coatColour: 0x4f5d6b, coatDark: 0x3c4753, legColour: 0x5a5448, hat: 'trilby', hair: PAL.hairGrey, moustache: 1, glasses: true, left: 'camera' },
   castle_visitor1: { ...TOWNSWOMAN, id: 'castle_visitor1', height: 1.6, hem: 0.52, coatColour: 0x9a4b3c, coatDark: 0x7c3a2e, legColour: 0x3a3330, band: 0xd9c9a0, hair: PAL.hairBrown, left: 'basket' },
   // The Colonel's photographer: a sports jacket over a black polo neck, spectacles, a box camera on its strap.
+  // handoff: (cove) Bayard's Cove in free flight (game/cove.ts): the boatman, the private, the neighbour, the lieutenant.
+  cove_boatman: { ...CIVILIAN, id: 'cove_boatman', height: 1.68, girth: 1.04, belly: 0.3, coat: 'jersey', tie: undefined, hat: 'flat', coatColour: 0x2f4a63, coatDark: 0x24394e, legColour: 0x4a4438, seaBoots: true, hair: PAL.hairGrey, skin: PAL.skinRuddy, brows: -0.2, moustache: 2, pipe: true, right: undefined },
+  cove_private: { ...SOLDIER, id: 'cove_private', height: 1.77, girth: 0.9, hair: PAL.hairFair, skin: PAL.skinPale, brows: -0.4, ears: 1.35, nose: 1.1, jaw: 0.9, rolledSleeves: true, capBack: 0.25, right: undefined },
+  cove_neighbour: { ...TOWNSWOMAN, id: 'cove_neighbour', height: 1.6, girth: 1.06, belly: 0.3, coat: 'blouse', coatColour: 0xc9b06a, coatDark: 0xa99253, legColour: 0x6d7f86, band: 0x3d6b58, hair: PAL.hairBrown, apron: true, rolledSleeves: true },
+  cove_lieutenant: { ...OFFICER, id: 'cove_lieutenant', height: 1.8, girth: 0.86, hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.3, glasses: true, nose: 1.15, jaw: 0.9, left: 'clipboard' },
   photographer: { ...CIVILIAN, id: 'photographer', height: 1.75, girth: 0.9, belly: 0, coatColour: 0x5c5a4a, coatDark: 0x48463a, tie: undefined, polo: 0x1e1f22, hat: 'none', hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.1, moustache: 0, glasses: true, left: 'camera' },
   // Pte Borovsky of the Anti-Gull Section: the same man, with a shrimp net instead of his mug.
   borovsky_net: { ...SOLDIER, id: 'borovsky_net', height: 1.69, girth: 1.3, shoulders: 1.08, belly: 1, skin: PAL.skinRuddy, hair: PAL.hairDark, brows: -0.7, moustache: 1, face: 1.1, capBack: 0.32, jowl: true, cheeks: true, nose: 1.15, jaw: 1.12, right: 'net' },
@@ -1536,6 +1541,8 @@ export interface FigurePose {
   capOff?: boolean;
   /** (sitting2) An umbrella in his left hand: 0 furled at the slope, 1 up over his head; undefined, none. */
   brolly?: number;
+  /** (interiors) What his hands are on at his own place (drawing only: tasks.ts). */
+  task?: Task | undefined;
 }
 
 /** What a person remembers between frames. */
@@ -1608,9 +1615,48 @@ function holdLevel(p: P, chain: readonly number[], prop: number, rx: number, ry:
   p.q[prop]!.copy(QA.invert().multiply(QB));
 }
 
-/** Standing: weight on one leg and then the other, breathing, arms loose. */
+/**
+ * (interiors) What the hands of somebody standing idle are at, for some seconds at a time: hanging, clasped behind, a thumb
+ * in the belt, clasped before, at the back of the neck. `right`, `left`: which are free.
+ */
+function habit(p: P, t: number, seed: number, right: boolean, left: boolean): void {
+  if (!left) return;
+  const every = 9 + (seed * 7) % 5;
+  const at = t / every + seed * 13;
+  const n = Math.floor(at);
+  // (Eased out of one and into the next: hanging in between.)
+  const into = sstep(0, 0.09, at - n) * (1 - sstep(0.91, 1, at - n));
+  const pick = Math.floor(hashOf(n * 7.13 + seed * 91.7) * 5);
+  const put = (i: number, raise: number, out: number, twist: number, flex: number, bend: number) => {
+    arm(p, i, mix(0.05, raise, into), mix(0.075, out, into), mix(0.15, twist, into));
+    fore(p, i, mix(0.2, flex, into));
+    hand(p, i, mix(0.12, bend, into));
+  };
+  if (pick === 1 && right) {
+    put(0, -0.34, 0.2, 1.72, 0.82, 0.1);
+    put(1, -0.4, 0.2, 1.72, 0.9, 0.1);
+    p.rot('chest', 0.02 * into, 0, 0);
+  } else if (pick === 2) put(0, -0.34, 0.5, 0.95, 1.2, 0.3);
+  else if (pick === 3 && right) {
+    put(0, 0.24, 0.1, 0.95, 0.72, 0.15);
+    put(1, 0.28, 0.1, 0.95, 0.8, 0.15);
+  } else if (pick === 4 && right) {
+    // A hand to the back of his neck, and down again.
+    const up = bumpy(Math.min(1, Math.max(0, ((at - n) * every - 2) / 3.4)));
+    arm(p, 1, mix(0.05, 1.5, up), mix(0.075, 0.75, up), mix(0.15, 0.3, up));
+    fore(p, 1, mix(0.2, 2.35, up));
+  }
+}
+const hashOf = (x: number) => {
+  const h = Math.sin(x * 127.1 + 11.7) * 43758.5453;
+  return h - Math.floor(h);
+};
+
+/** Standing: weight on one leg and then the other (held a while, not a pendulum), breathing, arms loose. */
 function stand(p: P, t: number, seed: number, stiff: number): void {
-  const sway = Math.sin(t * 0.55 + seed * 6) * (1 - stiff);
+  // (interiors) His weight stays where he has put it, then goes over: a plain sine rocked him like a boat.
+  const swing = Math.sin(t * 0.42 + seed * 6 + Math.sin(t * 0.13 + seed * 4));
+  const sway = (swing / Math.sqrt(0.16 + 0.84 * swing * swing)) * (1 - stiff) * 1.12;
   const breath = Math.sin(t * 1.6 + seed * 3);
   p.move('pelvis', sway * 0.02, -Math.abs(sway) * 0.006, 0);
   p.rot('pelvis', 0, 0, -sway * 0.035);
@@ -1691,7 +1737,7 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
   const seed = st.seed;
   const since = st.since;
   const anim = f.anim;
-  if (anim === 'sit') st.seated = true;
+  if (anim === 'sit' || anim === 'ponder' || anim === 'draught' || anim === 'fold' || anim === 'guard') st.seated = true;
   else if (!(anim === 'flail' && !f.moving)) st.seated = false;
   let headYaw = f.headYaw;
   let headPitch = Math.max(-0.5, Math.min(0.7, f.headPitch)) * 0.85;
@@ -1748,7 +1794,10 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
   // ---- what he is doing
   switch (anim) {
     case 'idle':
-      if (!f.moving) headYaw += Math.sin(t * 0.37 + seed * 9) * 0.16;
+      if (!f.moving) {
+        headYaw += Math.sin(t * 0.37 + seed * 9) * 0.16;
+        if (!f.running && !look.instrument) habit(pose, t, seed, !rifle && !f.mug && look.right !== 'net' && look.right !== 'towel', look.left === undefined && f.brolly === undefined);
+      }
       break;
     case 'attention':
     case 'play':
@@ -1949,6 +1998,44 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
         headPitch -= 0.2 - bite * 0.1;
       }
       break;
+    // handoff: (cove) Seated at a board (game/cove.ts): thinking about it, chin on a fist; reaching over it; a hand
+    // over what is his to mind; and folding a form small in both hands.
+    case 'ponder':
+      pose.rot('spine', -0.22, 0, 0);
+      arm(pose, 1, 0.5, 0.02, 0.46);
+      fore(pose, 1, 2.3 + Math.sin(t * 0.7 + seed * 5) * 0.03);
+      arm(pose, 0, 0.5, 0.05, 0.5);
+      fore(pose, 0, 1.15);
+      headPitch -= 0.26;
+      headYaw += Math.sin(t * 0.5 + seed * 7) * 0.09;
+      break;
+    case 'draught': {
+      const over = sstep(0, 0.7, since) * (1 - sstep(2.2, 2.9, since));
+      pose.rot('spine', -0.2 - over * 0.16, 0, 0);
+      arm(pose, 1, mix(0.6, 1.15, over), 0.02, 0.2);
+      fore(pose, 1, mix(1.5, 0.35, over));
+      hand(pose, 1, -0.25 * over);
+      arm(pose, 0, 0.5, 0.05, 0.5);
+      fore(pose, 0, 1.15);
+      headPitch -= 0.32;
+      break;
+    }
+    case 'guard':
+      pose.rot('spine', -0.16, 0, 0);
+      pose.rot('chest', -0.05, 0.5, 0, 'YXZ');
+      arm(pose, 0, 0.7, 0.75, 0);
+      fore(pose, 0, 0.3);
+      arm(pose, 1, 0.5, 0.05, 0.5);
+      fore(pose, 1, 1.15);
+      break;
+    case 'fold':
+      pose.rot('spine', -0.24, 0, 0);
+      for (let i = 0; i < 2; i++) {
+        arm(pose, i, 0.55 + Math.sin(t * 1.9 + i * 1.6) * 0.05, 0.02, 0.5);
+        fore(pose, i, 1.45 + Math.sin(t * 2.7 + i * 2.2) * 0.1);
+      }
+      headPitch -= 0.42;
+      break;
     case 'stir': {
       pose.rot('spine', -0.16, 0, 0);
       arm(pose, 1, 0.95 + Math.cos(t * 3) * 0.1, 0.02 + Math.sin(t * 3) * 0.16, 0.2);
@@ -2040,6 +2127,8 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
     default:
       break;
   }
+  if (f.task && !f.moving) headRoll = taskPose(pose, f.task, t, f);
+  if (f.task && !f.moving) headPitch = TASK_LOOKS[f.task];
 
   // ---- what he has in his hands
   if (rifle && (anim === 'march' || anim === 'attention' || anim === 'idle' || anim === 'salute') && !f.running) {
@@ -2157,6 +2246,77 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
   }
   if (look.left === 'boxfile' || look.left === 'handset') pose.scale('propL', f.held ? 1 : 0.0001);
   pose.scale('hat', Math.max(0.0001, st.cap));
+}
+
+/** (interiors) What a named man's hands are on, at a place of his own (tasks.ts says who and when). */
+export type Task = 'dial' | 'log' | 'letter' | 'planes' | 'behind' | 'finger';
+/** Where each has him look, above level (rad). */
+const TASK_LOOKS: Record<Task, number> = { dial: -0.12, log: -0.5, letter: -0.5, planes: 0.08, behind: 0.06, finger: 0.1 };
+
+/** The pose of a task, over his standing; how far his head is on one side comes back. */
+function taskPose(p: P, task: Task, t: number, f: FigurePose): number {
+  // (Written in strokes: some, and then a think.)
+  const pen = Math.max(0, Math.sin(t * 0.7)) * Math.sin(t * 9);
+  switch (task) {
+    case 'dial':
+      // Listening: one hand on the tuning, a hair this way and that; the other flat on the log; his head on one side.
+      p.rot('spine', -0.13, 0, 0);
+      arm(p, 0, 1.02 + Math.sin(t * 0.6) * 0.02, 0.1, 0.1);
+      fore(p, 0, 0.52);
+      hand(p, 0, -0.25, Math.sin(t * 0.9) * 0.35);
+      arm(p, 1, 0.5, 0.26, -0.15);
+      fore(p, 1, 0.82);
+      hand(p, 1, -0.35);
+      return 0.16 + Math.sin(t * 0.5) * 0.05;
+    case 'log':
+      p.rot('spine', -0.2, 0, 0);
+      arm(p, 1, 0.55 + pen * 0.012, 0.24 + pen * 0.02, -0.12);
+      fore(p, 1, 0.85 + pen * 0.03);
+      hand(p, 1, -0.1, 0.3);
+      arm(p, 0, 0.62, 0.08, 0.35);
+      fore(p, 0, 0.7);
+      hand(p, 0, -0.35);
+      return 0.05;
+    case 'letter':
+      // Bent over the mess table on one hand, writing home with the other.
+      p.rot('spine', -0.34, 0, 0);
+      p.rot('chest', -0.1, 0, 0);
+      arm(p, 0, 0.72, 0.16, 0.1);
+      fore(p, 0, 0.3);
+      hand(p, 0, -0.75);
+      arm(p, 1, 0.78 + pen * 0.012, 0.06, 0.25 + pen * 0.03);
+      fore(p, 1, 0.66 + pen * 0.03);
+      hand(p, 1, -0.15, 0.3);
+      return -0.1;
+    case 'planes': {
+      // A hand on each of the planes' wheels, easing one as he eases the other back.
+      const e = Math.sin(t * 0.45) * 0.09;
+      for (let i = 0; i < 2; i++) {
+        arm(p, i, 0.72 + e * sgn(i), 0.2, 0.05);
+        fore(p, i, 0.42 - e * sgn(i));
+        hand(p, i, 0.15);
+      }
+      return 0;
+    }
+    case 'finger': {
+      // He reads it with a finger, word by word, and goes back over it; the other hand behind him.
+      const along = ((t % 4.2) / 4.2 - 0.5) * (t % 4.2 < 3.6 ? 1 : -6 * ((t % 4.2) / 4.2 - 0.92));
+      arm(p, 1, 1.32, 0.04 - along * 0.12, 0.05);
+      fore(p, 1, 0.32);
+      hand(p, 1, 0);
+      arm(p, 0, -0.36, 0.2, 1.72);
+      fore(p, 0, 0.85);
+      return 0.04;
+    }
+    case 'behind':
+      for (let i = 0; i < 2; i++) {
+        arm(p, i, -0.34 - i * 0.06, 0.2, 1.72);
+        fore(p, i, 0.82 + i * 0.08);
+        hand(p, i, 0.1);
+      }
+      p.rot('chest', f.mug ? 0 : 0.03, 0, 0);
+      return 0;
+  }
 }
 
 /** 0 → 1 → 0 over [0, 1]. */

@@ -126,8 +126,6 @@ export function bridge1967(): THREE.Group {
   // Names the traffic view would read as its own ramps and lights: kept apart (the sync below moves them).
   no7.traverse((o) => {
     if (o.name === 'ramp-k' || o.name === 'ramp-d' || o.name === 'ramp-body' || o.name === 'lights') o.name = `no7:${o.name}`;
-    // The chalk circle is File 5's alone.
-    if (o instanceof THREE.Mesh && o.geometry instanceof THREE.RingGeometry) o.visible = false;
   });
   g.add(no7);
   g.add(bowWave(blunt(6, HALF_LEN - 0.95), 7, { double: true, heap: 2 }));

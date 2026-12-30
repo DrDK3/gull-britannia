@@ -14,7 +14,7 @@
  * Inside: steel rooms, each compartment's walls, deckhead and plates on their inner faces (from outside the hull
  * hides them), cream paint on riveted plates with a grey dado, a frame every 1.2 m with knees at the deckhead, the
  * pipe run to port with its flanges and hangers, more pipes and cables to starboard with their valves, gauges where
- * men read them, and caged lamps whose pools of light are baked into the paint. One lamplit mesh.
+ * men read them. Her light, her paint and what her crew have left about are in s197Below.ts. One mesh, lit once.
  *
  * Looking down the loading hatch or the tower's shaft from outside shows the boat, not the river: a stencil mask over
  * each opening keeps the water's surface out (as SailSim's boats do).
@@ -23,8 +23,10 @@ import * as THREE from 'three';
 import type { Prop } from '../game/mission';
 import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, HATCH, INSIDE, M4_WATER, PIPES, RAMP, SHAFT, SPOT, TOWER } from '../game/m4boat';
 import { Mesher } from './props';
-import { Atlas, bake, cellGrid, handwheel, hash, lampLitMaterial, letter, meshOf, paintedMaterial, quad, sagging, steps, waterMask, whiteTexel, type Bulb } from './art4';
-import { RIG_LAMP } from './rig';
+import { Atlas, handwheel, hash, lampLitMaterial, letter, meshOf, paintedMaterial, quad, sagging, steps, waterMask, whiteTexel } from './art4';
+import { glowGlass, hangLamps, layShell, leaveThings, lightBelow, paintBelow } from './s197Below';
+import { roomMaterial, type Box } from './roomlight';
+import { RIG_LAMP, setMenLight } from './rig';
 import { Cast, LOOKS, type FigureLook } from './figures';
 import { flip } from './shapes';
 import { sleepingDachshund } from './dachshund';
@@ -445,90 +447,8 @@ function skin(): Atlas {
 let INNER: Atlas | undefined;
 function inner(): Atlas {
   if (INNER) return INNER;
-  const a = new Atlas(1024, 1024);
-  a.region('plate', 0, 0, 128, 128, (c, w, h) => {
-    c.fillStyle = '#7a7e7f';
-    c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#9da1a2';
-    c.lineWidth = 4;
-    for (let i = 0; i < w; i += 21)
-      for (let j = 0; j < h; j += 21) {
-        c.beginPath();
-        const flip = ((i + j) / 21) % 2;
-        c.moveTo(i + 4, j + (flip ? 14 : 4));
-        c.lineTo(i + 14, j + (flip ? 4 : 14));
-        c.stroke();
-      }
-    c.fillStyle = '#3e4142';
-    c.fillRect(0, 0, w, 3);
-    c.fillRect(0, 0, 3, h);
-    c.fillStyle = 'rgba(60,40,20,0.15)';
-    c.fillRect(0, 0, w, h);
-  });
-  const wall = (fill: string, dado: string) => (c: CanvasRenderingContext2D, w: number, h: number) => {
-    // 1.2 m along by 2.6 m up: the plates, a seam at mid height, rivets down the frame's line, a grey dado.
-    c.fillStyle = fill;
-    c.fillRect(0, 0, w, h);
-    const vy = (m: number) => h * (1 - m / 2.6);
-    c.fillStyle = dado;
-    c.fillRect(0, vy(0.45), w, h - vy(0.45));
-    c.fillStyle = 'rgba(0,0,0,0.35)';
-    c.fillRect(0, vy(0.45), w, 2);
-    c.fillStyle = 'rgba(0,0,0,0.16)';
-    c.fillRect(0, vy(1.35), w, 2);
-    c.fillRect(w / 2, vy(2.6), 2, vy(1.35) - vy(2.6));
-    c.fillStyle = 'rgba(0,0,0,0.28)';
-    for (let y = 6; y < h; y += 13) {
-      c.beginPath();
-      c.arc(9, y, 2.4, 0, Math.PI * 2);
-      c.fill();
-    }
-    for (let x = 6; x < w; x += 13) {
-      c.beginPath();
-      c.arc(x, vy(1.35) - 6, 2.2, 0, Math.PI * 2);
-      c.fill();
-    }
-    // Grime towards the plates, and a weep of rust here and there.
-    const g = c.createLinearGradient(0, vy(0.9), 0, h);
-    g.addColorStop(0, 'rgba(40,30,20,0)');
-    g.addColorStop(1, 'rgba(40,30,20,0.3)');
-    c.fillStyle = g;
-    c.fillRect(0, vy(0.9), w, h - vy(0.9));
-    for (let i = 0; i < 3; i++) {
-      const x = 30 + hash(i + 17) * (w - 60);
-      const gg = c.createLinearGradient(0, vy(1.35), 0, vy(0.6));
-      gg.addColorStop(0, 'rgba(120,70,30,0.35)');
-      gg.addColorStop(1, 'rgba(120,70,30,0)');
-      c.fillStyle = gg;
-      c.fillRect(x, vy(1.35), 3, vy(0.6) - vy(1.35));
-    }
-  };
-  a.region('wall', 128, 0, 192, 416, wall('#e3dcc2', '#7d7b70'));
-  a.region('wallG', 320, 0, 192, 416, wall('#b5c4ae', '#6c7468'));
-  a.region('head', 512, 0, 192, 256, (c, w, h) => {
-    c.fillStyle = '#e0d8bd';
-    c.fillRect(0, 0, w, h);
-    // Cork lagging: a fine speckle, and the seam of the frame.
-    for (let i = 0; i < 900; i++) {
-      c.fillStyle = `rgba(120,95,60,${0.15 + 0.2 * hash(i)})`;
-      c.fillRect(hash(i + 1) * w, hash(i + 2) * h, 2, 2);
-    }
-    c.fillStyle = 'rgba(0,0,0,0.18)';
-    c.fillRect(0, 0, 3, h);
-  });
-  a.region('bulk', 704, 0, 192, 160, (c, w, h) => {
-    c.fillStyle = '#d6ceb2';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#7d7b70';
-    c.fillRect(0, h * (1 - 0.45 / 2.6), w, h);
-    c.fillStyle = 'rgba(0,0,0,0.25)';
-    for (let x = 8; x < w; x += 12) {
-      c.beginPath();
-      c.arc(x, h * 0.5, 2, 0, Math.PI * 2);
-      c.fill();
-    }
-    c.fillRect(0, h * 0.5 + 6, w, 2);
-  });
+  // (interiors) The first 1024 square is as it was; the rest is what she is painted with below (s197Below.ts).
+  const a = new Atlas(2048, 2048);
   const dial = (red: boolean) => (c: CanvasRenderingContext2D, w: number) => {
     const r = w / 2;
     c.fillStyle = '#1d1d1b';
@@ -646,7 +566,8 @@ function inner(): Atlas {
       c.fillRect(hash(i) * w, hash(i + 3) * h, 2, 20 + 40 * hash(i + 5));
     }
   });
-  whiteTexel(a);
+  paintBelow(a);
+  whiteTexel(a.bleed());
   INNER = a;
   return a;
 }
@@ -1107,14 +1028,6 @@ function buildOutside(moored: boolean): { geometry: THREE.BufferGeometry; solid:
 // ------------------------------------------------------------------ inside
 
 const WALL_TILE = 1.2;
-const frac = (x: number, p: number) => ((x % p) + p) % p;
-
-/** Where the lamps are: under the deckhead every 2.6 m, a little to starboard of the passage. */
-function bulbs(): Bulb[] {
-  const out: Bulb[] = [];
-  for (const k of COMPARTMENTS) for (let a = k.a0 + 1.2; a < k.a1 - 0.6; a += 2.6) out.push({ x: 0.55, y: Y(CEIL) - 0.16, z: -a, r: 1.7, k: 1.05 });
-  return out;
-}
 
 /**
  * A crate: planks, battens and the stencil on its two long faces (the `crate` region; its ends, top and foot are bare).
@@ -1173,91 +1086,23 @@ function buildInside(m: Mesher, ia: Atlas): void {
   const hh = CEIL - FLOOR;
   const inHatch = (a: number, c: number) => a > HATCH.a0 && a < HATCH.a1 && c > HATCH.c0 && c < HATCH.c1;
   const inShaft = (a: number, c: number) => a > SHAFT.a0 && a < SHAFT.a1 && c > SHAFT.c0 && c < SHAFT.c1;
+  // (Her walls, deck, deckhead, bulkheads and table tops are the shell: s197Below.ts layShell.)
   for (const k of COMPARTMENTS) {
-    const green = k.id === 'control' || k.id === 'wireless';
-    const region = green ? 'wallG' : 'wall';
-    const A = steps(k.a0, k.a1, 0.4);
-    // The walls, in cells (for the baked light), the tile 1.2 m along.
-    const H = steps(FLOOR, CEIL, 0.65);
-    const wallUv = (a0: number, a1: number, h0: number, h1: number) => {
-      const u0 = frac(a0, WALL_TILE) / WALL_TILE;
-      return [u0, (h0 - FLOOR) / hh, u0 + (a1 - a0) / WALL_TILE, (h1 - FLOOR) / hh] as const;
-    };
-    cellGrid(m, C.white, A, H, (a, h) => P(a, w, h), [-1, 0, 0], ia, region, wallUv);
-    cellGrid(m, C.white, A, H, (a, h) => P(a, -w, h), [1, 0, 0], ia, region, wallUv);
-    // The plates and the deckhead (holes for the hatch and the shaft).
-    const Ah = steps(k.a0, k.a1, 0.4, [HATCH.a0, HATCH.a1, SHAFT.a0, SHAFT.a1]);
-    const Cf = steps(-w, w, 0.4);
-    const Cc = steps(-w, w, 0.4, [HATCH.c0, HATCH.c1, SHAFT.c0, SHAFT.c1]);
-    cellGrid(m, C.white, A, Cf, (a, c) => P(a, c, FLOOR), [0, 1, 0], ia, 'plate');
-    cellGrid(
-      m,
-      C.white,
-      Ah,
-      Cc,
-      (a, c) => P(a, c, CEIL),
-      [0, -1, 0],
-      ia,
-      'head',
-      (a0, a1, c0, c1) => {
-        const u0 = frac(a0, WALL_TILE) / WALL_TILE;
-        return [u0, (c0 + w) / (2 * w), u0 + (a1 - a0) / WALL_TILE, (c1 + w) / (2 * w)];
-      },
-      (a, c) => inHatch(a, c) || inShaft(a, c),
-    );
     // Frames: a rib up each side every 1.2 m, a beam across the deckhead, a knee in each upper corner.
     for (let a = Math.ceil(k.a0 / WALL_TILE) * WALL_TILE; a < k.a1; a += WALL_TILE) {
       if (a - k.a0 < 0.25 || k.a1 - a < 0.25) continue;
+      const rib = k.id === 'control' || k.id === 'wireless' ? 0x93a78f : C.creamDark;
       for (const s of [-1, 1]) {
-        m.box(C.creamDark, 0.07, hh - 0.45, 0.09, s * (w - 0.035), fy + 0.45 + (hh - 0.45) / 2, -a);
-        m.box(C.creamDark, 0.06, 0.42, 0.09, s * (w - 0.17), cy - 0.17, -a, 0, 0, s * (Math.PI / 4));
+        // (interiors) Down to the plates, and in the two paints of the wall behind it: they ended in the air at the old dado.
+        m.box(rib, 0.07, hh - 0.92, 0.09, s * (w - 0.035), fy + 0.92 + (hh - 0.92) / 2, -a);
+        m.box(rib === C.creamDark ? 0x525c55 : 0x3f4d44, 0.075, 0.92, 0.095, s * (w - 0.036), fy + 0.46, -a);
+        m.box(rib, 0.06, 0.42, 0.09, s * (w - 0.17), cy - 0.17, -a, 0, 0, s * (Math.PI / 4));
       }
-      if (!inHatch(a, 0) && !inShaft(a, 0)) m.box(C.creamDark, 2 * w, 0.1, 0.09, 0, cy - 0.05, -a);
-    }
-    // The lamps: a fitting on the deckhead, the bulb, and a wire cage round it.
-    for (let a = k.a0 + 1.2; a < k.a1 - 0.6; a += 2.6) {
-      const x = 0.55;
-      m.post(C.iron, 0.07, 0.07, cy - 0.06, cy, x, -a, 10);
-      m.add(new THREE.SphereGeometry(0.055, 8, 6).scale(1, 1.25, 1).translate(x, cy - 0.15, -a), 0xffffff);
-      for (let q = 0; q < 4; q++) {
-        const t = (q / 4) * Math.PI * 2;
-        m.rod(C.iron, 0.006, [x + Math.cos(t) * 0.07, cy - 0.06, -a + Math.sin(t) * 0.07], [x + Math.cos(t) * 0.075, cy - 0.24, -a + Math.sin(t) * 0.075], 3);
-      }
-      m.add(new THREE.TorusGeometry(0.075, 0.007, 3, 12).rotateX(Math.PI / 2).translate(x, cy - 0.16, -a), C.iron);
-      m.add(new THREE.TorusGeometry(0.075, 0.007, 3, 12).rotateX(Math.PI / 2).translate(x, cy - 0.24, -a), C.iron);
+      if (!inHatch(a, 0) && !inShaft(a, 0)) m.box(rib, 2 * w, 0.1, 0.09, 0, cy - 0.05, -a);
     }
   }
   // Bulkheads: a round door in each, the pipe run's gap, rivets and a sill; the after end has neither.
   for (const [i, k] of COMPARTMENTS.entries()) {
-    const sh = new THREE.Shape();
-    sh.moveTo(-w, fy);
-    sh.lineTo(w, fy);
-    sh.lineTo(w, cy);
-    sh.lineTo(-w, cy);
-    sh.closePath();
-    if (i > 0) {
-      const door = new THREE.Path();
-      door.absellipse(0, fy + 0.92, 0.5, 0.64, 0, Math.PI * 2, false, 0);
-      sh.holes.push(door);
-      const gap = new THREE.Path();
-      gap.moveTo(PIPES.c0 - 0.05, Y(PIPES.bottom));
-      gap.lineTo(PIPES.c0 - 0.05, cy - 0.02);
-      gap.lineTo(PIPES.c1 + 0.05, cy - 0.02);
-      gap.lineTo(PIPES.c1 + 0.05, Y(PIPES.bottom));
-      gap.closePath();
-      sh.holes.push(gap);
-    }
-    for (const face of [1, -1]) {
-      const g = new THREE.ShapeGeometry(sh, 24);
-      const uv = g.getAttribute('uv');
-      for (let q = 0; q < uv.count; q++) {
-        const [u, v] = ia.uv('bulk', (uv.getX(q) + w) / (2 * w), (uv.getY(q) - fy) / hh);
-        uv.setXY(q, u, v);
-      }
-      if (face < 0) flip(g);
-      g.translate(0, 0, -k.a0 + face * 0.01);
-      m.add(g, C.white, undefined, { uv: 'own' });
-    }
     if (i > 0) {
       // The door's frame, its sill, the dogs round it and the hinge.
       for (const face of [1, -1]) {
@@ -1272,28 +1117,6 @@ function buildInside(m: Mesher, ia: Atlas): void {
   }
   // The forward end: four tube doors, two shut and two open (tube three on the potatoes, four on the onions).
   const fwd = 24;
-  const sh = new THREE.Shape();
-  sh.moveTo(-w, fy);
-  sh.lineTo(w, fy);
-  sh.lineTo(w, cy);
-  sh.lineTo(-w, cy);
-  sh.closePath();
-  for (const [c, h] of [
-    [-0.55, FLOOR + 0.55],
-    [0.55, FLOOR + 0.55],
-  ] as const) {
-    const ph = new THREE.Path();
-    ph.absellipse(c, Y(h), 0.3, 0.3, 0, Math.PI * 2, false, 0);
-    sh.holes.push(ph);
-  }
-  const fg = new THREE.ShapeGeometry(sh, 20);
-  const fuv = fg.getAttribute('uv');
-  for (let q = 0; q < fuv.count; q++) {
-    const [u, v] = ia.uv('bulk', (fuv.getX(q) + w) / (2 * w), (fuv.getY(q) - fy) / hh);
-    fuv.setXY(q, u, v);
-  }
-  fg.translate(0, 0, -fwd);
-  m.add(fg, C.white, undefined, { uv: 'own' });
   for (const [c, h, open] of [
     [-0.55, FLOOR + 0.55, 'potato'],
     [0.55, FLOOR + 0.55, 'onion'],
@@ -1476,8 +1299,6 @@ function buildInside(m: Mesher, ia: Atlas): void {
   m.add(new THREE.TorusGeometry(0.28, 0.025, 6, 20).rotateY(Math.PI / 2).translate(-1.3, cy - 0.45, 2.9), C.brass);
   m.rod(C.black, 0.012, [set.c1, Y(dk.top) + 0.5, -2.6], [-1.0, Y(dk.top) + 0.05, -2.8], 4);
   m.add(new THREE.TorusGeometry(0.07, 0.015, 4, 10).rotateY(Math.PI / 2).translate(-1.05, Y(dk.top) + 0.12, -3.2), C.black);
-  const log = FITTINGS.find((f) => f.id === 'desk')!;
-  void log;
   const ct = FITTINGS.find((f) => f.id === 'cipherTable')!;
   m.box(C.wood, ct.c1 - ct.c0, 0.05, ct.a1 - ct.a0, (ct.c0 + ct.c1) / 2, Y(ct.top) - 0.025, -(ct.a0 + ct.a1) / 2);
   for (const da of [0.08, ct.a1 - ct.a0 - 0.08]) m.box(C.woodDark, ct.c1 - ct.c0 - 0.1, ct.top - FLOOR - 0.05, 0.05, (ct.c0 + ct.c1) / 2, fy + (ct.top - FLOOR - 0.05) / 2, -(ct.a0 + da));
@@ -1522,9 +1343,10 @@ function buildInside(m: Mesher, ia: Atlas): void {
     handwheel(m, C.iron, r, [w - 0.36, fy + 1.0, -a], 'x', 6);
     gauge(m, ia, [w - 0.06, fy + 1.75, -a], 0.17, 'x-', a > -13);
   }
-  // The gauge board along the starboard wall.
-  m.box(0x4a5446, 0.06, 1.0, 3.2, w - 0.04, fy + 1.65, 10.4);
-  for (let q = 0; q < 10; q++) gauge(m, ia, [w - 0.08, fy + 1.4 + (q % 2) * 0.4, -(9.0 + Math.floor(q / 2) * 0.62)], q % 3 === 0 ? 0.13 : 0.09, 'x-', q % 4 === 1);
+  // The gauge board along the starboard wall, proud of the frames, with its ten gauges on it (interiors: they hung in the
+  // crew space, a sign the wrong way about, and the frames cut the blank board in four).
+  m.box(0x4a5446, 0.12, 1.0, 3.2, w - 0.06, fy + 1.65, 10.4);
+  for (let q = 0; q < 10; q++) gauge(m, ia, [w - 0.13, fy + 1.4 + (q % 2) * 0.4, 9.15 + Math.floor(q / 2) * 0.62], q % 3 === 0 ? 0.13 : 0.09, 'x-', q % 4 === 1);
   // The lever marked ALARM (its handle moves: separate), its base and its sign.
   const lv = SPOT.lever;
   m.box(C.red, 0.08, 0.3, 0.2, lv.c - 0.04, Y(lv.h), -lv.a);
@@ -1570,13 +1392,7 @@ function buildInside(m: Mesher, ia: Atlas): void {
 
 /** The bulbs, glowing: bright vertex colours in the lamplit material (which glows in proportion to its colour). */
 function glowBulbs(m: Mesher, inside: boolean): void {
-  if (inside)
-    for (const b of bulbs()) {
-      const g = new THREE.SphereGeometry(0.05, 8, 6).scale(1, 1.25, 1).translate(b.x, b.y + 0.01, b.z);
-      const col = new Float32Array(g.getAttribute('position').count * 3).fill(4);
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      m.add(g, null);
-    }
+  if (inside) glowGlass(m);
   // The bridge lamp (lit at dusk as in the old drawing; small and steady).
   const g = new THREE.SphereGeometry(0.12, 10, 8).translate(...P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.25));
   const col = new Float32Array(g.getAttribute('position').count * 3);
@@ -1585,8 +1401,36 @@ function glowBulbs(m: Mesher, inside: boolean): void {
   m.add(g, null);
 }
 
+/** (interiors) Her inside as it is drawn: laid, lit and painted once for the page, and kept. */
+interface Below {
+  along: readonly THREE.Vector3[];
+  geometry: THREE.BufferGeometry;
+  material: THREE.MeshStandardMaterial;
+  /** A part built about its own origin, lit where it stands (`at`, in her frame). */
+  lit(g: THREE.BufferGeometry, at: THREE.Vector3): THREE.BufferGeometry;
+}
+let BELOW_DECKS: Below | undefined;
+function BELOW(): Below {
+  if (BELOW_DECKS) return BELOW_DECKS;
+  const m = new Mesher();
+  const ia = inner();
+  buildInside(m, ia);
+  hangLamps(m);
+  const small: Box[] = [];
+  leaveThings(m, ia, small);
+  const glass = new Mesher();
+  glowBulbs(glass, true);
+  const lit = lightBelow(layShell(ia), m.build(), glass.build(), small);
+  const material = roomMaterial(ia.texture(), lit.sheet, 1, 0.03);
+  material.name = 's197-below';
+  BELOW_DECKS = { geometry: shared(lit.geometry), material: shared(material), lit: lit.part, along: lit.along };
+  return BELOW_DECKS;
+}
+
 /** The moving parts inside: the samovar (and its tea), the lever, the machine's wheel. */
-function movingParts(g: THREE.Group, T: ReturnType<typeof MAT>): void {
+function movingParts(g: THREE.Group, T: ReturnType<typeof MAT>, below: Below): void {
+  /** A part that moves, lit where it stands when it is still. */
+  const part = (m: Mesher, at: THREE.Vector3, name: string, shadow = true) => meshOf(below.lit(m.build(), at), below.material, name, shadow);
   const sam = new THREE.Group();
   sam.name = 'samovar';
   sam.position.copy(L(SPOT.samovar.a, SPOT.samovar.c, SPOT.samovar.h));
@@ -1597,7 +1441,7 @@ function movingParts(g: THREE.Group, T: ReturnType<typeof MAT>): void {
   sm.post(C.black, 0.03, 0.03, 0.5, 0.6, 0, 0, 8);
   sm.add(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6).rotateZ(Math.PI / 2).translate(0.18, 0.12, 0), C.brass);
   for (const s of [-1, 1]) sm.add(new THREE.TorusGeometry(0.05, 0.012, 4, 8, Math.PI).rotateY(Math.PI / 2).translate(0, 0.32, s * 0.17), C.black);
-  sam.add(meshOf(sm.build(), T.lit, 'samovar-body'));
+  sam.add(part(sm, sam.position, 'samovar-body'));
   g.add(sam);
   const tea = meshOf(new THREE.CircleGeometry(0.9, 20).rotateX(-Math.PI / 2), T.tea, 'tea', false);
   tea.position.copy(L(SPOT.samovar.a, -0.4, FLOOR + 0.012));
@@ -1611,13 +1455,14 @@ function movingParts(g: THREE.Group, T: ReturnType<typeof MAT>): void {
   const hm = new Mesher();
   hm.post(C.iron, 0.02, 0.02, 0, 0.32, 0, 0, 6);
   hm.add(new THREE.SphereGeometry(0.045, 8, 6).translate(0, 0.33, 0), C.red);
-  handle.add(meshOf(hm.build(), T.lit, 'lever-handle', false));
+  handle.add(part(hm, handle.position, 'lever-handle', false));
   g.add(handle);
   const wm = new Mesher();
   wm.add(new THREE.CylinderGeometry(0.06, 0.06, 0.025, 16).rotateZ(Math.PI / 2), C.brass);
-  const wheel = meshOf(wm.build(), T.lit, 'machineWheel', false);
   const mc = FITTINGS.find((f) => f.id === 'machine')!;
-  wheel.position.copy(L(SPOT.wheel.a, SPOT.wheel.c, mc.top + 0.06));
+  const home = L(SPOT.wheel.a, SPOT.wheel.c, mc.top + 0.06);
+  const wheel = part(wm, home, 'machineWheel', false);
+  wheel.position.copy(home);
   g.add(wheel);
 }
 
@@ -1670,16 +1515,14 @@ function buildSubmarine(g: THREE.Group, p: Prop): void {
   bl.rotation.x = -1.35;
   g.add(bl);
   // The lamplit inside (and the bulbs, and the bridge lamp).
-  const lit = new Mesher();
-  if (!underWay) {
-    buildInside(lit, inner());
+  const glow = new Mesher();
+  glowBulbs(glow, !underWay);
+  if (underWay) g.add(meshOf(glow.build(), T.lit, 'inside', false));
+  else {
+    const below = BELOW();
+    g.add(meshOf(below.geometry, below.material, 'inside', false));
+    movingParts(g, T, below);
   }
-  glowBulbs(lit, !underWay);
-  const geo = lit.build();
-  if (!underWay) bake(geo, bulbs(), 0.48);
-  const im = meshOf(geo, T.lit, 'inside', false);
-  g.add(im);
-  if (!underWay) movingParts(g, T);
   // Gull Britannia (agent figures2): a halo round the fin's lamp, for dusk and night.
   const halo = meshOf(new THREE.SphereGeometry(0.32, 12, 8).translate(...P(TOWER.a1 - 0.3, 0.9, BRIDGE + 1.25)), T.glow, 'finHalo', false);
   halo.renderOrder = 6;
@@ -1884,7 +1727,9 @@ export function syncM4Prop(o: THREE.Object3D, p: Prop, dt: number): void {
       BOX2.makeScale(INSIDE + 0.1, (BRIDGE - FLOOR) / 2 + 0.2, (24 + 20) / 2 + 0.2).setPosition(0, Y((FLOOR + BRIDGE) / 2), -2);
       BOX.multiplyMatrices(o.matrixWorld, BOX2).invert();
       RIG_LAMP.box.value.copy(BOX);
-      RIG_LAMP.colour.value.set(1.0, 0.8, 0.55).multiplyScalar(0.75);
+      // (interiors) By where he stands in her: the light of his own compartment (RIG_LAMP.along).
+      RIG_LAMP.colour.value.set(1, 1, 1);
+      if (BELOW_DECKS) setMenLight(BELOW_DECKS.along);
     }
   } else if (p.kind === 'stores') {
     const n = (d['n'] as number) ?? 24;

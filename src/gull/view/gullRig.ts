@@ -504,6 +504,7 @@ export interface GullAnim {
   calling?: boolean;
   /** Swallowing something. */
   eating?: boolean;
+  // handoff: (landfall) the peck at nothing, posed below.
   /** (landfall, O-128 1b) How far through a peck at nothing (0 to 1), or undefined. */
   peck?: number;
   /** Busy with the player (looking, scouting): no preening or stretching by the clock. */

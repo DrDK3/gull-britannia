@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { SITE_URL } from '../app/config';
 import type { Visitor } from '../app/device';
 import { FILM, PLAYBILL } from '../app/playbill';
+import { WHO_AND_SINCE } from '../app/since';
 import './landing.css';
 
 const BASE = import.meta.env.BASE_URL;
@@ -78,6 +79,9 @@ export function Landing({ onTry, onEvent, visitor = 'desk' }: { onTry: () => voi
           <div className="gb-landing-stamp">Section G · Most secret</div>
           <h1>Gull Britannia</h1>
           <p className="gb-landing-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
+          <p className="gb-landing-tag" data-since>
+            {WHO_AND_SINCE}
+          </p>
         </header>
         {finger && <Film />}
         <figure className="gb-landing-hero">
