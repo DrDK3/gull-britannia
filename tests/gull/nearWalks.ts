@@ -15,6 +15,7 @@ import { PAV, PAV_FLOOR, PAV_PLAN } from '../../src/gull/game/m6';
 import { Trains } from '../../src/gull/game/trains';
 import type { WeatherId } from '../../src/gull/game/weather';
 import { v3, wrapAngle, type V3 } from '../../src/gull/game/world';
+import { FORT_OPENINGS, fortOpeningAt } from '../../src/render/bayards';
 import { kingswearPlatform } from '../../src/render/landmarks67/kingswear';
 import { shedFrame } from '../../src/render/railway';
 import { realTownData } from '../fabric/realData';
@@ -336,6 +337,31 @@ export function shops(reduced = false, watch?: Watch): Walk {
 }
 
 /**
+ * Bayard's Cove Fort's yard with the cove's people in it: along the foot of the wall from gunport to gunport, looking
+ * all round at each, and at the lieutenant's table from where the lead's frame lost the gull.
+ */
+export function fort(reduced = false, watch?: Watch): Walk {
+  const w = realTown();
+  const m = new FreeFlight(w).init();
+  m.start();
+  const cam = start(m, reduced, watch);
+  const p = new Pilot(m);
+  stand(m, -288.6, -20.6, 0);
+  cam.on = true;
+  p.look(Math.atan2(4.1, 2.9), -0.12, false);
+  p.hold(1.5);
+  lookRound(p, 5);
+  let got = 0;
+  const ports = FORT_OPENINGS.filter((o) => o.kind === 'port').reverse();
+  for (const o of ports) {
+    const at = fortOpeningAt(o);
+    if (walk(p, { e: at.e + at.inn[0] * 2.4, n: at.n + at.inn[1] * 2.4 }, 14, 0.4)) got++;
+    lookRound(p, 3.5);
+  }
+  return { place: 'the fort’s yard', cam, ok: got >= 6 && m.npcs.length > 0, why: `${got} of ${ports.length} gunports, ${m.npcs.length} people` };
+}
+
+/**
  * A flight at the height people play at: from the river over the Embankment and the lower town's roofs, up Duke Street,
  * back by the Boat Float and out along the water. For the gull against what is behind her (tools/nearlens/against.cjs).
  */
@@ -355,5 +381,5 @@ export function flight(weather: WeatherId, watch?: Watch): Walk {
   return { place: `a flight over the lower town and the river (${weather})`, cam, ok: got >= way.length - 2, why: `${got} of ${way.length}` };
 }
 
-export const WALKS = { ferryExchange, ferryDeck, submarine, office, battery, carriage, canopy, market, shops } as const;
+export const WALKS = { ferryExchange, ferryDeck, submarine, office, battery, carriage, canopy, market, shops, fort } as const;
 export type WalkId = keyof typeof WALKS;

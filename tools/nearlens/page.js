@@ -15,6 +15,9 @@
       g.frozen = true;
       g.begin('keys');
       g.setCamera('chase');
+      // The picture keeps its size however slowly it is drawn here.
+      g.view.setDynamicScale(1);
+      g.view.setDynamicScale = () => {};
       g.view.renderer.domElement.classList.add('held');
     },
     // The camera of a step, by the game's own code (a frame that is not drawn).

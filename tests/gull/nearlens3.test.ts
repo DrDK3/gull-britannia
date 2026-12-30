@@ -1,5 +1,5 @@
 /**
- * (nearlens) The chase camera close to people and walls: the town's (a railway carriage and the awnings, under reduced motion),
+ * (nearlens) The chase camera close to people and walls: the town's (a railway carriage, the awnings and the fort's yard, under reduced motion),
  * walked by the pilot and read in every frame (nearWalk.ts, nearWalks.ts).
  *
  * As a tool: `NEARLENS_OUT=<file> npx vitest run tests/gull/nearlens3.test.ts` appends the table's rows to the file;
@@ -15,7 +15,7 @@ const tape = process.env.NEARLENS_TAPE;
 
 describe('the lens close to people and walls', () => {
   for (const reduced of [true])
-    for (const id of ['carriage', 'canopy', 'market', 'shops'] as const satisfies readonly WalkId[])
+    for (const id of ['carriage', 'canopy', 'market', 'shops', 'fort'] as const satisfies readonly WalkId[])
       it(`${id}${reduced ? ', reduced motion' : ''}`, () => {
         let steps: unknown[] = [];
         const w = WALKS[id](reduced, tape ? (c) => (steps = c.record()) : undefined);

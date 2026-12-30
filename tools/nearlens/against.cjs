@@ -58,7 +58,10 @@ const PRESETS = {
           await page.screenshot({ path: path.join(out, `${name}-${preset}-${r.shot.toFixed(1)}-${k}.jpg`), type: 'jpeg', quality: 90, timeout: 240000 });
           await page.evaluate(() => window.N.wear(undefined));
         }
-      if (r.looks) rows.push({ t: +r.t.toFixed(2), ...r.looks });
+      if (r.looks) {
+        rows.push({ t: +r.t.toFixed(2), ...r.looks });
+        fs.writeFileSync(path.join(out, `${name}-${preset}.json`), JSON.stringify(rows)); // (kept as it goes: a slow machine may stop it)
+      }
       if (r.done || (Date.now() - t1) / 60000 > +(process.env.MINUTES || 9)) {
         console.log(r.done ? 'done' : `time is up at ${r.t}`, 'furthest from the tape (m):', r.off.toFixed(3));
         break;
