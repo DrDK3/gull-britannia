@@ -115,6 +115,9 @@ export function quayMesh(walls: readonly QuayWall[]): THREE.Mesh {
   g.setAttribute('aQuv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.computeBoundingSphere();
+  // Gull Britannia: (the lead, C-16) the material's shader hook below is a closure of this function, and kept with it
+  // were these four lists (12 MB of plain numbers) for as long as the walls were drawn.
+  pos.length = nor.length = uv.length = col.length = 0;
   const mat = new THREE.MeshStandardMaterial({ color: 0x7a736a, vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, envMapIntensity: 0.4 });
   mat.onBeforeCompile = (shader) => {
     patinaUniforms(shader); // Gull Britannia: (patina) the stone's age, by the rule the churches have
