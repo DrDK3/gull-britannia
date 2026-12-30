@@ -221,3 +221,11 @@ Lowest sightings 3 before, 4 now; the last rung on nine starts in ten; seed 404 
 | Count | the crust at the company's feet, her at the lectern | nothing sure (she says "I am counting you" only to a gull she suspects) | Mother, 14 s after the tag: "Lieutenant Voronova counts things. Men, buns, gulls. If somebody else gives her a number, she goes and checks it." |
 
 Each is one line of colour through the mission's own `say`: into a quiet radio, dropped if stale. None is an order, a marker or a prompt. `leadins.test.ts` hears all three.
+
+## D. Decisions for the owner (each built as recommended, each open)
+
+- **D674.** The minute he will not turn his back. A diver who never waits now has the courier sent for on eight starts in ten, on the fifth to the eighth dive. Gentler is one number: `TROUBLE.sitS`.
+- **D675.** The count opens the lectern with no strike, as the samovar and the banner already do, and it is the quickest of the three: a player who knows it can finish File 2 in a minute and see no bombing. I would leave it, since a first-time player will not find it first.
+- **D676.** With the count in it, File 2's paper is her return of gulls, in place of "The Gull Question"; any other File 2 run keeps the memorandum.
+- **D677.** The other sentry takes 13 s to turn to the lectern (`COUNT.lateS`). Shorter is harder; much longer and there is no risk.
+- **D678.** Three lines of colour are the only hints. If the owner wants the chains found wholly by accident, they can go without touching anything else.

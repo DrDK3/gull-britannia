@@ -19,7 +19,7 @@ const stub = {
 };
 const SHOTS = {
   pasty: ['1a-pasty-taken', '1b-pasty-statement', '1c-pasty-table-alone'],
-  kerb: ['3a-kerb-spoilt', '3b-kerb-water', '3c-kerb-carried', '3d-kerb-board'],
+  kerb: ['3b-kerb-water', '3c-kerb-carried', '3d-kerb-board'],
   mob: ['5a-mob-bait-and-call', '5b-mob-cook'],
   bold: ['6a-bold-notice', '6b-bold-chair', '6c-bold-round-the-table', '6d-bold-mug'],
   permits: ['8a-permits-again', '8b-permits-lunch'],

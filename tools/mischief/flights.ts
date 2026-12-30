@@ -30,7 +30,22 @@ function watch(p: One['p'] | Two['p'], at: () => V3, seconds: number, until: () 
   }
   return is;
 }
+/** In low and slow from where it is, to hang about 12 m off a place at `over` metres above it, until something is so (at most `s` seconds). */
+function closeIn(p: One['p'] | Two['p'], mid: V3, until: () => boolean, over = 5, s = 12): void {
+  const g = p.g;
+  for (let i = 0; i < s * 60 && !until(); i++) {
+    const near = Math.hypot(mid.e - g.pos.e, mid.n - g.pos.n) < 13;
+    p.lookAt(mid);
+    p.step({ back: near || g.airSpeed > 8, flap: g.pos.h < mid.h + (near ? over : over - 1) });
+  }
+}
+/** So long after something is so. */
+const since = (is: () => boolean, s: number) => {
+  let n = 0;
+  return () => is() && ++n > s * 60;
+};
 const perch = (m: Any, id: string) => m.perches.find((x) => x.id === id)!;
+const far = (p: One['p'] | Two['p'], a: V3) => Math.hypot(p.g.pos.e - a.e, p.g.pos.n - a.n);
 const shown = (m: Any, id: string) => m.props.some((x) => x.id === id && x.visible !== false);
 const head = (g: { pos: V3 }) => v3(g.pos.e, g.pos.n, g.pos.h + 1.2);
 
@@ -63,22 +78,23 @@ export const FLIGHTS: Record<string, (m: never, snap: Snap) => string[]> = {
     const { p } = f;
     const K = m.trouble!.kerb.pos;
     const k = v3(K.e, K.n, K.h);
+    // From over the river, up the lane, when each thing is due.
+    const lane = (until: () => boolean, over = 5, at = k) => {
+      p.climbOut(Math.PI / 2, 22, 3);
+      p.cruiseTo(v3(k.e + 32, k.n - 1, k.h + 8), 8, 30, 20);
+      closeIn(p, at, until, over, 14);
+    };
     bomb(f, k);
-    p.landOn(perch(m, 'chimney'), 30);
-    watch(p, () => k, 2);
-    snap('3a-kerb-spoilt');
-    watch(p, () => head(m.sentry), 30, () => m.sentry.anim === 'scrub', 1.5);
+    lane(since(() => far(p, k) < 17 && m.sentry.anim === 'scrub', 0.6));
     snap('3b-kerb-water');
-    watch(p, () => head(m.sentry), 30, () => Math.hypot(m.sentry.pos.e - k.e, m.sentry.pos.n - k.n) < 2.5, 1.5);
+    closeIn(p, k, since(() => Math.hypot(m.sentry.pos.e - k.e, m.sentry.pos.n - k.n) < 2.5, 1), 5, 14);
     snap('3c-kerb-carried');
     for (let i = 0; i < 2; i++) {
-      p.takeOff();
       behind(f);
       p.circle(45, 30);
       bomb(f, k);
     }
-    p.landOn(perch(m, 'chimney'), 30);
-    watch(p, () => k, 25, () => shown(m, 'wet-paint'), 2);
+    lane(since(() => shown(m, 'wet-paint') && far(p, k) < 15, 0.4), 3.5);
     snap('3d-kerb-board');
     return p.log;
   },
@@ -95,10 +111,9 @@ export const FLIGHTS: Record<string, (m: never, snap: Snap) => string[]> = {
     watch(p, () => c.pos, 1);
     snap('5a-mob-bait-and-call');
     p.takeOff();
-    p.climbOut(p.g.yaw, 22, 5);
-    p.landOn(perch(m, 'chimney'), 30);
+    p.climbOut(Math.PI / 2, 14, 2.5);
     const cook = m.npcs.find((x) => x.id === 'cook')!;
-    watch(p, () => head(cook), 12, () => cook.anim === 'shoo', 0.8);
+    closeIn(p, head(cook), since(() => cook.anim === 'shoo' && far(p, cook.pos) < 16, 0.3), 4, 16);
     snap('5b-mob-cook');
     return p.log;
   },
@@ -185,14 +200,20 @@ export const FLIGHTS: Record<string, (m: never, snap: Snap) => string[]> = {
     snap('9a-count-the-crust');
     m.signal();
     p.takeOff();
-    p.flyTo(v3(-262, 326, 12), 6, 20);
-    p.landOn(perch(m, 'canopy'), 30);
+    // Off over the river, and back in low and slow to look, when she is nearly there.
     const log = m.count!.log;
-    watch(p, () => head(v), 20, () => v.pos.n > 322.5 && v.anim === 'point', 0.6);
+    const mid = v3(c.e - 1, c.n + 1, c.h + 0.8);
+    p.flyTo(v3(-262, c.n + 6, 9), 6, 20);
+    for (let i = 0; i < 20 * 60 && v.pos.n < 308; i++) {
+      p.circle();
+      p.step({ forward: g.airSpeed < 9, flap: g.pos.h < 8 });
+    }
+    p.note(`turning in; she is at ${v.pos.n.toFixed(1)}`);
+    closeIn(p, mid, () => far(p, mid) < 22 && v.anim === 'point' && v.pos.n > 322);
     snap('9b-count-she-counts');
-    watch(p, () => c, 10, () => log.has('count.numbered'), 1.6);
+    closeIn(p, mid, since(() => log.has('count.numbered'), 1.2));
     snap('9c-count-they-number-off');
-    watch(p, () => head(v), 12, () => v.anim === 'outrage', 0.8);
+    closeIn(p, mid, since(() => v.anim === 'outrage', 0.7));
     snap('9d-count-not-you');
     return p.log;
   },
