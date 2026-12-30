@@ -357,7 +357,7 @@ export class DartScene {
   private kingswearLight?: KingswearLightView;
   /** Bayard's Cove light (src/render/kingswearLight.ts). */
   private bayardsLight?: BayardsLightView;
-  private daylight = 1;
+  daylight = 1; // Gull Britannia: (interiors) read for the Old Battery's ports
   // Gull Britannia (agent water): what lies in the stream, read by the water for its wakes and stream marks.
   /** The vessels as drawn this frame (positions, headings, speeds). */
   vesselsNow: readonly ReturnType<typeof ferryStates>[number][] = [];

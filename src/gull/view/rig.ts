@@ -346,7 +346,22 @@ export const RIG_WRAP = { value: 0.5 };
  * `box` (a world-to-unit-box matrix: inside is |x|, |y|, |z| < 1) a model takes `colour` as extra diffuse light, so
  * the crew are lit like the rooms they stand in. Black (the default) is off. The mission view resets it.
  */
-export const RIG_LAMP = { box: { value: new THREE.Matrix4() }, colour: { value: new THREE.Vector3() } };
+export const RIG_LAMP = {
+  box: { value: new THREE.Matrix4() },
+  colour: { value: new THREE.Vector3() },
+  /** (interiors) The lamplight along the box (its z from +1 to −1), so that a man is lit by the room he is in. White is even. */
+  along: { value: Array.from({ length: 16 }, () => new THREE.Vector3(1, 1, 1)) },
+};
+/** How many places along the box the light is given at. */
+export const MEN_LIGHT = 16;
+/** Give the light along the box (the box's +z end first). */
+export function setMenLight(along: readonly THREE.Vector3[]): void {
+  RIG_LAMP.along.value.forEach((v, i) => v.copy(along[i] ?? along[along.length - 1]!));
+}
+/** The shader's share of it, for the two materials that take it (a man's, the gull's): `rigBox` is in hand. */
+export const RIG_ALONG = `float rigAt = clamp( ( 0.5 - 0.5 * rigBox.z ) * ${MEN_LIGHT.toFixed(1)} - 0.5, 0.0, ${(MEN_LIGHT - 1).toFixed(1)} );
+		int rigK = int( min( rigAt, ${(MEN_LIGHT - 2).toFixed(1)} ) );
+		vec3 rigLight = uRigLamp * mix( uRigAlong[ rigK ], uRigAlong[ rigK + 1 ], rigAt - float( rigK ) );`;
 
 /** One material for every rigged model: vertex colours, matt. Shared; never disposed with a batch. */
 let RIG_MATERIAL: THREE.MeshStandardMaterial | undefined;
@@ -357,10 +372,11 @@ export function rigMaterial(): THREE.MeshStandardMaterial {
     shader.uniforms.uRigWrap = RIG_WRAP;
     shader.uniforms.uRigLampBox = RIG_LAMP.box;
     shader.uniforms.uRigLamp = RIG_LAMP.colour;
+    shader.uniforms.uRigAlong = RIG_LAMP.along;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRigWorld;')
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvRigWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRigWrap;\nuniform mat4 uRigLampBox;\nuniform vec3 uRigLamp;\nvarying vec3 vRigWorld;').replace(
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRigWrap;\nuniform mat4 uRigLampBox;\nuniform vec3 uRigLamp;\nuniform vec3 uRigAlong[ 16 ];\nvarying vec3 vRigWorld;').replace(
       '#include <lights_fragment_end>',
       /* glsl */ `#include <lights_fragment_end>
 #if ( NUM_HEMI_LIGHTS > 0 )
@@ -372,11 +388,15 @@ export function rigMaterial(): THREE.MeshStandardMaterial {
 		float rigIn = step( max( abs( rigBox.x ), max( abs( rigBox.y ), abs( rigBox.z ) ) ), 1.0 );
 		// From above (the lamps are under the deckhead), wrapping round.
 		float rigUp = 0.55 + 0.45 * normal.y;
-		reflectedLight.indirectDiffuse += uRigLamp * rigIn * rigUp * material.diffuseColor;
+		${RIG_ALONG}
+		reflectedLight.indirectDiffuse += rigLight * rigIn * rigUp * material.diffuseColor;
+		// (The shadow map is coarse and the hull is thin: strips of sun lay across a man below decks.)
+		reflectedLight.directDiffuse *= 1.0 - 0.9 * rigIn;
+		reflectedLight.directSpecular *= 1.0 - 0.9 * rigIn;
 	}`,
     );
   };
-  m.customProgramCacheKey = () => 'rig-wrap-3';
+  m.customProgramCacheKey = () => 'rig-wrap-5';
   RIG_MATERIAL = shared(m);
   return m;
 }
@@ -563,7 +583,7 @@ vec3 castDetail(vec3 c) {
     fadeIn(shader); // Gull Britannia: (nearlens) a file's people go thin beside the lens and before the gull, as the street's do
   };
   drawNormalsWith(m, fadedNormals());
-  m.customProgramCacheKey = () => 'rig-wrap-3-cast-4';
+  m.customProgramCacheKey = () => 'rig-wrap-4-cast-4';
   CAST = shared(m);
   return m;
 }

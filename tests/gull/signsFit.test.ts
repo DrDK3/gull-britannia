@@ -130,6 +130,7 @@ describe('the signs of the boats and the files’ things', () => {
     { id: /launch/, words: /KINGSWEAR CASTLE/, what: /2 of 21 points behind/, why: 'a stanchion of her rail, 0.3 m before the name' },
     { id: /submarine/, words: /ALARM/, what: /3 of 21 points behind/, why: 'the lever the sign is about' },
     { id: /submarine/, words: /ЛЮК|НЕ ХОДИТЬ/, what: /not upright/, why: 'stencils on her deck' },
+    { id: /floating_bridge/, words: /ОБМЕН ЗДЕСЬ|exchange here/, what: /not upright/, why: 'chalked on her deck, by the circle' },
     { id: /submarine/, words: /ПРОВИАНТ/, what: /behind|cm off/, why: 'crates stowed against each other' },
   ];
   const audit = async (ids: readonly string[]) => {

@@ -1146,7 +1146,7 @@ export class GullScene {
       let near = NEAR;
       if (env.lens) {
         const wl = this.waterLevel;
-        const kept = this.lensKeeper.settle({ gull: { e: g.e, n: g.n, h: g.h + 0.1 }, eye: { e: eye.x, n: -eye.z, h: eye.y + wl }, dt, world: env.lens, ground: this.groundK, speed: g.speed, reduced, cut: snap && !(newRoom && !leftGate && !leftClose && !cut && !this.blend), room: newRoom, turned: look.angleTo(this.lensLook) });
+        const kept = this.lensKeeper.settle({ gull: { e: g.e, n: g.n, h: g.h + 0.1 }, eye: { e: eye.x, n: -eye.z, h: eye.y + wl }, dt, world: env.lens, ground: this.groundK, speed: g.speed, reduced, inside: !!g.room, cut: snap && !(newRoom && !leftGate && !leftClose && !cut && !this.blend), room: newRoom, turned: look.angleTo(this.lensLook) });
         this.lensLook.copy(look);
         round = kept.round;
         // With a wall or somebody at arm's length the near plane comes in, or its corners cut them open.

@@ -65,6 +65,15 @@ const WAYS: readonly { a: number; b: number; k: number; cost: number }[] = (() =
   return out.sort((x, y) => x.cost - y.cost);
 })();
 
+/** The same with lower and longer booms, for a room whose walls and deckhead have pushed the lens up over her. */
+const LOW_WAYS = (() => {
+  const out = [...WAYS];
+  for (const w of WAYS) if (w.k === 1 && w.b === 0) for (const b of [0, -0.3, -0.6, -0.9]) for (const k of [1, 1.4, 1.8, 2.3]) if (b < 0 || k > 1) out.push({ a: w.a, b, k, cost: w.cost - b * 0.15 + (k - 1) * 0.1 });
+  return out.sort((x, y) => x.cost - y.cost);
+})();
+/** Looking down on her more steeply than this (the share of the boom that is height) is worth going round for, in a room. */
+const STEEP = 0.66;
+
 export interface LensInput {
   /** The gull (a little above her middle), and where the lens would stand. */
   gull: P3;
@@ -77,6 +86,8 @@ export interface LensInput {
   reduced: boolean;
   /** A change of view: everything at once. */
   cut: boolean;
+  /** In a room: under a deckhead the walls can leave the lens right over her. */
+  inside?: boolean;
   /** Another room: the wanted place cuts, and is carried over unless the motion is reduced. */
   room?: boolean;
   /** How far the view itself has turned since the last frame (rad): that much the lens must keep up with. */
@@ -151,6 +162,7 @@ export class NearLens {
       return { e: gull.e + o.e * w.k, n: gull.n + o.n * w.k, h: gull.h + o.h * w.k };
     };
     const L = Math.hypot(off0.e, off0.n, off0.h);
+    const steep = !!i.inside && L < 1.25 && off0.h / Math.max(0.1, L) > STEEP;
     const down = i.ground > 0.5 || i.speed < 4;
     // Flying past people the boom is long and they are gone in a moment: the fade is enough.
     const people = Math.max(0, 1 - i.speed / 5);
@@ -160,6 +172,9 @@ export class NearLens {
       if (!world.open(p, LENS_ROOM)) return 100;
       let c = L * w.k < LEAST && w.k < 1 ? 1.2 : 0;
       if (down && !lineClear(gull, p, world)) c += 12;
+      if (steep) c += Math.max(0, (p.h - gull.h) / Math.max(0.1, dist(p, gull)) - STEEP) * 9;
+      // Lower or longer than the boom is only for that: not kept when it is over, and never at the level of her feet.
+      if (w.b < 0 || w.k > 1) c += (steep ? 0 : 1) + (p.h < gull.h + 0.1 ? 1 : 0);
       return c + people * crowding(gull, p, near);
     };
     const zero = { a: 0, b: 0, k: 1 };
@@ -169,7 +184,7 @@ export class NearLens {
     else {
       let best: { a: number; b: number; k: number } = zero;
       let least = f0;
-      for (const w of WAYS) {
+      for (const w of steep ? LOW_WAYS : WAYS) {
         if (w.cost >= least) break;
         if (i.reduced && !solid && (Math.abs(w.a) > GENTLE.round || w.b > 0.31)) continue;
         // The side it is on already is the nearer.
@@ -179,7 +194,7 @@ export class NearLens {
           best = w;
         }
       }
-      const held = Math.abs(this.want.a) * 0.6 + this.want.b * 0.55 + (1 - this.want.k) * 0.9 + fault(this.want);
+      const held = Math.abs(this.want.a) * 0.6 + Math.max(0, this.want.b) * 0.55 + Math.max(0, 1 - this.want.k) * 0.9 + fault(this.want);
       const gain = held - least;
       this.better = gain > BETTER ? this.better + i.dt : 0;
       if (i.cut || gain > MUCH || this.better > BETTER_S) {
@@ -194,7 +209,7 @@ export class NearLens {
       this.now.a += Math.atan2(Math.sin(this.want.a - this.now.a), Math.cos(this.want.a - this.now.a)) * k;
       this.now.b += (this.want.b - this.now.b) * k;
       this.now.k += (this.want.k - this.now.k) * k;
-      if (Math.abs(this.now.a) + this.now.b + (1 - this.now.k) < 1e-3) this.now = { ...zero };
+      if (Math.abs(this.now.a) + Math.abs(this.now.b) + Math.abs(1 - this.now.k) < 1e-3) this.now = { ...zero };
     }
     let eye = place(this.now);
     if (!world.open(eye, LENS_ROOM * 0.75)) eye = this.out(eye, place(this.want), gull, world);

@@ -336,6 +336,51 @@ export function shops(reduced = false, watch?: Watch): Walk {
   return { place: 'awnings: the shops', cam, ok: got >= 5, why: `${got} of ${near.length}` };
 }
 
+/** The poses the rooms' agent left for the camera (tools/interiors/frames.json): by file, where, and which way she looks. */
+export const ROOM_POSES = {
+  s1_way_in: { file: 4, perch: 'ramp', yaw: 0, pitch: -0.1 },
+  s3_crew_hammock: { file: 4, perch: 'hammock', yaw: Math.PI / 2, pitch: -0.3 },
+  o3_tray: { file: 6, at: [2.45, 3.9], to: [1.2, 3.4], pitch: 0.05 },
+  o6_way_out: { file: 6, at: [-1.6, 5.8], to: [3.2, 4], pitch: 0 },
+} as const;
+
+/** In each of those poses: three seconds as she stands, then a look all round. */
+export function rooms(file: 4 | 6, reduced = false, watch?: Watch): Walk {
+  const m: Mission = file === 4 ? m4.fresh().m : m6.fresh().m;
+  const cam = start(m, reduced, watch);
+  const p = new Pilot(m);
+  const g = m.gull;
+  let n = 0;
+  for (const q of Object.values(ROOM_POSES)) {
+    if (q.file !== file) continue;
+    cam.on = false;
+    let yaw: number;
+    if ('perch' in q) {
+      const at = m.perches.find((x) => x.id === q.perch)!;
+      yaw = q.yaw;
+      g.spawn(v3(at.pos.e, at.pos.n, at.pos.h + 0.3), yaw, q.pitch);
+      g.perch = at;
+    } else {
+      const a = PAV.at(q.at[0], q.at[1]);
+      const b = PAV.at(q.to[0], q.to[1]);
+      yaw = Math.atan2(b.e - a.e, b.n - a.n);
+      g.spawn(v3(a.e, a.n, PAV_FLOOR + 0.32), yaw, q.pitch);
+      g.setMode(Mode.Ground);
+    }
+    p.hold(0.75);
+    cam.on = true;
+    for (let i = 0; i < 180; i++) {
+      p.look(yaw, q.pitch, false);
+      p.step();
+    }
+    lookRound(p, 5);
+    n++;
+  }
+  return { place: file === 4 ? 'S-197: the ramp and the hammock' : 'the Colonel’s: the tray and the way out', cam, ok: n === 2, why: `${n} poses` };
+}
+const rooms4 = (reduced = false, watch?: Watch) => rooms(4, reduced, watch);
+const rooms6 = (reduced = false, watch?: Watch) => rooms(6, reduced, watch);
+
 /**
  * Bayard's Cove Fort's yard with the cove's people in it: along the foot of the wall from gunport to gunport, looking
  * all round at each, and at the lieutenant's table from where the lead's frame lost the gull.
@@ -381,5 +426,5 @@ export function flight(weather: WeatherId, watch?: Watch): Walk {
   return { place: `a flight over the lower town and the river (${weather})`, cam, ok: got >= way.length - 2, why: `${got} of ${way.length}` };
 }
 
-export const WALKS = { ferryExchange, ferryDeck, submarine, office, battery, carriage, canopy, market, shops, fort } as const;
+export const WALKS = { ferryExchange, ferryDeck, submarine, office, battery, carriage, canopy, market, shops, fort, rooms4, rooms6 } as const;
 export type WalkId = keyof typeof WALKS;

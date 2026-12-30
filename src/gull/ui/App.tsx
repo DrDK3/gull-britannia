@@ -1,6 +1,9 @@
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { track } from '../app/analytics';
-import { BRIEFINGS, OPERATIONS, WHO_AND_SINCE } from '../app/briefings';
+import { BRIEFINGS, OPERATIONS } from '../app/briefings';
+import { recordsOf } from '../app/ordersDesk';
+import { papersOffered } from '../app/papers';
+import { WHO_AND_SINCE } from '../app/since';
 import { hasSecondSitting } from '../game/operations';
 import type { GameState, GullGame, PauseTab } from '../app/game';
 import type { ActionId } from '../game/actions';
@@ -189,6 +192,8 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   const forThumb = (id: string) => !st.thumbsOnly || GLASS_FILES.has(id);
   const unlocked = (j: number) => openAt(OPERATIONS.indexOf(ops[j]!)) && forThumb(ops[j]!.id);
   const surveyed = st.survey.fixed.length;
+  // (landfall, O-130) A stranger is offered the files and the harbour; the papers come with File 1 done (app/papers.ts).
+  const papers = papersOffered({ ...recordsOf(st), personnel: st.personnel });
   // The file to play next is the one Enter opens: File 1 for a stranger, the postscript for whoever has just closed
   // File 6, and File 1 again when there is nothing left to do.
   const nextAt = ops.findIndex((p, j) => unlocked(j) && !done.includes(p.id));
@@ -250,7 +255,7 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
       </div>
       <h1>Gull Britannia</h1>
       <p className="gb-tag">Dartmouth, Devon, 1967. The town is under occupation. The gulls are not.</p>
-      {/* (landfall, O-128 1e) Until the campaign is closed: then the short screen's room is its last word's, and the reader knows. */}
+      {/* handoff: (landfall) the title's one line, O-128 1e. Until the campaign is closed: then the short screen's room is its last word's, and the reader knows. */}
       {view === 'menu' && !done.includes('m6') && (
         <p className="gb-tag gb-since" data-since>
           {WHO_AND_SINCE}
@@ -292,25 +297,33 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
               </p>
             )}
             <button onClick={() => setView('weather')} data-autofocus={backTo('weather')}>
-              <b>Free flight</b> <span className="gb-fine">— the harbour in the weather you choose, and a survey of the town for those who want one</span>
+              <b>Free flight</b> <span className="gb-fine">— the harbour in the weather you choose{papers.includes('survey') && ', and a survey of the town for those who want one'}</span>
             </button>
-            <button className="gb-half-short" onClick={() => { setByPaper(false); setView('personnel'); }} data-autofocus={byPaper ? undefined : backTo('personnel')}>
-              <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file and service record</span>
-            </button>
-            <button className="gb-half-short" onClick={() => setView('logbook')} data-logbook data-autofocus={backTo('logbook')}>
-              <b>Form 27G</b>{' '}
-              <span className="gb-fine">
-                — the survey’s logbook: {surveyed} of {STATIONS.length} stations fixed
-              </span>
-            </button>
+            {papers.includes('form7g') && (
+              <button className="gb-half-short" onClick={() => { setByPaper(false); setView('personnel'); }} data-autofocus={byPaper ? undefined : backTo('personnel')}>
+                <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file and service record</span>
+              </button>
+            )}
+            {papers.includes('survey') && (
+              <button className="gb-half-short" onClick={() => setView('logbook')} data-logbook data-autofocus={backTo('logbook')}>
+                <b>Form 27G</b>{' '}
+                <span className="gb-fine">
+                  — the survey’s logbook: {surveyed} of {STATIONS.length} stations fixed
+                </span>
+              </button>
+            )}
             {/* (medals, O-64; badges, O-114) The two collections side by side, and Controls, Settings and Credits three to a
                 row under them: no row more than before at 960×540. */}
-            <button className="gb-half" onClick={() => setView('medals')} data-medals data-autofocus={backTo('medals')}>
-              Medal case<span className="gb-fine"> — {heldCount(st.medals)} of {MEDALS.length} held</span>
-            </button>
-            <button className="gb-half" onClick={() => setView('book')} data-book data-autofocus={backTo('book')}>
-              Field book<span className="gb-fine"> — {enteredCount(st.book)} of {SPECIES.length} entered</span>
-            </button>
+            {papers.includes('medals') && (
+              <button className="gb-half" onClick={() => setView('medals')} data-medals data-autofocus={backTo('medals')}>
+                Medal case<span className="gb-fine"> — {heldCount(st.medals)} of {MEDALS.length} held</span>
+              </button>
+            )}
+            {papers.includes('book') && (
+              <button className="gb-half" onClick={() => setView('book')} data-book data-autofocus={backTo('book')}>
+                Field book<span className="gb-fine"> — {enteredCount(st.book)} of {SPECIES.length} entered</span>
+              </button>
+            )}
             <button className="gb-half gb-third" onClick={() => setView('controls')} data-autofocus={backTo('controls')}>
               Controls
             </button>

@@ -15,7 +15,7 @@ const tape = process.env.NEARLENS_TAPE;
 
 describe('the lens close to people and walls', () => {
   for (const reduced of [false, true])
-    for (const id of ['ferryExchange', 'ferryDeck', 'submarine', 'office', 'battery'] as const satisfies readonly WalkId[])
+    for (const id of ['ferryExchange', 'ferryDeck', 'submarine', 'office', 'battery', 'rooms4', 'rooms6'] as const satisfies readonly WalkId[])
       it(`${id}${reduced ? ', reduced motion' : ''}`, () => {
         let steps: unknown[] = [];
         const w = WALKS[id](reduced, tape ? (c) => (steps = c.record()) : undefined);

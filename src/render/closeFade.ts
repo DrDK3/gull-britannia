@@ -160,7 +160,24 @@ export function fadeClose<T extends THREE.Material>(m: T): T {
 /** A box in a mesh's own frame: x0, x1, y0, y1, z0, z1 (m). */
 export type SoftBox = readonly [x0: number, x1: number, y0: number, y1: number, z0: number, z1: number];
 
-const SOFT = new WeakMap<THREE.Material, THREE.Material>();
+const SOFT = new WeakMap<THREE.Material, THREE.MeshStandardMaterial>();
+/** A whole mesh of a shared material made to fade: it wears a copy that does (one copy a material), lit as the first is. */
+export function fadeWhole(mesh: THREE.Mesh): void {
+  const whole = mesh.material as THREE.MeshStandardMaterial;
+  let m = SOFT.get(whole);
+  if (!m) {
+    m = whole.clone();
+    m.onBeforeCompile = whole.onBeforeCompile;
+    m.customProgramCacheKey = whole.customProgramCacheKey;
+    SOFT.set(whole, shared(fadeClose(m)));
+  }
+  const thin = (mesh.material = m);
+  // Lit as the rest of it is, whatever the hour has made of that.
+  mesh.onBeforeRender = () => {
+    thin.emissiveIntensity = whole.emissiveIntensity;
+  };
+}
+
 /**
  * What hangs soft in a mesh that is mostly walls and furniture (a flag on its pole, a curtain) goes by the same rule:
  * the triangles wholly inside `boxes` are taken out of the mesh's index into a child of the same material, made to
@@ -183,22 +200,12 @@ export function fadeSoft(mesh: THREE.Mesh, boxes: readonly SoftBox[]): THREE.Mes
   for (const [k, a] of Object.entries(g.attributes)) cut.setAttribute(k, a);
   cut.setIndex(soft);
   g.setIndex(rest);
-  const whole = mesh.material as THREE.MeshStandardMaterial;
-  let m = SOFT.get(whole) as THREE.MeshStandardMaterial | undefined;
-  if (!m) {
-    m = whole.clone();
-    m.onBeforeCompile = whole.onBeforeCompile;
-    m.customProgramCacheKey = whole.customProgramCacheKey;
-    SOFT.set(whole, shared(fadeClose(m)));
-  }
-  const child = new THREE.Mesh(cut, m);
+  const child = new THREE.Mesh(cut);
   child.name = `${mesh.name}-soft`;
   child.castShadow = mesh.castShadow;
   child.receiveShadow = mesh.receiveShadow;
-  // Lit as the rest of it is, whatever the hour has made of that.
-  child.onBeforeRender = () => {
-    m.emissiveIntensity = whole.emissiveIntensity;
-  };
+  child.material = mesh.material;
+  fadeWhole(child);
   mesh.add(child);
   return child;
 }

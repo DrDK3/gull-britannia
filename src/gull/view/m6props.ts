@@ -20,9 +20,12 @@ import { PAV_BASE, PAV_CEIL, PAV_FLOOR, PAV_PLAN, PAV_ROOF } from '../game/m6';
 import { FERRY } from '../game/m6route';
 import type { Prop } from '../game/mission';
 import { Mesher } from './props';
-import { Atlas, cellGrid, hash, lampLitMaterial, lifebelt, meshOf, paintedMaterial, quad, sagging, whiteTexel, letter } from './art4';
-import { fadeSoft } from '../../render/closeFade'; // handoff: (nearlens)
+import { fadeSoft, fadeWhole } from '../../render/closeFade'; // handoff: (nearlens)
+import { Atlas, cellGrid, hash, lifebelt, meshOf, paintedMaterial, quad, sagging, whiteTexel, letter } from './art4';
 import { shared, sharedAll } from '../../render/dispose';
+import { furnishOffices, glowOffices, layOffices, OFFICE_BOX, officeLight, officeMen, paintOffices } from './pavilionInside';
+import { RIG_LAMP, MEN_LIGHT, setMenLight } from './rig';
+import { lightAlong, lightRoom, roomMaterial, type Box } from './roomlight';
 
 export const M6_PROPS = new Set(['pavilion', 'paperweight', 'jetty_rail', 'launch', 'winch', 'boom', 'winch_key', 'searchlight', 'moon']);
 
@@ -59,7 +62,8 @@ const C = {
 let ATLAS: Atlas | undefined;
 function atlas(): Atlas {
   if (ATLAS) return ATLAS;
-  const a = new Atlas(1024, 1024);
+  // (interiors) The first 1024 square is as it was; the rest is the two offices' (pavilionInside.ts).
+  const a = new Atlas(2048, 2048);
   // Brick, Flemish bond: a metre square, sixteen courses, headers and stretchers alternating, a little variation.
   a.region('brick', 0, 0, 256, 256, (c, w, h) => {
     c.fillStyle = '#d9d2c2';
@@ -157,7 +161,8 @@ function atlas(): Atlas {
     c.fillStyle = g;
     c.fillRect(0, 0, w, h);
   });
-  whiteTexel(a);
+  paintOffices(a);
+  whiteTexel(a.bleed());
   ATLAS = a;
   return a;
 }
@@ -170,7 +175,6 @@ function makeMats() {
   const soft = tex;
   return sharedAll({
     paint: paintedMaterial(tex, 0.82, 0.04),
-    inside: lampLitMaterial(tex, 0xffc477, 0, 0.85),
     glass: M(0x8fa4ad, 0.15, { metalness: 0.3, emissive: 0xffc477, emissiveIntensity: 0, transparent: true, opacity: 0.55 }),
     window: M(0x2d3c46, 0.2, { emissive: 0xffc477, emissiveIntensity: 0 }),
     lights: new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }),
@@ -235,6 +239,24 @@ function span(m: Mesher, colour: number, a0: number, a1: number, c0: number, c1:
 }
 
 // ------------------------------------------------------------------ the Commandant's wing
+
+/** (interiors) The two offices as they are drawn: laid, lit and painted once for the page, and kept. */
+let OFFICES: { geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial; along: THREE.Vector3[] } | undefined;
+const IN_WORLD = new THREE.Matrix4();
+function INSIDE(ins: Mesher): NonNullable<typeof OFFICES> {
+  if (OFFICES) return OFFICES;
+  const at = atlas();
+  const small: Box[] = [];
+  furnishOffices(ins, at, small);
+  const glass = new Mesher();
+  glowOffices(glass);
+  const light = officeLight(small);
+  const lit = lightRoom(layOffices(at), ins.build(), glass.build(), light, 13, 360);
+  const material = roomMaterial(at.texture(), lit.sheet);
+  material.name = 'm6-offices';
+  OFFICES = { geometry: shared(lit.geometry), material: shared(material), along: lightAlong(light, MEN_LIGHT, officeMen) };
+  return OFFICES;
+}
 
 function buildPavilion(g: THREE.Group): void {
   const T = MAT();
@@ -310,18 +332,30 @@ function buildPavilion(g: THREE.Group): void {
       leaf.add(meshOf(lm.build(), T.paint, 'leaf'));
       const glass = new THREE.Mesh(new THREE.BoxGeometry(0.66, 2.1, 0.02).translate(x, 0.05, 0), T.glass);
       leaf.add(glass);
+      for (const o of leaf.children) fadeWhole(o as THREE.Mesh); // handoff: (nearlens) an open leaf before the lens
       g.add(leaf);
     }
   }
   // Pilasters of stone between the bays and at the corners; quoins up the sides; the cornice and the balustraded
   // parapet; the slate roof behind it.
-  for (let c = c0; c <= c1 + 0.01; c += 4) span(ext, C.stone, a1, a1 + 0.18, c - 0.25, c + 0.25, F, Cl);
+  // (interiors) Between the bays: they were set out every 4 m from the corner, and two of them stood in the middle of
+  // the French windows, which are open and which the gull flies through.
+  const bays = [c0, -5.9, -2.1, 2.1, 5.9, c1];
+  for (const c of bays) span(ext, C.stone, a1, a1 + 0.18, c - 0.25, c + 0.25, F, Cl);
   for (const cc of [c0, c1])
     for (let h = F; h < Cl - 0.1; h += 0.5) {
       const wide = Math.round((h - F) / 0.5) % 2 === 0;
-      span(ext, C.stone, a0 - 0.02, a1 + 0.02, cc - (cc < 0 ? 0.03 : wide ? 0.45 : 0.25), cc + (cc < 0 ? (wide ? 0.45 : 0.25) : 0.03), h, h + 0.44);
+      // (interiors) On the outside of the walls: each was one block through the building, and its end stood in the rooms.
+      const [q0, q1] = [cc - (cc < 0 ? 0.03 : wide ? 0.45 : 0.25), cc + (cc < 0 ? (wide ? 0.45 : 0.25) : 0.03)];
+      span(ext, C.stone, a1 - 0.02, a1 + 0.02, q0, q1, h, h + 0.44);
+      span(ext, C.stone, a0 - 0.02, a0 + 0.02, q0, q1, h, h + 0.44);
+      span(ext, C.stone, a0, a1, cc - 0.03, cc + 0.03, h, h + 0.44);
     }
-  span(ext, C.stone, a0 - 0.05, a1 + 0.05, c0 - 0.05, c1 + 0.05, F - 0.12, F + 0.02);
+  // (interiors) The string course: its top was over the offices' floor.
+  span(ext, C.stone, a0 - 0.05, a1 + 0.05, c0 - 0.05, c1 + 0.05, F - 0.12, F);
+  span(ext, C.stone, a1 - 0.02, a1 + 0.05, c0 - 0.05, c1 + 0.05, F, F + 0.02);
+  span(ext, C.stone, a0 - 0.05, a0 + 0.02, c0 - 0.05, c1 + 0.05, F, F + 0.02);
+  for (const cc of [c0, c1]) span(ext, C.stone, a0, a1, cc - 0.05 * (cc < 0 ? 1 : 0.4), cc + 0.05 * (cc < 0 ? 0.4 : 1), F, F + 0.02);
   span(ext, C.stone, a0 - 0.2, a1 + 0.25, c0 - 0.2, c1 + 0.2, Cl, Cl + 0.18);
   span(ext, C.stone, a0 - 0.28, a1 + 0.33, c0 - 0.28, c1 + 0.28, Cl + 0.18, R);
   span(ext, C.stoneDark, a0 - 0.1, a1 + 0.1, c0 - 0.1, c1 + 0.1, R, R + 0.12);
@@ -340,58 +374,15 @@ function buildPavilion(g: THREE.Group): void {
       ext.post(C.stone, 0.05, 0.05, pr, pr + 0.55, ac[1]!, -ac[0]!, 6);
     }
   }
-  for (let c = c0; c <= c1 + 0.01; c += 4) span(ext, C.stone, a1 - 0.1, a1 + 0.15, c - 0.2, c + 0.2, pr, pr + 0.8);
+  for (const c of bays) span(ext, C.stone, a1 - 0.1, a1 + 0.15, c - 0.2, c + 0.2, pr, pr + 0.8);
   tiled(ext, at, 'slate', 1, a0 + 0.3, a1 - 0.3, c0 + 0.3, c1 - 0.3, pr, pr + 0.05, C.white, ['bottom', 'a0', 'a1', 'c0', 'c1']);
   // A flagstaff on the roof, and a light over each window outside (lit after dark: the lights mesh).
   ext.post(C.paint, 0.05, 0.035, pr, pr + 5, c0 + 1.2, -(a0 + 1), 6);
-  // Inside: the floor, warm walls (lit after dark), the partition, the desks, his chair, his dinner, the in-tray.
-  span(ins, C.wood, a0 + w, a1 - w, c0 + w, c1 - w, F - 0.02, F + 0.01);
-  for (const [aa0, aa1, cc0, cc1] of [
-    [a0 + w, a0 + w + 0.02, c0 + w, c1 - w],
-    [a0 + w, a1 - w, c0 + w, c0 + w + 0.02],
-    [a0 + w, a1 - w, c1 - w - 0.02, c1 - w],
-  ] as const)
-    span(ins, 0xd8c9a2, aa0, aa1, cc0, cc1, F, Cl - 0.01);
-  span(ins, 0xd8c9a2, a0, L.door.a0, -w, w, F, Cl);
-  span(ins, 0xd8c9a2, L.door.a1, a1 - w, -w, w, F, Cl);
-  span(ins, 0xd8c9a2, L.door.a0, L.door.a1, -w, w, F + 2.1, Cl);
-  span(ins, 0xe4d9bb, a0 + w, a1 - w, c0 + w, c1 - w, Cl - 0.04, Cl - 0.01);
-  // A dado rail and a picture rail round the rooms.
-  for (const h of [F + 0.9, F + 2.6]) {
-    span(ins, C.woodPale, a0 + w + 0.02, a0 + w + 0.05, c0 + w, c1 - w, h, h + 0.05);
-    span(ins, C.woodPale, a0 + w, a1 - w, c0 + w + 0.02, c0 + w + 0.05, h, h + 0.05);
-    span(ins, C.woodPale, a0 + w, a1 - w, c1 - w - 0.05, c1 - w - 0.02, h, h + 0.05);
-  }
-  const desk = (d: { a0: number; a1: number; c0: number; c1: number; top: number }) => {
-    span(ins, C.wood, d.a0, d.a1, d.c0, d.c1, d.top - PAV_BASE - 0.05, d.top - PAV_BASE);
-    for (const [a, c] of [
-      [d.a0 + 0.08, d.c0 + 0.08],
-      [d.a0 + 0.08, d.c1 - 0.08],
-      [d.a1 - 0.08, d.c0 + 0.08],
-      [d.a1 - 0.08, d.c1 - 0.08],
-    ] as const)
-      span(ins, C.wood, a - 0.04, a + 0.04, c - 0.04, c + 0.04, F, d.top - PAV_BASE - 0.05);
-    span(ins, C.green, d.a0 + 0.1, d.a1 - 0.1, d.c0 + 0.1, d.c1 - 0.1, d.top - PAV_BASE, d.top - PAV_BASE + 0.005);
-    const a = d.a0 + 0.25;
-    const c = d.c1 - 0.3;
-    ins.post(C.brass, 0.012, 0.012, d.top - PAV_BASE, d.top - PAV_BASE + 0.4, c, -a, 6);
-    ins.add(new THREE.CylinderGeometry(0.06, 0.13, 0.13, 12, 1, true).translate(c, d.top - PAV_BASE + 0.42, -a), C.green);
-  };
-  desk(L.desk);
-  desk(L.desk2);
-  // His chair (a leather wing chair), his dinner, the in-tray, the portrait, the flag in the corner.
-  span(ins, 0x5a2a1e, L.chair.a - 0.3, L.chair.a + 0.3, L.chair.c - 0.3, L.chair.c + 0.3, F, F + 0.46);
-  span(ins, 0x5a2a1e, L.chair.a - 0.34, L.chair.a - 0.22, L.chair.c - 0.32, L.chair.c + 0.32, F + 0.46, F + 1.15);
-  for (const s of [-1, 1]) span(ins, 0x5a2a1e, L.chair.a - 0.3, L.chair.a + 0.25, L.chair.c + s * 0.3 - 0.06, L.chair.c + s * 0.3 + 0.06, F + 0.46, F + 0.72);
-  const top = L.desk.top - PAV_BASE;
-  // (things) His dinner before him and his glass, on the desk: they stood in the air on the other side of the wall.
-  ins.post(C.china, 0.14, 0.12, top, top + 0.03, 4.15, -1.12, 16);
-  ins.post(0x8fa4ad, 0.035, 0.03, top, top + 0.12, 4.42, -1.25, 8);
-  span(ins, C.wood, L.tray.a - 0.2, L.tray.a + 0.2, L.tray.c - 0.17, L.tray.c + 0.17, top, top + 0.04);
-  span(ins, C.paper, L.tray.a - 0.15, L.tray.a + 0.15, L.tray.c - 0.1, L.tray.c + 0.1, top + 0.04, top + 0.07);
-  span(ins, 0x6a4a1e, a0 + w + 0.03, a0 + w + 0.06, 3.4, 4.6, F + 1.4, F + 2.4);
-  span(ins, C.portrait, a0 + w + 0.06, a0 + w + 0.07, 3.5, 4.5, F + 1.5, F + 2.3);
-  ins.post(C.wood, 0.02, 0.02, F, F + 2.2, 7.4, a0 + 0.6, 6);
+  // (interiors) Inside: the partition's thickness at its door; the flag; the rest is pavilionInside.ts's, lit by its own lamps.
+  span(ins, 0x6b4527, L.door.a0 - 0.02, L.door.a0, -w, w, F, F + 2.1);
+  span(ins, 0x6b4527, L.door.a1, L.door.a1 + 0.02, -w, w, F, F + 2.1);
+  span(ins, 0x6b4527, L.door.a0, L.door.a1, -w, w, F + 2.1, F + 2.12);
+  span(ins, 0x5a3820, L.door.a0, L.door.a1, -w, w, F, F + 0.014);
   span(ins, C.red, a0 + 0.62, a0 + 0.64, 7.4, 7.9, F + 1.5, F + 2.1);
   // Gull Britannia: (the lead) the flag's canton and device (render/occupationEnsigns.ts; the owner, 10 December
   // 2026: "Any Flag should be Russian with a Union Jack in the top left quadrant"): the hoist is at the pole.
@@ -401,19 +392,20 @@ function buildPavilion(g: THREE.Group): void {
   span(ins, C.red, a0 + 0.61, a0 + 0.65, 7.4, 7.65, F + 1.93, F + 1.97);
   span(ins, C.red, a0 + 0.61, a0 + 0.65, 7.508, 7.542, F + 1.8, F + 2.1);
   span(ins, 0xf2c14e, a0 + 0.616, a0 + 0.644, 7.72, 7.84, F + 1.6, F + 1.78);
-  // Bookcases on the Adjutant's side wall, a filing cabinet.
-  span(ins, C.wood, a0 + 0.3, a0 + 2.6, c0 + w, c0 + w + 0.35, F, F + 2.0);
-  span(ins, 0x6e7479, a1 - 1.2, a1 - 0.6, -0.8, -0.3, F, F + 1.3);
+  // (interiors) The brackets of the lamps over the windows: they were asked for after the wing was built, and never drawn.
+  for (const win of [L.window, L.window2]) ext.rod(C.iron, 0.015, A(a1 - 0.05, (win.c0 + win.c1) / 2, F + 3.05), A(a1 + 0.35, (win.c0 + win.c1) / 2, F + 3.05), 4);
   g.add(meshOf(ext.build(), T.paint, 'wing'));
-  const im = meshOf(ins.build(), T.inside, 'inside', false);
+  const inside = INSIDE(ins);
+  const im = meshOf(inside.geometry, inside.material, 'inside', false);
   im.receiveShadow = true;
-  fadeSoft(im, [[7.38, 7.92, F + 1.48, F + 2.12, -(a0 + 0.66), -(a0 + 0.59)]]); // handoff: (nearlens) the flag in the corner thins before the lens; a box a cloth
+  // handoff: (nearlens) what hangs, and the gramophone on its table (drawn, and no solid): thin before the lens (closeFade.ts).
+  const by = a1 - w;
+  fadeSoft(im, [[7.38, 7.92, F + 1.48, F + 2.12, -(a0 + 0.66), -(a0 + 0.59)], [5.68, 6.52, F, F + 1.6, 3.1, 3.7], ...[L.window, L.window2].flatMap((v) => [v.c0 - 0.17, v.c1 + 0.17].map((c) => [c - 0.26, c + 0.26, F, F + 2.56, -(by + 0.02), -(by - 0.14)] as const))]);
   g.add(im);
   // The lamps over the windows: lit after dark (the lights mesh), and the panes of the outer windows.
   const lights = new Mesher();
   for (const win of [L.window, L.window2]) {
     lights.add(coloured(new THREE.CylinderGeometry(0.07, 0.11, 0.2, 8).translate((win.c0 + win.c1) / 2, F + 2.95, -(a1 + 0.35)), [3, 2.7, 2.1]), null);
-    ext.rod(C.iron, 0.015, A(a1, (win.c0 + win.c1) / 2, F + 3.05), A(a1 + 0.35, (win.c0 + win.c1) / 2, F + 3.05), 4);
   }
   const lm = meshOf(lights.build(), T.lights, 'outerLamps', false);
   g.add(lm);
@@ -926,9 +918,15 @@ export function syncM6Prop(o: THREE.Object3D, p: Prop, dt: number, lit: number, 
   const d = p.data ?? {};
   const T = MAT();
   // Windows and lamps glow with the dark (shared materials: set once a frame is enough).
-  T.inside.emissiveIntensity = 0.75 * lit;
   T.glass.emissiveIntensity = 0.4 * lit;
   T.window.emissiveIntensity = 1.6 * lit;
+  if (p.kind === 'pavilion' && OFFICES && o.parent) {
+    // (interiors) Whoever is in the offices is lit by their lamps, as the men below are in S-197 (m4props.ts).
+    o.updateWorldMatrix(true, false);
+    RIG_LAMP.box.value.copy(IN_WORLD.multiplyMatrices(o.matrixWorld, OFFICE_BOX).invert());
+    RIG_LAMP.colour.value.set(1, 1, 1);
+    setMenLight(OFFICES.along);
+  }
   if (p.kind === 'boom') {
     const ch = o.getObjectByName('chain');
     const up = (d['up'] as number) ?? 0;

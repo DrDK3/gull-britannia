@@ -113,6 +113,7 @@ import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
+import { papersOffered, type Paper } from './papers';
 import { loadBook, loadCove, loadMedals, loadOrders, loadProgress, loadSurvey, saveBook, saveCove, saveMedals, saveOrders, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FieldWatch, isBadge, type FieldBook, type Found } from '../game/fieldbook';
@@ -125,6 +126,7 @@ import { FreeFlight } from '../game/free';
 import { Mission7 } from '../game/m7'; // (the lead, O-40) the signal from a gull
 import { Mission8 } from '../game/m8'; // (the lead, O-67) the casemate's gun, out of true
 import { traverseGun } from '../../render/landmarks67/passages';
+import { lightBattery } from '../view/batteryInside';
 import type { DecodeView } from '../game/decode';
 import type { SurveyRecord, Threshold } from '../game/survey';
 import { loadSettings, saveSettings, type Settings } from './settings';
@@ -451,6 +453,8 @@ export interface GameState {
   /** An order's stamp on show in play; and what the run on the end sheet carried out. */
   orderUp?: OrderStamp;
   runOrders?: OrderStamp[];
+  /** (landfall, O-130) File 1 done for the first time: the papers the title has now and had not (app/papers.ts). */
+  addedPapers?: Paper[];
   /** What the run on the end sheet entered in the book, and every species it saw. */
   runBook?: { fresh: Found[]; seen: string[] };
 }
@@ -790,6 +794,7 @@ export class GullGame {
     this.st.medals = loadMedals(this.st.saved, this.st.survey);
     saveMedals(this.st.medals);
     this.openOrders();
+    this.titleHad = this.papers();
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2;
     ring.renderOrder = 5;
@@ -1521,10 +1526,18 @@ export class GullGame {
     this.audio.setPaused(false);
     this.audio.music(titleFor(this.st.saved.done)); // handoff: (score67) the theme, or its other dress from File 4 on
     this.messages.clear();
+    this.titleHad = this.papers();
     this.publish({ screen: 'title', gate: 'ready', paused: false, results: undefined, msg: this.messages.view, overlays: [], surveyMemo: undefined, decode: undefined, print: undefined, medal: undefined, runMedals: undefined, sighting: undefined, runBook: undefined });
   }
 
   // ------------------------------------------------------------------ (orders, O-117) the orders of the day
+
+  /** (landfall, O-130) The papers the title had when it was last up. */
+  private titleHad: Paper[] = [];
+
+  private papers(st: GameState = this.st): Paper[] {
+    return papersOffered({ ...recordsOf(st), personnel: st.personnel });
+  }
 
   private ordersWatch: OrdersWatch | undefined;
   private orderQueue: OrderStamp[] = [];
@@ -1664,6 +1677,8 @@ export class GullGame {
     // A compromised operation is not done: it is not filed, cannot be the best run, and opens nothing.
     const saved = r.outcome === 'compromised' ? this.st.saved : withRun(this.st.saved, r.missionId, r, r.sitting);
     if (r.outcome !== 'compromised') saveProgress(saved);
+    // (landfall, O-130) File 1 done for the first time: its results say what the folder has now (D666).
+    const added = saved.done.includes('m1') && !this.st.saved.done.includes('m1') ? this.papers({ ...this.st, saved, personnel }).filter((p) => !this.titleHad.includes(p)) : [];
     const runOrders = ow ? [...this.runStamps, ...this.enterOrders(ow)] : undefined;
     this.wantCapture = false;
     if (document.pointerLockElement) document.exitPointerLock();
@@ -1697,7 +1712,7 @@ export class GullGame {
     // A print not yet back is on the sheet at once all the same, "Developing" (Form 7G files only developed prints).
     const due = this.toTake.map((p): TakenPrint => ({ id: p.id, file: p.file, kind: p.kind, caption: p.caption }));
     const prints = [...this.st.prints.filter((q) => !(m && q.file === m.id && q.kind !== 'cast')), ...done, ...due];
-    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints, medal: undefined, orderUp: undefined, runOrders: runOrders?.length ? runOrders : undefined, runMedals, sighting: undefined, runBook: fw?.run });
+    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints, medal: undefined, orderUp: undefined, runOrders: runOrders?.length ? runOrders : undefined, runMedals, sighting: undefined, runBook: fw?.run, addedPapers: added.length ? added : undefined });
   }
 
   /**
@@ -2796,7 +2811,11 @@ export class GullGame {
     if (!m) this.goodsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (goods)
     if (!m) this.trainsView?.sync(alpha, (e, n, h, out) => v.toScene(e, n, h, out), 0, dt, v.camera.position); // handoff: (trains) under the title too
     // (the lead, O-67) The Old Battery's gun stands as File 8 has it: put out of true by the gull, squared by Pichugin.
-    if (this.dart?.batteryInside) traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
+    // handoff: (interiors) and its rooms have the hour's light at their ports; File 8 begins in one.
+    if (this.dart?.batteryInside) {
+      traverseGun(this.dart.batteryInside, m instanceof Mission8 ? m.gunTurn : 0);
+      lightBattery(this.dart.batteryInside, this.dart.daylight, v.camera.position, m instanceof Mission8);
+    }
     this.sound.step(playing ? m : undefined, dt, this.st.screen === 'results' || this.st.screen === 'briefing' ? this.st.screen : 'title'); // handoff: (sound)
     const cam = v.camera.position;
     // (soundstage) The ear: between the camera's eye and the gull, facing as the picture does, and never banked (sound/stage/ear.ts).
