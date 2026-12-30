@@ -25,7 +25,15 @@ export const PUFF_LIGHT = {
   /** The sky's light from above and the ground's from below. */
   uPuffSky: { value: { x: 0.8, y: 0.9, z: 1 } },
   uPuffGround: { value: { x: 0.5, y: 0.5, z: 0.4 } },
+  /** How much of that light comes on through a thin edge towards the eye: all of the sun's, little of the moon's (set). */
+  uPuffThrough: { value: 1 },
 };
+/**
+ * (the lead, D662) What is left of the light through a thin smoke when its lamp is the moon. The game's moon is far brighter
+ * than the sky's, so that roofs have an edge; through a chimney's plume it stood beside the gull as a pale fan on a dark
+ * sky, in the file where a searchlight is the danger.
+ */
+export const MOON_THROUGH = 0.2;
 type V = { x: number; y: number; z: number };
 const put = (o: V, x: number, y: number, z: number) => {
   o.x = x;
@@ -42,6 +50,7 @@ export function setPuffLight(L: Pick<SkyLight, 'sun' | 'sunCol' | 'skyE' | 'grou
   else put(PUFF_LIGHT.uPuffSun.value, L.sun * L.sunCol[0], L.sun * L.sunCol[1], L.sun * L.sunCol[2]);
   put(PUFF_LIGHT.uPuffSky.value, ...L.skyE);
   put(PUFF_LIGHT.uPuffGround.value, ...L.groundE);
+  PUFF_LIGHT.uPuffThrough.value = night ? MOON_THROUGH : 1;
 }
 
 /** Where the eye was at the last frame (the scene): what is in the air is laid from the far side. */
@@ -137,6 +146,7 @@ varying float vPuffSunK;
 uniform vec3 uPuffSun;
 uniform vec3 uPuffSky;
 uniform vec3 uPuffGround;
+uniform float uPuffThrough;
 varying vec4 vPuff;
 varying vec2 vPuffC;
 varying vec2 vPuffN;
@@ -167,7 +177,7 @@ const FRAG = /* glsl */ `
 		+ vPuffLamp * ( 0.35 + 0.65 * puffRound( dot( puffN, vPuffLampDir ) ) );
 	vec3 puffC = puffAlb * puffE * RECIPROCAL_PI;
 	// Through the thin of it, from a sun behind: the sun's own colour, and it is warm when the sun is low.
-	puffC += puffSun * ( puffAlb + ${f(PUFF.soot)} ) * ( ${f(PUFF.through)} * puffThin * pow( max( vPuffInto, 0.0 ), ${f(PUFF.tight)} ) );
+	puffC += puffSun * ( puffAlb + ${f(PUFF.soot)} ) * ( uPuffThrough * ${f(PUFF.through)} * puffThin * pow( max( vPuffInto, 0.0 ), ${f(PUFF.tight)} ) );
 	// Fire seen through the folds of its own soot: white where it is hottest, then yellow, then a dull red.
 	float puffHot = vPuff.z * clamp( ( puffFold - 0.36 ) * 2.6, 0.0, 1.2 ) * ( 1.0 - 0.7 * puffRR );
 	puffC += vec3( 1.0, 0.16, 0.015 ) * puffHot + vec3( 0.9, 0.62, 0.12 ) * puffHot * puffHot * 0.6 + vec3( 0.5, 0.5, 0.4 ) * puffHot * puffHot * puffHot * 0.2;

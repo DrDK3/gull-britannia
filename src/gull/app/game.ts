@@ -1015,7 +1015,7 @@ export class GullGame {
   // ------------------------------------------------------------------ the day: clock, tide, sky
 
   /** Start the clock of an operation's day and build its wind, tide and sky. */
-  private applyConditions(c: MissionConditions): void {
+  private applyConditions(c: MissionConditions, sky = true): void {
     this.startEpoch = Date.parse(c.startTime);
     this.halfRange = (c.hwHeightM - c.lwHeightM) / 2; // (movers)
     this.evening = c.evening ?? 0; // handoff: (camera) File 4's evening light (gullScene.ts GullWeather).
@@ -1037,7 +1037,8 @@ export class GullGame {
     this.world.waterLevel = this.waterLevel();
     // The scene measures from the new day's water at once, not from the next frame drawn (F-9, F-10).
     this.view?.setWaterLevel(this.world.waterLevel);
-    this.view?.setWeather(this.sceneWeather());
+    // A file being built gives the view its sky itself, once its mission is there to ask (buildMission).
+    if (sky) this.view?.setWeather(this.sceneWeather());
   }
 
   waterLevel(): number {
@@ -1144,7 +1145,7 @@ export class GullGame {
     world.solids.splice(0, world.solids.length);
     world.dropBox(); // handoff: (File 9) its own water off the Range goes with it
     const w = id === 'free' ? weather : undefined;
-    this.applyConditions(conditionsFor(id, w));
+    this.applyConditions(conditionsFor(id, w), false);
     // (movers) The moored boats lie to the stream as it runs (src/gull/game/moorings.ts): layMovers settles them.
     const m = createMission(id, world, undefined, w, sitting, from);
     this.layMovers(id, m); // (movers)
@@ -1169,6 +1170,11 @@ export class GullGame {
       else if (id === 'm1' && kept.length) m.addProp(keepsakesProp(world, kept));
     }
     this.mission = m;
+    // (the lead, D662) The file's sky, now that its mission is there to ask: File 6's night, File 5's mist and File 9's
+    // late sun are the mission's own. Given before the mission, the sheet and the Ready card stood under File 6's old
+    // evening, the night came in at the click, and the first frames stalled making every program again for a light that
+    // casts no shadow; now those are made while the dossier is read (warmMission).
+    view.setWeather(this.sceneWeather());
     this.builtFor = id;
     this.builtWeather = w;
     this.puffsAt = -1e9;

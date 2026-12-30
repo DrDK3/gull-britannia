@@ -1,7 +1,7 @@
 // (agent trifles) One rule for what hangs in the air: smoke, steam, dust, spray, chalk (src/render/puff.ts).
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { PUFF, PUFF_LIGHT, Puffs, puffLit, puffMaterial, setPuffLight } from '../../src/render/puff';
+import { MOON_THROUGH, PUFF, PUFF_LIGHT, Puffs, puffLit, puffMaterial, setPuffLight } from '../../src/render/puff';
 import { skyLight } from '../../src/gull/view/skylight';
 import { Effects } from '../../src/gull/view/effects';
 import { GunneryView } from '../../src/gull/view/gunneryView';
@@ -40,9 +40,15 @@ describe('the light on a puff', () => {
     const warm = s.x / s.z;
     setPuffLight(skyLight(4, 0.1), up);
     expect(s.x / s.z).toBeGreaterThan(warm * 1.5);
+    expect(PUFF_LIGHT.uPuffThrough.value).toBe(1);
     setPuffLight(skyLight(-12, 0.1), up, { dir: { x: 1, y: 0, z: 0 }, light: 0.2, colour: { r: 0.5, g: 0.6, b: 1 } });
     expect(s.z).toBeCloseTo(0.2, 6);
     expect(PUFF_LIGHT.uPuffSunDir.value.x).toBe(1);
+    // (D662) The moon lights a plume's body, but little of it comes on through a thin edge: a pale fan on a dark sky.
+    expect(PUFF_LIGHT.uPuffThrough.value).toBe(MOON_THROUGH);
+    expect(MOON_THROUGH).toBeLessThan(0.3);
+    setPuffLight(noon, up);
+    expect(PUFF_LIGHT.uPuffThrough.value).toBe(1);
   });
 });
 
