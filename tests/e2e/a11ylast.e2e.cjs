@@ -1,4 +1,4 @@
-// End-to-end: accessibility, part 4 of 4: File 6 and the end of the campaign, checked with axe-core, in one page load.
+// End-to-end: accessibility, part 5 of 5: File 6 and the end of the campaign, checked with axe-core, in one page load.
 //
 //  i. No serious or critical violation on File 6's briefing (full dossier open) and on the results, with the epilogue.
 //  And File 6's end in order: the intercept is the Adjutant's last memorandum, then the results: the

@@ -34,6 +34,7 @@ import { installFinish, toneMappingFor } from './finish';
 import { PUFF_DETAIL, setPuffEye, setPuffLight } from '../../render/puff';
 import { hazeDisplay, mistDensity, setAir } from './air';
 import { ENV_SHARE, skyIrradiance, skyLight, type Rgb } from './skylight';
+import type { NightLook } from './night6'; // (skies, D662)
 import { SkyDome } from './skyDome';
 import { placeLamps, setLamps, lampsNow } from './lamplight';
 
@@ -92,7 +93,7 @@ const smooth = (a: number, b: number, x: number) => {
  * The weather as the game gives it, and how much of a summer evening's light an operation wants (0 none, 1 all:
  * MissionConditions.evening): a warmer, lower-looking sun, a golden haze, and windows lit before dark.
  */
-export type GullWeather = SceneWeather & { evening?: number; /** (patina) how wet the town stands (0 … 1), where a picture sets it; else by the sky (wetOf). */ wet?: number };
+export type GullWeather = SceneWeather & { evening?: number; /** (patina) how wet the town stands (0 … 1), where a picture sets it; else by the sky (wetOf). */ wet?: number; /** (skies, D662) one of File 6's darker nights (night6.ts), in a picture. */ night?: NightLook };
 /**
  * The lowest the chase camera lets the gull's feet stand in the picture (y in −1…1, up positive): above the prompt and the
  * radio at the foot of the screen (the prompt's top is at about −0.45 with a two-line radio under it, at 960×540).
@@ -489,7 +490,9 @@ export class GullScene {
     this.sunIntensity = L.sun;
     SUN_COLOUR.setRGB(...L.sunCol);
     // With the sun well under, its lamp is the moon's: a thin cold light that casts no shadow and gives the roofs an edge.
-    const moon = L.sun > 0 ? 0 : MOON.light * (1 - smooth(-9, -3, elev)) * (1 - L.lid);
+    // (skies, D662) One of File 6's darker nights has a moon of its own, or none.
+    if (w.night?.moon) sunVector(w.night.moon.el * DEG, w.night.moon.az * DEG, this.moonDir);
+    const moon = L.sun > 0 ? 0 : (w.night ? (w.night.moon?.light ?? 0) : MOON.light * (1 - smooth(-9, -3, elev))) * (1 - L.lid);
     if (moon > 0) this.sun.set(this.moonDir, moon, MOON.colour);
     else this.sun.set(this.sunDir, L.sun, SUN_COLOUR);
     // The sky lights the town in two shares: through its own picture (the environment: what glass and water mirror) and
@@ -950,6 +953,15 @@ export class GullScene {
     let attached = false;
     for (let o = path?.parent; o; o = o.parent) if (o === this.game) attached = true;
     if (path && !attached) this.moonPath = null;
+    const night = this.weather?.night; // (skies, D662)
+    if (night && path && attached) {
+      const face = path.parent!;
+      face.visible = !!night.moon;
+      if (night.moon) {
+        face.position.copy(this.camera.position).addScaledVector(this.moonDir, 2460);
+        face.lookAt(this.camera.position);
+      }
+    }
     if (!path || !attached || !path.parent!.visible || this.camera.position.y > 400) {
       this.water.setMoon(null);
       return;
