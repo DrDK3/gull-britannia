@@ -3,7 +3,7 @@
 //  a. A fresh profile offers File 1 only.
 //  b. Each file in turn, entered from the button the player would press (the title's File 1, then each review's
 //     "Proceed to File N"), through its briefing and the Ready gate, and ended for the test through the game's hooks
-//     (the missions suite flies them): its intercept, debrief (and, in File 6, Afterwards) and review, in that order;
+//     (the missions suite flies them): its intercept, then its results (in File 6 with the epilogue);
 //     the review files it, offers the next file first, and Form 7G gains that file's page.
 //  c. A Compromised end (each file that can be lost is lost once first) unlocks nothing: every sheet offers "Try again" first, nothing is filed, and
 //     "Try again" starts the file over.
@@ -72,13 +72,11 @@ const lose = (page) =>
   });
 
 /** Through the end of a file, one sheet at a time; returns the kinds seen, in order, and the review. */
-async function throughTheEnd(page, n) {
+async function throughTheEnd(page) {
   const steps = [
-    ['intercept', 'On to the debrief'],
-    ['debrief', n === 6 ? 'Afterwards' : 'On to the review'],
+    ['intercept', 'On to the results'],
+    ['review', null],
   ];
-  if (n === 6) steps.push(['epilogue', 'On to the review']);
-  steps.push(['review', null]);
   const order = [];
   const firsts = [];
   for (const [kind, next] of steps) {
@@ -88,7 +86,9 @@ async function throughTheEnd(page, n) {
     firsts.push(s.buttons[0] ?? '');
     if (next) await clickNow(page, next, 30000);
   }
-  return { order: order.join(' > '), firsts, review: await sheet(page) };
+  // Mother's debrief is on the results, and File 6's epilogue, and nobody else's.
+  const has = await page.evaluate(() => ({ debrief: !!document.querySelector('[data-debrief] .gb-debrief'), epilogue: document.querySelector('[data-epilogue]')?.dataset.epilogue ?? '' }));
+  return { order: order.join(' > '), firsts, has, review: await sheet(page) };
 }
 
 (async () => {
@@ -114,8 +114,8 @@ async function throughTheEnd(page, n) {
 
     if (LOSE_FIRST.has(n)) {
       check(`c. File ${n}, Compromised: the end of the file comes up`, (await lose(page)) === 'results');
-      const end = await throughTheEnd(page, n);
-      const lostWant = n === 6 ? 'intercept > debrief > epilogue > review' : 'intercept > debrief > review';
+      const end = await throughTheEnd(page);
+      const lostWant = 'intercept > review';
       check(`c. File ${n}, Compromised: ${lostWant.replace(/ > /g, ', ')}, in order`, end.order === lostWant, end.order);
       check(`c. File ${n}, Compromised: every sheet offers "Try again" first`, end.firsts.every((b) => b === 'Try again'), end.firsts.join(' | '));
       const rv = end.review;
@@ -125,9 +125,10 @@ async function throughTheEnd(page, n) {
     }
 
     check(`b. File ${n}: the end of the file comes up`, (await win(page, n)) === 'results');
-    const end = await throughTheEnd(page, n);
-    const want = n === 6 ? 'intercept > debrief > epilogue > review' : 'intercept > debrief > review';
+    const end = await throughTheEnd(page);
+    const want = 'intercept > review';
     check(`b. File ${n}: ${want.replace(/ > /g, ', ')}, in that order`, end.order === want, end.order);
+    check(`b. File ${n}: the results have the debrief${n === 6 ? ', and the epilogue' : ''}`, end.has.debrief && end.has.epilogue === (n === 6 ? 'won' : ''), JSON.stringify(end.has));
     const rv = end.review;
     check(`b. File ${n}: the review files it`, rv.outcome === 'complete' && rv.done.includes(id) && JSON.parse(rv.stored ?? '{}').done?.includes(id), `done ${rv.done}`);
     if (n < 6) check(`b. File ${n}: the review offers File ${n + 1} first`, rv.buttons[0] === `Proceed to File ${n + 1}: ${TITLES[n]}` && rv.focus === rv.buttons[0], rv.buttons.join(' | '));
@@ -264,8 +265,8 @@ async function throughTheEnd(page, n) {
   });
   check('g. "Go" puts it away: the game goes on, and the signal is read', !after.up && !after.paused && after.read === true && after.code === 'done', JSON.stringify(after));
   check('f. File 7: the end of the file comes up', (await win(page, 7)) === 'results');
-  const post = await throughTheEnd(page, 7);
-  check('f. File 7: intercept, debrief, review, in that order', post.order === 'intercept > debrief > review', post.order);
+  const post = await throughTheEnd(page);
+  check('f. File 7: intercept, then the results', post.order === 'intercept > review', post.order);
   check('f. File 7: the review files it and offers the second postscript, second', post.review.outcome === 'complete' && post.review.done.includes('m7') && !post.review.buttons.some((b) => /Proceed/.test(b)) && post.review.buttons[0] === 'Back to the files' && post.review.buttons[1] === `Postscript: ${SECOND}`, `done ${post.review.done}; ${post.review.buttons.join(' | ')}`);
   await page.evaluate(() => {
     window.__gull.game.frozen = false;

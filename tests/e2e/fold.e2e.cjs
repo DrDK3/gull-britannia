@@ -128,13 +128,12 @@ const { check, finish } = tally();
       }, how);
       await waitScreen(page, 'results', 15000);
       for (const [kind, next] of [
-        ['intercept', 'On to the debrief'],
-        ['debrief', 'On to the review'],
+        ['intercept', 'On to the results'],
         ['review', null],
       ]) {
         await sheetIs(page, kind);
         // The longest debrief there is (File 5's, about 560 characters) stands in for File 1's, which is short.
-        if (kind === 'debrief' && how === 'won') {
+        if (kind === 'review' && how === 'won') {
           await page.evaluate(() => {
             const g = window.__gull.game;
             const rec = g.state.record;

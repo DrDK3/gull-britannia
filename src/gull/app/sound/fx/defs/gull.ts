@@ -537,6 +537,7 @@ export const GULL_FX: Record<string, FxDef> = {
   tumble: { sr: 32000, len: 1.5, takes: 5, loud: -18, spread: { rate: 0.04, gain: 1 }, make: (sr, r) => tumble(sr, r) },
   feathers: { sr: 32000, len: 0.95, takes: 3, loud: -20, spread: { rate: 0.05, gain: 1.5 }, make: (sr, r) => feathers(sr, r) },
   grab: { sr: 32000, len: 0.24, takes: 6, loud: -23, hold: 6, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => grab(sr, r) },
+  // handoff: (landfall) the beak closing on nothing (game/miss.ts).
   snap: { sr: 32000, len: 0.1, takes: 4, loud: -27, hold: 4, spread: { rate: 0.06, gain: 1.5 }, make: (sr, r) => snap(sr, r) },
   gulp: { len: 0.55, takes: 5, loud: -21, hold: 4, spread: { rate: 0.05, gain: 1 }, make: (sr, r) => gulp(sr, r) },
   poop: { sr: 32000, len: 0.2, takes: 6, loud: -26, spread: { rate: 0.08, gain: 1.5 }, make: (sr, r) => poop(sr, r) },

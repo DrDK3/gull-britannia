@@ -46,10 +46,14 @@ const { check, finish } = tally();
   await shown('.gb-controls-list');
   await scan('controls');
   await clickNow(page, 'Back');
+  // (landfall, O-130) A stranger's title has no Form 7G; one who has fixed a station has it, with no file on it yet.
+  await page.evaluate(() => window.__gull.game.publish({ survey: { fixed: ['pontoon'], memos: [] } }));
+  await shown('[data-logbook]');
   await clickNow(page, 'Form 7G');
   await shown('.gb-form7g');
   await scan('Form 7G, nothing on file');
   await clickNow(page, 'Close the file');
+  await page.evaluate(() => window.__gull.game.publish({ survey: { fixed: [], memos: [] } }));
 
   await clickNow(page, 'File 1');
   await waitScreen(page, 'briefing');
