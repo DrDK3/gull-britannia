@@ -22,6 +22,8 @@ const BOX: Record<ItemKind, readonly [number, number, number]> = {
   binoculars: [0.089, 0.078, 0.054],
   // (periscope) File 9's watchman's mug.
   mug: [0.0575, 0.043, 0.084],
+  // (cove) What there is to take in Bayard's Cove.
+  draughtsman: [0.027, 0.027, 0.014], ticket: [0.083, 0.043, 0.009], paper_boat: [0.1, 0.034, 0.104],
 };
 const KINDS = Object.keys(ITEM_KINDS) as ItemKind[];
 const shop = new PropShop([]);

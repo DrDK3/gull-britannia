@@ -10,6 +10,7 @@ import { GULL_SIZE } from './fauna/flockPlumage';
 import { FaunaView } from './fauna/faunaView';
 import { GuardState, type Guard } from '../game/guard';
 import { ItemState, type Item, type ItemKind } from '../game/items';
+import { buildCoveProp, COVE_PROPS, syncCoveProp } from './coveProps'; // handoff: (cove)
 import type { Mission, MissionEvent, Npc, Prop } from '../game/mission';
 import type { Staged } from '../game/photographs';
 import type { V3 } from '../game/world';
@@ -776,7 +777,7 @@ export class MissionView {
       this.mudHolder.add(this.mud.mesh);
     }
     for (const p of mission.props) {
-      const o = buildPayoffProp(p, this.shop) ?? buildM2Prop(p, this.shop) ?? (M4_PROPS.has(p.kind) ? undefined : buildArtProp(p, this.shop)) ?? buildProp(p, (e, n) => mission.world.cellTop(e, n));
+      const o = buildPayoffProp(p, this.shop) ?? buildM2Prop(p, this.shop) ?? buildCoveProp(p, this.shop) ?? (M4_PROPS.has(p.kind) ? undefined : buildArtProp(p, this.shop)) ?? buildProp(p, (e, n) => mission.world.cellTop(e, n));
       this.props.set(p, o);
       this.group.add(o);
     }
@@ -1221,7 +1222,8 @@ export class MissionView {
       } else if (p.kind === 'lobster_pot') {
         const lid = o.getObjectByName('lid');
         if (lid) lid.rotation.x += ((p.data?.open ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 6);
-      } else if (syncPayoffProp(o, p, dt, this.still)) {
+      } else if (COVE_PROPS.has(p.kind)) syncCoveProp(o, p, this.t, m.world.windSpec?.speed ?? 0, this.still, camera.position.distanceTo(o.position)); // handoff: (cove)
+      else if (syncPayoffProp(o, p, dt, this.still)) {
         // (payoffProps.ts)
       } else if (syncM2Prop(o, p)) {
         // (m2props.ts)
@@ -1301,7 +1303,7 @@ export class MissionView {
       const lying = it.state === ItemState.Placed || it.state === ItemState.Loose;
       const far = camera.position.distanceTo(obj.position);
       // (O-105) Tossed food is no smaller to the eye for being further off (items.ts `seenScale`).
-      const seen = it.tossed && lying ? seenScale(far) : 1;
+      const seen = (it.tossed || it.kind === 'draughtsman' || it.kind === 'ticket') && lying ? seenScale(far) : 1; // handoff: (cove) the last two
       obj.scale.setScalar(it.state === ItemState.Held ? it.heldScale : seen);
       holdItem(obj, it.state === ItemState.Held);
       if (shade) {
@@ -1390,7 +1392,7 @@ export class MissionView {
         P.headPitch = n.headPitch;
         P.mug = n.mug ?? false;
         P.held = n.held ?? false;
-        P.capOff = false;
+        P.capOff = n.capOff ?? false; // handoff: (cove)
         f.pose(pos, this.yawAt(n, n.yaw, alpha), P, dt);
       }
     }

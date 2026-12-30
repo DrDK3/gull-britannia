@@ -113,7 +113,7 @@ import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
-import { loadBook, loadMedals, loadOrders, loadProgress, loadSurvey, saveBook, saveMedals, saveOrders, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
+import { loadBook, loadCove, loadMedals, loadOrders, loadProgress, loadSurvey, saveBook, saveCove, saveMedals, saveOrders, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FieldWatch, isBadge, type FieldBook, type Found } from '../game/fieldbook';
 import { drawOrders, enterCredit, enterOrder, orderOf, ordersOpen, payFor, today, weekGot, weeklyFor, weekOf, WEEK_PAY, type OrdersBook } from '../game/orders';
@@ -1134,6 +1134,7 @@ export class GullGame {
     // Free flight carries the survey on from where it was left (game/survey.ts).
     if (m instanceof FreeFlight) {
       m.loadSurvey(this.st.survey);
+      m.cove?.load(loadCove()); // handoff: (cove) as it was left
       m.pin = this.settings.surveyPin;
       m.ordersPin = this.settings.ordersPin;
       // (orders, O-117) and the day's orders, once File 1 is closed.
@@ -2360,6 +2361,11 @@ export class GullGame {
       const survey = m.survey.record();
       saveSurvey(survey);
       this.publish({ survey });
+    }
+    // handoff: (cove) What has been done in Bayard's Cove is kept as it is done.
+    if (m.cove?.changed) {
+      m.cove.changed = false;
+      saveCove(m.cove.record());
     }
     const memo = m.takeMemo();
     if (memo) {

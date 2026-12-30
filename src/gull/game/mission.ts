@@ -183,6 +183,8 @@ export interface Npc {
   /** (castlefolk) The mug is in his hand; and what he has with him (a box file, a handset) is in his other. */
   mug?: boolean;
   held?: boolean;
+  /** handoff: (cove) His cap is off (cove.ts: a lieutenant who has sat down). */
+  capOff?: boolean;
   speech?: { text: string; t: number };
 }
 
@@ -1753,11 +1755,16 @@ export abstract class Mission implements GullHost, GuardHost {
     return best;
   }
 
+  /** handoff: (cove) A thing to be found by looking: never marked, named or pointed at from a distance; in reach it is offered as any other. */
+  protected keepsQuiet(_it: Item): boolean {
+    return false;
+  }
+
   nearestItem(maxDist: number): Item | undefined {
     let best: Item | undefined;
     let bd = maxDist;
     for (const it of this.items) {
-      if (!it.isGrabbable()) continue;
+      if (!it.isGrabbable() || this.keepsQuiet(it)) continue;
       const d = dist(this.gull.pos, it.pos);
       if (d < bd) {
         bd = d;

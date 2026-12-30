@@ -105,6 +105,26 @@ guessed.
 - **Props** placed by the missions (the courier's table, the barrel and tea mug, the parish pump, the field kitchen, the quay lamp, the reviewing stand) are invented.
 - **Cyrillic text**, to be checked by a Russian speaker: "СЛАВА СОВЕТСКОЙ АРМИИ!" (Glory to the Soviet Army!).
 
+### Bayard's Cove and the lower town: the pilot district (free flight, O-130)
+
+The story played out on the quay (`src/gull/game/cove.ts`, `docs/design/cove.md`), with fact and invention kept apart.
+
+**Recorded** (the source is the row above, or the list at the foot, unless given here):
+
+- The fort at the south end of the cove's quay: an early-16th-century blockhouse, never roofed, a yard behind a thick wall, gunports close to the water, a doorway from the quay (list entry 1208168; Wikipedia, *Bayard's Cove Fort*). A man could sit unseen in its yard, and a paper boat put out at a river gunport would reach the water.
+- The quay is of stone setts with old houses along it, the Custom Houses among them (list entry 1197571 and the row's own entries).
+- The flood tide runs up river, past the fort first and then along the cove. High water on 3 June 1967 is the game's own calculation (the map and tides, above).
+- The herring gull nests on roofs and against chimney stacks, in Britain increasingly so since the 1940s, and picks up and carries small bright things (general knowledge of the species; no source is quoted).
+
+**Invented:**
+
+- All four people, and that anybody was idle on the quay on a Saturday afternoon in June. None is drawn from a real resident.
+- The impounded dinghy, her ticket and seal, and the garrison's belief that a boat is detained by the paper on her.
+- The draughts, the red cloth as a warning, the fort as a place to fold forms.
+- The washing line across the head of the quay. That washing was dried in the cove at all in 1967 is a guess.
+- The old nest, which chimney it is against, and that Scrumpy's family built it. The bible has him hatched "on the cider store at Bayard's Cove"; which building was a cider store, if any was, nobody has said.
+- The dinghy's build and colours: a clinker boat of ten feet with a blue topside and a red bottom, common enough on the river and copied from none.
+
 ## Assets and attribution
 
 The photographed surfaces of the ground and the leaves are other people's, all under CC0 1.0 ("Photographed surfaces", below), and so are the notes the music is played from and a few sounds of a desk, all under CC0 1.0 too (below). The other third-party files are two fonts:
