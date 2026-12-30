@@ -1280,8 +1280,8 @@ export function facadeMaterial(uniforms: { uNight: { value: number }; uNearEye?:
           // ---------------------------------------------------------------- plinth, eaves, colours of the openings
           if (hasBit(flags, ${FLAG.plinth.toFixed(1)}) && !(shopFloor && vWall.w > 0.5)) {
             // Gull Britannia: (limewash) a plinth is painted to a level line, stepped by 0.6 m where the street has climbed that far: it copied every
-            // kerb and slab of the ground under it, a hand up from each.
-            float pl = step(storeyY, 0.6 * floor(vGround.x / 0.6 + 0.9) + (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.6 : 0.42)) * (1.0 - doorStorey * step(0.0, storeyY));
+            // kerb and slab of the ground under it, a hand up from each. And it stops at the door's frame, not at the whole bay the door is in.
+            float pl = step(storeyY, 0.6 * floor(vGround.x / 0.6 + 0.9) + (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.6 : 0.42)) * (1.0 - doorStorey * step(0.0, storeyY) * step(abs((fu - 0.5) * bw), 0.51));
             diffuseColor.rgb = mix(diffuseColor.rgb, hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? vec3(0.028) : vec3(0.09, 0.09, 0.09), pl * (hasBit(flags, ${FLAG.cottage.toFixed(1)}) ? 0.95 : 0.85));
           }
           // Under the eaves the wall is in the roof's shade; along the top a board (white on most, dark on the rest).
