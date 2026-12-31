@@ -30,23 +30,26 @@
     stand(e, n, te, tn) { window.S.stand(e, n, te, tn); settle(false); return said(); },
     /** On a perch of the file's by its id. */
     perch(id, yaw, pitch) { return window.R.perch(id, yaw, pitch); },
-    /** The moving bus nearest to (e, n) once one comes within r m, from a gull's height at the kerb, `off` m to its side and `on` m ahead. */
+    /** Whatever moving bus is about within r m of (e, n), from a gull's height, `off` m to its side and `on` m ahead. */
     bus(e, n, r, off, on) {
       const M = g.mission.world.movers.driver('road').movers.filter((m) => m.kind === 'bus');
       let b;
-      for (let i = 0; i < 60 * 900 && !b; i += 15) { window.S.run(15); b = M.find((m) => m.active && Math.hypot(m.pose.e - e, m.pose.n - n) < r); }
-      if (!b) return 'no bus';
+      for (let i = 0; i < 60 * 300 && !b; i += 30) {
+        window.S.run(30);
+        b = M.find((m) => m.active && Math.hypot(m.pose.e - e, m.pose.n - n) < r && Math.hypot(m.vel.e, m.vel.n) > 1);
+      }
+      if (!b) return 'no bus: ' + M.map((m) => `${m.active} ${m.pose.e | 0},${m.pose.n | 0}`).join(' ');
       const p = b.pose;
       const s = Math.sin(p.heading);
       const c = Math.cos(p.heading);
       const x = p.e + s * on + c * off;
       const y = p.n + c * on - s * off;
-      window.CAM = [[x, y, g.mission.world.groundAt(x, y) + 1.5], [p.e, p.n, p.h + 1.5]];
+      window.CAM = [[x, y, p.h + 1.7], [p.e, p.n, p.h + 1.5]];
       return `${b.id} ${p.e.toFixed(1)},${p.n.toFixed(1)}`;
     },
     /** The parked car nearest to (e, n), from d m off its front quarter with the glass towards the eye. */
     car(e, n, d, a = 0.75) {
-      const L = g.mission.world.sceneryNear(e, n, 60).filter((s) => s.tag === 'car' && s.kind !== 'cyl' && s.hx && s.hy);
+      const L = g.mission.world.sceneryNear(e, n, 60).filter((s) => s.tag === 'car' && s.kind === 'box' && Math.max(s.hx, s.hy) > 0.7);
       const q = L.sort((x, y) => Math.hypot(x.e - e, x.n - n) - Math.hypot(y.e - e, y.n - n))[0];
       if (!q) return 'no car ' + JSON.stringify(g.mission.world.sceneryNear(e, n, 60).slice(0, 3));
       const yaw = (q.yaw ?? 0) + a;
