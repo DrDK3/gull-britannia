@@ -275,7 +275,10 @@ ${DETAIL_GLSL}`,
 	float rill = mix( 0.06, smoothstep( 0.86 - rillW, 0.93 + rillW, rillN ), 1.0 - smoothstep( 0.08, 0.3, rillW ) );
 	rill *= smoothstep( 0.2, 0.4, mudNoise( mp * 0.25 + 9.0 ) ) * ( 1.0 - smoothstep( 0.2, 0.5, weed ) ) * smoothstep( 2.0, 5.0, length( ad ) );
 	float wet = clamp( max( max( damp, pool ), rill ), 0.0, 1.0 );
-	vec3 silt = mix( vec3( 0.10, 0.078, 0.052 ), vec3( 0.16, 0.125, 0.085 ), mudFbm( mp * 0.6 + 1.3 ) );
+	// (groundwork) An estuary's silt, grey-brown and dark with water, not beach sand; and where the last of the ebb drains off it, a
+	// film that holds the sky, from hollow to hollow.
+	float film = smoothstep( 0.4, 0.58, hollow ) * ( 1.0 - 0.6 * ripples );
+	vec3 silt = mix( vec3( 0.05, 0.043, 0.033 ), vec3( 0.088, 0.075, 0.057 ), mudFbm( mp * 0.6 + 1.3 ) );
 	silt *= 1.0 - 0.12 * ripples * ( 1.0 - rill );
 	silt = mix( silt, silt * 0.6, wet );
 	// (paving) Lumps and crumbs; worm casts, a coil thrown up here and there in companies, a hollow beside each.
@@ -307,7 +310,7 @@ ${DETAIL_GLSL}`,
         /* glsl */ `#include <roughnessmap_fragment>
 	// The whole floor is wet at low water (a sheen), the runnels and pools wetter; the stones' tops and the weed less so.
 	// (paving) the hollows between the lumps hold the wet, their crowns have begun to dry.
-	roughnessFactor = mix( 0.66, 0.34, clamp( wet + mudNear * 1.2 * ( 0.45 - md.z ), 0.0, 1.0 ) );
+	roughnessFactor = mix( 0.62 - 0.14 * film, 0.34, clamp( wet + mudNear * 1.2 * ( 0.45 - md.z ), 0.0, 1.0 ) );
 	roughnessFactor = mix( roughnessFactor, 0.08, max( pool, rill * 0.7 ) );
 	roughnessFactor = mix( roughnessFactor, 0.75, max( stone, weedLine * 0.5 ) );`,
       )
@@ -319,7 +322,7 @@ ${DETAIL_GLSL}`,
 		// The sky in the water, strongest at a low angle (as from the steps or a roof).
 		float facing = abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) );
 		float sheen = pow( 1.0 - facing, 2.5 ) * 0.6 + 0.06;
-		totalEmissiveRadiance += hemisphereLights[ 0 ].skyColor * sheen * ( max( pool, rill * 0.8 ) + wet * 0.08 ) * ( 1.0 - stone ) * ( 1.0 - 0.7 * weedLine );
+		totalEmissiveRadiance += hemisphereLights[ 0 ].skyColor * sheen * ( max( pool, rill * 0.8 ) + wet * 0.08 + 0.3 * film * ( 1.0 - pool ) ) * ( 1.0 - stone ) * ( 1.0 - 0.7 * weedLine );
 	}
 #endif`,
       )
@@ -334,7 +337,7 @@ ${DETAIL_GLSL}`,
 	}`,
       );
   };
-  m.customProgramCacheKey = () => 'mud-4';
+  m.customProgramCacheKey = () => 'mud-5';
   MUD = shared(m);
   return m;
 }

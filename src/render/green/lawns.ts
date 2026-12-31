@@ -62,6 +62,41 @@ const f = (x: number) => (Number.isInteger(x) ? x.toFixed(1) : String(+x.toFixed
 const inBox = (b: Mown['box'], p: string) => `${p}.x > ${f(b[0])} && ${p}.x < ${f(b[1])} && ${p}.y > ${f(b[2])} && ${p}.y < ${f(b[3])}`;
 
 /**
+ * Gull Britannia: (groundwork) how a lawn ends. The mask holds a lawn on a 4 m grid, so its edge was a brown mist four metres
+ * wide, or the grid's own straight line; and where it lapped over tar, a green stain on the tar with the grid's corners (the third
+ * review's polygons): there the tar keeps its ground by `tar`. Between `out` and `whole` of the mask's share (with the place's own raggedness, up to
+ * `rag` either way) the grass gives out; and inside that, to `trod`, it is walked thin. No plan reads this: they read the mask.
+ */
+export const LAWN_EDGE = { out: 0.32, whole: 0.38, trod: 0.72, rag: 0.3, tar: 0.5 } as const;
+const smooth = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** The shader's rule, for tests: how much grass there is, and how trodden, for the mask's share and the place's raggedness (-1 to 1). */
+export function lawnEnds(share: number, ragged: number): { grass: number; trod: number } {
+  if (share <= 0 || share >= 1) return { grass: share, trod: 0 };
+  const k = share + LAWN_EDGE.rag * ragged;
+  const near = smooth(0, 0.08, share);
+  return { grass: Math.max(near * smooth(LAWN_EDGE.out, LAWN_EDGE.whole, k), smooth(0.92, 1, share)), trod: 1 - smooth(LAWN_EDGE.whole, LAWN_EDGE.trod, k) };
+}
+
+/** GLSL, before `LAWN_GLSL`: takes `lawn` and `gm`; leaves `lawnT` (two readings of the town's noise: broad in r, a hand's breadth in g) and `trod`. */
+export const LAWN_EDGE_GLSL = /* glsl */ `
+    vec4 lawnT = vec4(0.5);
+    float trod = 0.0;
+    if (lawn > 0.0) {
+      float lawnPx = 0.6 * length(abs(gDx) + abs(gDy));
+      lawnT.rb = gTile(gp, 29.0, lawnPx).rb;
+      lawnT.ga = gTile(gp.yx, 5.3, lawnPx).ga;
+      if (gm.r < 1.0) {
+        float lawnK = gm.r + ${LAWN_EDGE.rag.toFixed(2)} * (0.7 * (lawnT.r - 0.5) + 1.3 * (lawnT.g - 0.5)) - ${LAWN_EDGE.tar.toFixed(2)} * gPaved;
+        float lawnE = max(smoothstep(0.0, 0.08, gm.r) * smoothstep(${LAWN_EDGE.out.toFixed(2)}, ${LAWN_EDGE.whole.toFixed(2)}, lawnK), smoothstep(0.92, 1.0, gm.r));
+        lawn *= lawnE / gm.r;
+        trod = 1.0 - smoothstep(${LAWN_EDGE.whole.toFixed(2)}, ${LAWN_EDGE.trod.toFixed(2)}, lawnK);
+      }
+    }`;
+
+/**
  * GLSL: after `lawn` is known. Leaves `mowA` (across the stripes), `mow` (0 to 1, the stripe laid from you and the one laid
  * towards you), `mowK` (how much of a stripe a pixel can still show) and `lawnCol`.
  */
@@ -75,7 +110,7 @@ export const LAWN_GLSL = /* glsl */ `
       float mown = 0.0; // (a churchyard or a verge is scythed: no stripes)
       ${MOWN.map((m) => `if (${inBox(m.box, 'gp')}) { mowA = vec2(${f(m.across[0])}, ${f(m.across[1])}); mowW = ${f(m.width)}; mown = 1.0; }`).join('\n      ')}
       // The man on the mower is not a ruler: his line wanders a hand or two, slowly.
-      float mowX = dot(gp, mowA) / mowW + 0.22 * (tNoise(gp * 0.09 + 21.0) - 0.5);
+      float mowX = dot(gp, mowA) / mowW + 0.3 * (lawnT.r - 0.5);
       // (The pixel's size across the stripes alone: along them it may be as long as it likes.)
       float mowP = (abs(dot(gDx, mowA)) + abs(dot(gDy, mowA))) / mowW;
       mowK = mown * (1.0 - smoothstep(0.3, 0.95, mowP));
@@ -83,10 +118,14 @@ export const LAWN_GLSL = /* glsl */ `
       mow = smoothstep(0.25 - mowS, 0.25 + mowS, abs(fract(0.5 * mowX) - 0.5));
       // One pass is a week older than the next, or the blade was set lower.
       float pass = tHash(vec2(floor(mowX), 3.0)) - 0.5;
-      float rough = tNoise(gp * 0.6 + 33.0);
+      float rough = lawnT.r;
       lawnCol = mix(vec3(0.082, 0.16, 0.039), vec3(0.108, 0.2, 0.051), mix(0.5, mow, mowK)) * (0.9 + 0.2 * tn) * (1.0 + 0.1 * pass * mowK);
       // June: dry crowns and clover.
       lawnCol = mix(lawnCol, vec3(0.135, 0.18, 0.06), 0.4 * smoothstep(0.55, 0.85, rough));
+      // Gull Britannia: (groundwork) and no lawn is one green: tufts and thin places a hand across, moss and clover in rounds.
+      lawnCol *= 0.74 + 0.52 * lawnT.g;
+      lawnCol = mix(lawnCol, lawnCol * vec3(0.72, 0.9, 0.85), 0.8 * smoothstep(0.8, 0.95, lawnT.b));
+      lawnCol = mix(lawnCol, vec3(0.16, 0.165, 0.07), 0.35 * smoothstep(0.7, 1.0, lawnT.g) * smoothstep(0.35, 0.75, rough));
       if (${inBox(MOWN[0]!.box, 'gp')}) {
         float bareG = 0.0;
         ${WORN.map((w) => `bareG = max(bareG, 1.0 - length(gp - vec2(${f(w[0])}, ${f(w[1])})) / ${f(w[2])});`).join('\n        ')}

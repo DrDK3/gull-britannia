@@ -17,9 +17,22 @@
  * the fine pattern fades out by distance (see GROUND_PAINT). Illustrative (E).
  */
 
-import { CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail, WET_BRIM, wetFringe } from './detail'; // Gull Britannia: (paving)
+import { CONTACT_GLSL, DETAIL_GLSL, DIP_LEAST, detailNear, readDetail, WET_BRIM, wetFringe } from './detail'; // Gull Britannia: (paving)
 import { PARKED_GLSL } from './parked'; // Gull Britannia: (paving)
 import { openGroundGlsl, stonesGlsl } from './grain'; // Gull Britannia: (groundeye)
+import { openTarGlsl, TILE_HEAD } from './tar'; // Gull Britannia: (groundwork)
+
+/**
+ * Gull Britannia: (groundwork) a sett as sixty years of iron tyres leave it: its corners rounded, its shoulders fallen away, and the
+ * joint filled to a finger's breadth of the top with grit, which is a dull buff and not a black line. Shared with the setted streets
+ * (src/render/roads.ts).
+ */
+export const SETT = { corner: 0.03, shoulder: '0.085', grit: '0.72' } as const;
+/** The grit's colour, on the terrain's scale. */
+const gritC = 'vec3(0.262, 0.243, 0.208)';
+/** GLSL (statements): a stone's rounded corners into the joint `sj`: `se` the place on the stone (-1 to 1 each way), `size` the stone's (m), `px` a pixel's. */
+export const settShape = (sj: string, se: string, size: string, px: string): string => `vec2 sc = max(abs(${se}) * 0.5 * ${size} - 0.5 * ${size} + ${(SETT.corner + 0.006).toFixed(3)}, 0.0);
+          ${sj} = max(${sj}, smoothstep(${(SETT.corner - 0.006).toFixed(3)}, ${(SETT.corner + 0.003).toFixed(3)} + 0.5 * ${px}, length(sc)) * (1.0 - smoothstep(0.012, 0.035, ${px})));`;
 
 /** Declarations for the fragment shader's head. */
 export const GROUND_HEAD = /* glsl */ `
@@ -36,7 +49,7 @@ float gJoint(float x, float hw, float fw) {
 `;
 
 /** Gull Britannia: (groundeye) the grain and the open ground (./grain.ts), after the shader's own tHash and tNoise. */
-export const GROUND_GRAIN = stonesGlsl('tHash') + openGroundGlsl('tNoise') + DETAIL_GLSL + CONTACT_GLSL + PARKED_GLSL;
+export const GROUND_GRAIN = stonesGlsl('tHash') + TILE_HEAD + openGroundGlsl('tNoise') + openTarGlsl('tHash') + DETAIL_GLSL + CONTACT_GLSL + PARKED_GLSL;
 
 /** Gull Britannia (streets): the fine tier is worked out within this distance of the eye (m), fading from FINE_FROM. */
 export const FINE_TO = 26;
@@ -75,6 +88,7 @@ float gWet = 0.0;
 vec2 gSlope = vec2(0.0);
 float gHigh = 0.5;
 float gPool = 0.0;
+float gPolish = 0.0; // Gull Britannia: (groundwork) tar worn smooth by wheels
 float gContact = 1.0;
 float gWallD = 4.0;
 vec2 gAt = vec2(vGround.x, -vGround.z);
@@ -151,9 +165,13 @@ if (uGroundBox.z > 0.0) {
       float puddle = 0.0;
       float silt = 0.0;
       if (gc.r + gc.a > 0.0 && midN > 0.0) {
-        float dip = tNoise(gp * 0.23 + 31.0) * 0.7 + tNoise(gp * 0.9 + 7.0) * 0.3;
+        float dip = tNoise(gp * 0.23 + 31.0) * 0.7;
         // Gull Britannia: (paving) after rain the hollows fill: a lower one holds water too.
-        ${wetFringe('dip', 'tNoise', 'gp')}
+        // (groundwork) The smaller noises only where the broad one lies low enough for them to matter.
+        if (dip > ${DIP_LEAST}) {
+          dip += tNoise(gp * 0.9 + 7.0) * 0.3;
+          ${wetFringe('dip', 'tNoise', 'gp')}
+        }
         float brim = ${WET_BRIM};
         puddle = smoothstep(brim, brim + 0.06, dip) * (1.0 - slope) * midN;
         silt = (1.0 - gDrench) * smoothstep(0.76, 0.8, dip) * (1.0 - smoothstep(0.8, 0.83, dip)) * (1.0 - slope) * midN * mid;
@@ -161,49 +179,16 @@ if (uGroundBox.z > 0.0) {
       if (gc.r > 0.0 && midN > 0.0) {
         // ---- Tar and chippings. Mid tier: tones at a metre and more. ----
         vec3 tar0 = tarC;
-        tarC *= (0.82 + 0.34 * tNoise(gp * 0.45)) * (1.0 + 0.24 * (tNoise(gp * 1.7 + 2.0) - 0.5) * (1.0 - smoothstep(0.2, 0.45, mpp)));
-        // Patches of newer (darker) and older (paler) tar, square to the courses.
-        vec2 pc = floor(q / vec2(4.2, 2.7));
-        vec2 pf = fract(q / vec2(4.2, 2.7));
-        float ph = tHash(pc + 17.0);
-        float px0 = 0.1 + 0.2 * tHash(pc + 2.0);
-        float py1 = 0.75 + 0.2 * tHash(pc + 4.0);
-        float pin = step(0.74, ph) * step(px0, pf.x) * step(pf.x, 0.9) * step(0.12, pf.y) * step(pf.y, py1);
-        tarC *= mix(1.0, ph > 0.87 ? 0.7 : 1.15, pin * mid);
-        // Oil where cars and lorries stood.
-        vec2 oc = floor(gp / 2.7);
-        vec2 of = fract(gp / 2.7) - 0.5;
-        float oil = step(0.76, tHash(oc + 3.0)) * (1.0 - smoothstep(0.06, 0.3 + 0.12 * tNoise(gp * 3.1), length(of * vec2(1.0, 1.7))));
-        tarC *= 1.0 - 0.5 * oil * mid;
-        // Iron gully gratings, one in a 17 m square or so.
-        vec2 dc = floor(gp / 17.0);
-        vec2 dpos = (dc + 0.2 + 0.6 * vec2(tHash(dc + 5.0), tHash(dc + 6.0))) * 17.0;
-        vec2 dd = abs(gp - dpos);
-        float gully = step(tHash(dc + 8.0), 0.55) * step(dd.x, 0.34) * step(dd.y, 0.25);
-        tarC *= 1.0 + 0.1 * smoothstep(0.55, 0.85, tNoise(gp * 0.11 + 4.0));
+        // Gull Britannia: (groundwork) laid in strips, opened and closed again, cracked, polished and silted (./tar.ts).
+        vec3 lie;
+        tarC *= openTar(gp, q, qfw, mpp, near, -gs.r, lie);
+        gPolish = gc.r * lie.x;
         if (near > 0.0) {
-          // Fine tier. Gull Britannia: (groundeye) the chippings as a bed of stones, each its own grey (./grain.ts), worn
-          // into the tar in places so that the black shows between; they were a few pale dashes on a smear.
-          float rub = tNoise(gp * 5.3 + 1.1);
-          // Gull Britannia: (paving) and now they stand: the detail's own chippings (./detail.ts), two readings for four
-          // hashes and a noise.
+          // Gull Britannia: (paving) and its chippings stand: the detail's own (./detail.ts), two readings for four hashes and a noise.
           vec4 dt = ${readDetail('tar', 'gp', 'gDx', 'gDy')};
-          float grit = 1.5 * dt.w * near;
-          gSlope += gc.r * dt.xy;
+          gSlope += gc.r * lie.y * dt.xy;
           gHigh = mix(gHigh, dt.z, gc.r);
-          tarC *= (1.0 + grit) * (1.0 + 0.16 * (rub - 0.5) * fine);
-          // Cracks in the old tar, wandering mostly along the courses, and the seam round a patch.
-          float crN = abs(tNoise(q * vec2(0.5, 1.6) + 11.0) - 0.5);
-          float crack = (1.0 - smoothstep(0.0, 0.012 + 0.5 * qfw.x + 1.6 * qfw.y, crN)) * smoothstep(0.55, 0.7, tNoise(gp * 0.21 + 5.0));
-          float pEdge = min(min(pf.x - px0, 0.9 - pf.x) * 4.2, min(pf.y - 0.12, py1 - pf.y) * 2.7);
-          float seam = pin * (1.0 - smoothstep(0.0, 0.03 + max(qfw.x, qfw.y), pEdge));
-          tarC *= 1.0 - (0.4 * crack + 0.35 * seam) * fine;
-          // The gratings' frame and bars.
-          float frame = step(0.27, dd.x) + step(0.18, dd.y);
-          float bars = 0.5 + 0.5 * step(0.5, fract((gp.x - dpos.x) / 0.075));
-          tarC = mix(tarC, vec3(0.045, 0.044, 0.043) * mix(0.8, mix(bars, 1.6, min(frame, 1.0)), fine), gully * mid);
-        } else {
-          tarC = mix(tarC, vec3(0.036), gully * mid);
+          tarC *= 1.0 + 1.5 * dt.w * near * (0.4 + 0.6 * lie.y);
         }
         tarC = mix(tarC, vec3(0.42, 0.4, 0.36), 0.3 * silt);
         tarC = mix(tarC, tarC * 0.66, puddle);
@@ -231,11 +216,11 @@ if (uGroundBox.z > 0.0) {
           float lane = smoothstep(0.35, 0.15, abs(abs(fract(q.y / 6.5) - 0.5) - 0.2) / 0.35);
           settsC *= mix(vec3(1.0), vec3(1.07, 1.0, 0.92), step(0.72, tHash(sid + 1.0)) * sFine) * (0.78 + 0.36 * mix(0.5, tHash(sid), sFine));
           settsC *= 1.0 + 0.08 * lane;
-          settsC *= 1.0 - 0.6 * sj * (1.0 - 0.4 * lane);
           // Gull Britannia: (paving) each stone's own lie: its face worn all but flat, falling away at its edges, and
           // the whole of it a little out of true with the next; the granite's grain over it.
           vec2 se = 2.0 * sf - 1.0;
-          vec2 sl = -0.058 * se * se * se / vec2(sLen, 0.14) * (1.0 - smoothstep(0.1, 0.36, max(sfw.x, sfw.y))); // gone before a course is half a pixel, or wet setts shine in rings
+          ${settShape('sj', 'se', 'vec2(sLen, 0.14)', 'mpp')}
+          vec2 sl = -${SETT.shoulder} * se * se * se / vec2(sLen, 0.14) * (1.0 - smoothstep(0.1, 0.36, max(sfw.x, sfw.y))); // gone before a course is half a pixel, or wet setts shine in rings
           sl += 0.075 * (vec2(tHash(sid + 5.0), tHash(sid + 6.0)) - 0.5) * (1.0 - smoothstep(0.1, 0.36, max(sfw.x, sfw.y)));
           vec4 dg = ${readDetail('stone', 'gp', 'gDx', 'gDy')};
           gSlope += gc.g * (cu * sl.x + vec2(-cu.y, cu.x) * sl.y + 0.9 * dg.xy);
@@ -243,6 +228,7 @@ if (uGroundBox.z > 0.0) {
           // Gull Britannia: (groundeye) near to, the granite's own speckle, and moss in a joint here and there, thick
           // where nobody walks (between the lanes and at a wall's foot).
           settsC *= 1.0 + 1.5 * dg.w * near; // Gull Britannia: (paving)
+          settsC = mix(settsC, ${gritC} * (0.86 + 0.28 * tHash(sid + 13.0) * sFine) * (1.0 + 2.2 * dg.w * near), ${SETT.grit} * sj * (1.0 - 0.3 * lane));
           float moss = smoothstep(0.5, 0.72, tNoise(gp * 0.8 + 41.0) * 0.6 + 0.4 * smoothstep(0.9, 0.1, wallD)) * (1.0 - lane);
           settsC = mix(settsC, vec3(0.15, 0.19, 0.075), sj * moss * 0.7 * sFine);
           // The working quay: tar and paint spilt, and the ring a wet warp left where it was coiled down, one in some.

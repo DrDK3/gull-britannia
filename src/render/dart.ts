@@ -3053,9 +3053,15 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         // Gull Britannia: (surfaces) and nearly flat on wet mud: its glossy tussocks caught the sky as blue speckle.
         // Gull Britannia: (paving) each size of tussock is gone before it is finer than a pixel: left in to 260 m, a field under a low
         // sun broke into black dashes.
-        float tussockW = length(fwidth(vGround.xz));
-        vec3 tussockK = 1.0 - smoothstep(vec3(0.2), vec3(0.6), tussockW * vec3(1.6, 5.5, 0.7));
-        ${bumpBlock('(tNoise(vGround.xz * 1.6) * 0.55 * tussockK.x + tNoise(vGround.xz * 5.5) * 0.3 * tussockK.y + smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5 * tussockK.z) * (1.0 - gPaved) * (1.0 - 0.85 * fsWet) + gBumpH', 1.2, 30, 260)}
+        vec3 tussockK = (1.0 - smoothstep(vec3(0.2), vec3(0.6), shorePx * vec3(1.6, 5.5, 0.7))) * (1.0 - gPaved);
+        // Gull Britannia: (groundwork) each noise only where it shows: none on paving, nor where it is finer than a pixel.
+        float tussock = 0.0;
+        if (bumpFade(30.0, 260.0) > 0.0) {
+          if (tussockK.x > 0.0) tussock += tNoise(vGround.xz * 1.6) * 0.55 * tussockK.x;
+          if (tussockK.y > 0.0) tussock += tNoise(vGround.xz * 5.5) * 0.3 * tussockK.y;
+          if (tussockK.z > 0.0 && vUpright < 0.8) tussock += smoothstep(0.8, 0.58, vUpright) * tNoise(vGround.xz * 0.7 + vGround.y) * 1.5 * tussockK.z;
+        }
+        ${bumpBlock('tussock * (1.0 - 0.85 * fsWet) + gBumpH', 1.2, 30, 260)}
         // Gull Britannia: (paving) the ground's own lie, so that the sun and the lamps light it as a surface (ground67/detail.ts).
         if (gNear > 0.0) normal = gTilt(normal, gSlope * ${WET_LEVELS});`,
       )
@@ -3089,49 +3095,60 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         diffuseColor.rgb = max(mix(vec3(tl), diffuseColor.rgb, 1.4) * 0.9, 0.0);
         diffuseColor.rgb *= 0.84 + 0.32 * tn;
         // Rock: dark slate with ochre lichen, on steep ground at the water and on the steepest faces.
-        float rock = steep * max(smoothstep(-30.0, -6.0, d2w) * smoothstep(14.0, 6.0, vGround.y), smoothstep(0.62, 0.5, vUpright));
-        float lichen = smoothstep(0.55, 0.8, tNoise(vGround.xz * 0.9 + vGround.y * 0.6));
-        vec3 rockCol = mix(vec3(0.075, 0.07, 0.058), vec3(0.2, 0.165, 0.075), lichen * 0.55) * (0.7 + 0.6 * tn);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * rockCol, rock * 0.85);
-        // The foreshore (near tidal water only, not low ground inland): weed-dark rock and mud, wetter and darker
-        // towards the water, with a little paler shingle.
-        // Gull Britannia: (surfaces) its top edge broken by noise (it followed the 4 m ground's triangles as a sawtooth).
-        float mud = smoothstep(3.0, 2.1, vGround.y + 0.5 * (tNoise(vGround.xz * 0.45) - 0.5)) * smoothstep(-4.0, -2.5, vGround.y) * tidal;
-        vec3 shore = mix(vec3(0.058, 0.05, 0.036), vec3(0.05, 0.052, 0.024), smoothstep(0.4, 0.7, tn));
-        shore = mix(shore, vec3(0.15, 0.135, 0.1), step(0.78, tn) * 0.6) * (0.65 + 0.35 * smoothstep(-2.5, 1.5, vGround.y));
-        // Gull Britannia: (the lead) under the weed it is mud flat, not weed-dark rock: grey-brown and paler, as the Boat
-        // Float's own bed is. At springs low water (File 3) the foreshore under the Embankment was black slabs.
-        shore = mix(shore, vec3(0.19, 0.165, 0.125) * (0.9 + 0.25 * tn), smoothstep(0.7, -0.5, vGround.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * shore * (0.8 + 0.4 * tn), mud * 0.85);
-        // Gull Britannia: (surfaces) the foreshore's detail: a weed line of wrack along the top of the mud, broken; rills
-        // meandering down it, dark and wet; scattered stones, paler. Each pattern fades to its mean near the pixel's size.
-        float wrack = smoothstep(0.3, 0.1, abs(vGround.y - 2.1 - 0.35 * (tNoise(vGround.xz * 0.3 + 4.0) - 0.5))) * smoothstep(0.35, 0.6, tNoise(vGround.xz * 1.2 + 8.0)) * mud;
-        // Gull Britannia: (limewash) and the last tide's own line, narrower and lower, in tangles.
-        wrack = max(wrack, 1.4 * smoothstep(0.13, 0.03, abs(vGround.y - 1.62 - 0.3 * (tNoise(vGround.xz * 0.21 + 14.0) - 0.5))) * smoothstep(0.42, 0.62, tNoise(vGround.xz * 1.9 + 5.0)) * mud);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.05, 0.045, 0.022) * (0.8 + 0.4 * tn), wrack * 0.45);
-        float rillN = 1.0 - abs(2.0 * tNoise(vGround.xz * vec2(0.35, 0.5) + 2.0) - 1.0);
-        float rillW = max(fwidth(rillN), 1e-3);
-        float rill = mix(0.05, smoothstep(0.93 - rillW, 0.97 + rillW, rillN), 1.0 - smoothstep(0.05, 0.2, rillW)) * smoothstep(1.2, 0.0, vGround.y) * mud;
-        diffuseColor.rgb *= 1.0 - 0.35 * rill;
-        vec2 stC = floor(vGround.xz / 0.45);
-        vec2 stF = fract(vGround.xz / 0.45) - 0.5;
-        float stK = 1.0 - smoothstep(0.08, 0.2, length(fwidth(vGround.xz)) / 0.45);
-        float stone = mix(0.07, step(0.88, tHash(stC + 31.0)) * (1.0 - smoothstep(0.16, 0.24, length(stF))), stK) * mud * (1.0 - wrack);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.16, 0.15, 0.13) * (0.7 + 0.6 * tHash(stC)), stone * 0.7);
-        // Gull Britannia: (surfaces) the water's edge on the ground: a wet band, darker and greener towards the water, its
-        // top edge irregular, so the line where the water cuts the 4 m ground's triangles is not drawn against dry mud.
-        float aboveTide = vGround.y - vTide;
-        float edgeN = tNoise(vGround.xz * 0.8 + 13.0) * 0.6 + tNoise(vGround.xz * 2.6 + 3.0) * 0.4;
-        float wetBand = (1.0 - smoothstep(0.0, 0.7, aboveTide - 0.5 * (edgeN - 0.5))) * tidal;
-        diffuseColor.rgb *= 1.0 - 0.3 * wetBand;
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.04, 0.055, 0.04), wetBand * (1.0 - smoothstep(-0.1, 0.25, aboveTide)) * 0.7);
-        // Gull Britannia: (limewash) by its height above the water there now, whatever the tide: where the water has just left, mud is dark,
-        // smooth and shining; it dries paler up the bank, last of all in its rills and hollows. (It was one wetness from the water to the wall.)
-        float justLeft = (1.0 - smoothstep(0.1, 1.9, aboveTide + 1.1 * (edgeN - 0.5) - 0.5 * rill)) * mud;
-        float driedOut = smoothstep(0.9, 2.6, aboveTide + 1.4 * (edgeN - 0.5)) * mud * (1.0 - rill);
-        diffuseColor.rgb *= 1.0 - 0.24 * justLeft;
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.24, 1.21, 1.14), driedOut);
-        float fsWet = max(mud * mix(0.25 + 0.4 * rill, 1.0, justLeft) * (1.0 - stone), wetBand);
+        float rock = 0.0;
+        // Gull Britannia: (groundwork) the rock where it is steep and the shore where the tide comes, each worked out only there: they were
+        // some twenty noises for every fragment of the ground, on a hill as on the mud.
+        float shorePx = length(fwidth(vGround.xz));
+        float mud = 0.0;
+        float wetBand = 0.0;
+        float fsWet = 0.0;
+        rock = steep * max(smoothstep(-30.0, -6.0, d2w) * smoothstep(14.0, 6.0, vGround.y), smoothstep(0.62, 0.5, vUpright));
+        if (rock > 0.0) {
+          float lichen = smoothstep(0.55, 0.8, tNoise(vGround.xz * 0.9 + vGround.y * 0.6));
+          vec3 rockCol = mix(vec3(0.075, 0.07, 0.058), vec3(0.2, 0.165, 0.075), lichen * 0.55) * (0.7 + 0.6 * tn);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * rockCol, rock * 0.85);
+        }
+        if (tidal > 0.0 && vGround.y < max(3.3, vTide + 1.1)) {
+          // The foreshore (near tidal water only, not low ground inland): weed-dark rock and mud, wetter and darker
+          // towards the water, with a little paler shingle.
+          // Gull Britannia: (surfaces) its top edge broken by noise (it followed the 4 m ground's triangles as a sawtooth).
+          mud = smoothstep(3.0, 2.1, vGround.y + 0.5 * (tNoise(vGround.xz * 0.45) - 0.5)) * smoothstep(-4.0, -2.5, vGround.y) * tidal;
+          vec3 shore = mix(vec3(0.058, 0.05, 0.036), vec3(0.05, 0.052, 0.024), smoothstep(0.4, 0.7, tn));
+          shore = mix(shore, vec3(0.15, 0.135, 0.1), step(0.78, tn) * 0.6) * (0.65 + 0.35 * smoothstep(-2.5, 1.5, vGround.y));
+          // Gull Britannia: (the lead) under the weed it is mud flat, not weed-dark rock: grey-brown and paler, as the Boat
+          // Float's own bed is. At springs low water (File 3) the foreshore under the Embankment was black slabs.
+          shore = mix(shore, vec3(0.19, 0.165, 0.125) * (0.9 + 0.25 * tn), smoothstep(0.7, -0.5, vGround.y));
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * shore * (0.8 + 0.4 * tn), mud * 0.85);
+          // Gull Britannia: (surfaces) the foreshore's detail: a weed line of wrack along the top of the mud, broken; rills
+          // meandering down it, dark and wet; scattered stones, paler. Each pattern fades to its mean near the pixel's size.
+          float wrack = smoothstep(0.3, 0.1, abs(vGround.y - 2.1 - 0.35 * (tNoise(vGround.xz * 0.3 + 4.0) - 0.5))) * smoothstep(0.35, 0.6, tNoise(vGround.xz * 1.2 + 8.0)) * mud;
+          // Gull Britannia: (limewash) and the last tide's own line, narrower and lower, in tangles.
+          wrack = max(wrack, 1.4 * smoothstep(0.13, 0.03, abs(vGround.y - 1.62 - 0.3 * (tNoise(vGround.xz * 0.21 + 14.0) - 0.5))) * smoothstep(0.42, 0.62, tNoise(vGround.xz * 1.9 + 5.0)) * mud);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.05, 0.045, 0.022) * (0.8 + 0.4 * tn), wrack * 0.45);
+          float rillN = 1.0 - abs(2.0 * tNoise(vGround.xz * vec2(0.35, 0.5) + 2.0) - 1.0);
+          float rillW = max(0.6 * shorePx, 1e-3); // (groundwork: what a pixel changes it by; its derivative cannot be taken in a branch)
+          float rill = mix(0.05, smoothstep(0.93 - rillW, 0.97 + rillW, rillN), 1.0 - smoothstep(0.05, 0.2, rillW)) * smoothstep(1.2, 0.0, vGround.y) * mud;
+          diffuseColor.rgb *= 1.0 - 0.35 * rill;
+          vec2 stC = floor(vGround.xz / 0.45);
+          vec2 stF = fract(vGround.xz / 0.45) - 0.5;
+          float stK = 1.0 - smoothstep(0.08, 0.2, shorePx / 0.45);
+          float stone = mix(0.07, step(0.88, tHash(stC + 31.0)) * (1.0 - smoothstep(0.16, 0.24, length(stF))), stK) * mud * (1.0 - wrack);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.16, 0.15, 0.13) * (0.7 + 0.6 * tHash(stC)), stone * 0.7);
+          // Gull Britannia: (surfaces) the water's edge on the ground: a wet band, darker and greener towards the water, its
+          // top edge irregular, so the line where the water cuts the 4 m ground's triangles is not drawn against dry mud.
+          float aboveTide = vGround.y - vTide;
+          float edgeN = tNoise(vGround.xz * 0.8 + 13.0) * 0.6 + tNoise(vGround.xz * 2.6 + 3.0) * 0.4;
+          wetBand = (1.0 - smoothstep(0.0, 0.7, aboveTide - 0.5 * (edgeN - 0.5))) * tidal;
+          diffuseColor.rgb *= 1.0 - 0.3 * wetBand;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.04, 0.055, 0.04), wetBand * (1.0 - smoothstep(-0.1, 0.25, aboveTide)) * 0.7);
+          // Gull Britannia: (limewash) by its height above the water there now, whatever the tide: where the water has just left, mud is dark,
+          // smooth and shining; it dries paler up the bank, last of all in its rills and hollows. (It was one wetness from the water to the wall.)
+          float justLeft = (1.0 - smoothstep(0.1, 1.9, aboveTide + 1.1 * (edgeN - 0.5) - 0.5 * rill)) * mud;
+          float driedOut = smoothstep(0.9, 2.6, aboveTide + 1.4 * (edgeN - 0.5)) * mud * (1.0 - rill);
+          diffuseColor.rgb *= 1.0 - 0.24 * justLeft;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.24, 1.21, 1.14), driedOut);
+          fsWet = max(mud * mix(0.25 + 0.4 * rill, 1.0, justLeft) * (1.0 - stone), wetBand);
+        }
         // Gull Britannia: the towns' open ground of 1967 (src/render/ground67/paint.ts).
         ${GROUND_PAINT}`,
       )
@@ -3149,6 +3166,8 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
         #endif
         // Gull Britannia: (groundeye) a puddle on the tar is damp, not a mirror: at 0.22 it was the blue of a dry day's sky.
         roughnessFactor = mix(roughnessFactor, ${GROUND_DAMP.toFixed(2)}, gWet * gPaved * (1.0 - gDrench));
+        // Gull Britannia: (groundwork) tar polished by wheels: a sheen under a low sun, and still too matt for the sky's blue.
+        roughnessFactor = mix(roughnessFactor, ${TAR_POLISH.toFixed(2)}, gPolish);
         ${WET_GROUND}`,
       );
     shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', CONTACT_AO); // Gull Britannia: (paving)
@@ -3157,6 +3176,9 @@ function terrainDetail(m: THREE.MeshStandardMaterial, mask?: WaterMask): void {
     shader.fragmentShader = shader.fragmentShader.replace('#include <alphamap_fragment>', `${SHELF_PAINT}\n#include <alphamap_fragment>`);
   };
 }
+
+/** Gull Britannia: (groundwork) the roughness of tar polished by wheels (finish.ts MATT: at 0.76 a fifth of the sky's mirror is left). */
+const TAR_POLISH = 0.76;
 
 /** The roughness wet mud is taken towards on the preset without cascades (O-110): see the terrain's shader. */
 export const MUD_SHEEN_LOW = 0.72;

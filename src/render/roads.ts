@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { ROAD_WIDTH, TOWNS, type RoadsData } from './population';
 import { inBayardsFort } from './bayards'; // Gull Britannia: (the lead) the footpath through the fort's yard
 import { openGroundGlsl, stonesGlsl } from './ground67/grain'; // Gull Britannia: (groundeye)
-import { CONTACT_AO, CONTACT_GLSL, DETAIL_GLSL, detailNear, readDetail, TILT_BY_GLSL, WET_BRIM, WET_GROUND, WET_LEVELS, wetFringe } from './ground67/detail'; // Gull Britannia: (paving)
+import { CONTACT_AO, CONTACT_GLSL, DETAIL_GLSL, detailNear, DIP_LEAST, readDetail, TILT_BY_GLSL, WET_BRIM, WET_GROUND, WET_LEVELS, wetFringe } from './ground67/detail'; // Gull Britannia: (paving)
 import { PARKED_GLSL } from './ground67/parked'; // Gull Britannia: (paving)
 import { rubbleGlsl } from './ground67/grain'; // Gull Britannia: (ground11)
 import { GROUND_UNIFORMS } from './ground67/uniforms';
+import { COURSE_PANEL, SETT, settShape } from './ground67/paint'; // Gull Britannia: (groundwork)
+import { openTarGlsl, TILE_HEAD } from './ground67/tar';
 import { inKingswear } from './layout67/plan'; // Gull Britannia: (roads) Kingswear's steps are agent contour's
 import { WARFLEET_BRIDGE, type BridgeRoad } from './layout67/warfleetBridge'; // Gull Britannia: (warfleet) the bridge of 1863
 
@@ -3076,7 +3078,9 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
           }
           ${stonesGlsl('rHash')}
           ${rubbleGlsl('rHash', 'rNoise')}
+          ${TILE_HEAD}
           ${openGroundGlsl('rNoise')}
+          ${openTarGlsl('rHash')}
           ${DETAIL_GLSL}
           ${CONTACT_GLSL}
           ${PARKED_GLSL}
@@ -3155,24 +3159,32 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 // Granite setts, about 0.22 by 0.13 m, in courses across the street, worn smooth; dark joints. Gull
                 // Britannia (roads): the same stone and tone as the ground's painted setts (src/render/ground67/paint.ts)
                 // they meet at the lane's edge.
-                vec2 g = vec2(v / 0.22, s / 0.13);
+                // Gull Britannia: (groundwork) hand-laid as the terrain's are: each course its own stone length and break, the joints
+                // wavering, corners round, grit in the joints. Laid alike by the ruler they read as block paving.
+                vec2 gw = vec2(v, s) + vec2(0.03, 0.02) * (vec2(rNoise(xz * 3.7), rNoise(xz * 3.7 + 5.0)) - 0.5);
+                float gLen = 0.22 * (0.82 + 0.4 * rHash(vec2(floor(gw.y / 0.13), 3.0)));
+                vec2 g = vec2(v / 0.22, gw.y / 0.13);
                 float row = floor(g.y);
-                float gx = g.x + 0.5 * mod(row, 2.0) + rHash(vec2(row, 9.0));
+                float gx = gw.x / gLen + rHash(vec2(row, 9.0));
                 vec2 f = fract(vec2(gx, g.y));
-                float fineS = 1.0 - smoothstep(0.25, 0.6, max(fwidth(g.y), fwidth(g.x)));
+                float mppS = length(abs(gDx) + abs(gDy));
+                vec2 gfw = vec2(fwidth(g.x), fwidth(g.y));
+                float fineS = 1.0 - smoothstep(0.25, 0.6, max(gfw.x, gfw.y));
                 // Gull Britannia: (paving) their lie and the wet in their joints are gone before a course is half a pixel: outlasting
                 // that, wet setts under a low sun shone in rings.
                 float lieK = 1.0 - smoothstep(0.1, 0.36, max(fwidth(g.y), fwidth(g.x)));
-                float joint = max(smoothstep(0.84, 0.96, f.x), smoothstep(0.78, 0.94, f.y));
+                vec2 se = 2.0 * f - 1.0;
+                vec2 sEdge = smoothstep(vec2(0.86, 0.78) - 2.0 * gfw, vec2(0.95, 0.94) + gfw, abs(se));
+                float joint = max(sEdge.x, sEdge.y);
+                ${settShape('joint', 'se', 'vec2(gLen, 0.13)', 'mppS')}
                 float tone = 0.78 + 0.36 * rHash(vec2(floor(gx), row));
                 vec3 granite = SETT_C * mix(vec3(1.0), vec3(1.07, 1.0, 0.92), step(0.72, rHash(vec2(row, floor(gx)))));
                 granite *= 0.9 + 0.2 * rNoise(xz * 0.6);
-                diffuseColor.rgb = mix(granite, granite * tone * (1.0 - 0.55 * joint), fineS);
+                diffuseColor.rgb = mix(granite * 0.93, mix(granite * tone, vec3(0.0665, 0.0617, 0.0528) * (0.86 + 0.28 * rHash(vec2(floor(gx), row) + 13.0)), ${SETT.grit} * joint), fineS);
                 if (gNear > 0.0) {
                   // Gull Britannia: (paving) each sett's face, falling away at its edges, a little out of true with the next.
                   vec4 dg = ${readDetail('stone', 'gAt', 'gDx', 'gDy')};
-                  vec2 se = 2.0 * clamp(f / vec2(0.92, 0.88), 0.0, 1.0) - 1.0;
-                  vec2 sl = -0.058 * se * se * se / vec2(0.22, 0.13) + 0.075 * (vec2(rHash(vec2(floor(gx), row) + 5.0), rHash(vec2(floor(gx), row) + 6.0)) - 0.5);
+                  vec2 sl = -${SETT.shoulder} * se * se * se / vec2(gLen, 0.13) + 0.075 * (vec2(rHash(vec2(floor(gx), row) + 5.0), rHash(vec2(floor(gx), row) + 6.0)) - 0.5);
                   rSV += sl.yx * lieK;
                   gSlope += 0.9 * dg.xy;
                   gHigh = dg.z * (1.0 - joint * lieK);
@@ -3213,12 +3225,15 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 }
                 if (rMid > 0.0) {
                 vec3 tar0 = diffuseColor.rgb;
-                float mottle = rNoise(xz * 0.9) * 0.6 + rNoise(xz * 0.3) * 0.4 - 0.5 + 0.5 * (rNoise(xz * 2.4 + 7.0) - 0.5) * (1.0 - smoothstep(0.15, 0.4, mppR));
-                float broad = rNoise(xz * 0.05 + 2.0) - 0.5;
+                // Gull Britannia: (groundwork) two readings of the town's noise (ground67/tar.ts) for four worked by hand.
+                vec4 ta = gTile(gAt, 37.0, 0.6 * mppR);
+                vec4 tb = gTile(gAt.yx + 3.1, 9.7, 0.6 * mppR);
+                float mottle = 0.55 * ta.r + 0.45 * tb.g - 0.5;
+                float broad = ta.g - 0.5;
                 // (review 9, Z-4) Held at the road's edge: on the Embankments' nose-in bays the tar runs on past it, and
                 // the term fell below nothing there (a hard black strip under the parked cars).
                 float crown = min(abs(v) / max(w, 0.5), 1.0);
-                diffuseColor.rgb *= (1.0 + 0.36 * grain + 0.3 * mottle + 0.14 * broad) * (1.06 - 0.18 * crown * crown);
+                diffuseColor.rgb *= (1.0 + 0.36 * grain + 0.46 * mottle + 0.1 * broad) * (1.06 - 0.18 * crown * crown);
                 diffuseColor.rgb *= mix(vec3(1.0), chipC, chip * 0.6);
                 vec2 pq = vec2(s / 5.5, (v + 9.0) / 1.9);
                 vec2 pc = floor(pq);
@@ -3226,10 +3241,16 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 float ph = rHash(pc + 11.0);
                 float px0 = 0.06 + 0.25 * rHash(pc + 1.0);
                 float px1 = 0.94 - 0.25 * rHash(pc + 2.0);
-                pin = step(0.88, ph) * step(px0, pf.x) * step(pf.x, px1) * step(0.08, pf.y) * step(pf.y, 0.92);
-                diffuseColor.rgb *= mix(1.0, ph > 0.96 ? 1.1 : 0.84, pin);
+                pin = step(0.8, ph) * step(px0, pf.x) * step(pf.x, px1) * step(0.08, pf.y) * step(pf.y, 0.92);
+                diffuseColor.rgb *= mix(1.0, ph > 0.93 ? 1.14 : 0.76, pin);
                 float pEdge = min(min(pf.x - px0, px1 - pf.x) * 5.5, min(pf.y - 0.08, 0.92 - pf.y) * 1.9);
                 diffuseColor.rgb *= 1.0 - 0.45 * pin * (1.0 - smoothstep(0.0, 0.04 + max(fwS, fwV), pEdge)) * rNear;
+                // Gull Britannia: (groundwork) the band of bitumen brushed round the cut, old stains, and the worst cracks run in with
+                // bitumen on one run of tar in two.
+                float cutB = pin * (1.0 - smoothstep(0.03, 0.05 + max(fwS, fwV), abs(pEdge + 0.05 * (tb.g - 0.5) - 0.03))) * 0.035 / (0.035 + 0.5 * max(fwS, fwV));
+                float runB = (1.0 - pin) * step(0.5, rHash(vec2(floor(s / 47.0), 37.0))) * (1.0 - smoothstep(0.003, 0.008 + 0.3 * mppR, abs(ta.r - 0.52))) * 0.05 / (0.05 + mppR);
+                diffuseColor.rgb *= 1.0 - 0.3 * smoothstep(0.9, 0.99, ta.b);
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.027), 0.75 * max(cutB, runB) * (1.0 - smoothstep(0.05, 0.3, mppR)));
                 float tc = floor(s / 23.0);
                 float tsd = abs(s - (tc + 0.5) * 23.0);
                 float trench = step(0.86, rHash(vec2(tc, 4.0))) * (1.0 - smoothstep(0.4, 0.4 + fwS, tsd));
@@ -3266,8 +3287,11 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
                 gSlope *= 1.0 - 0.45 * track;
                 if (gDrench > 0.0) {
                   // After rain: the terrain's own hollows, the channel, and a lane's two tracks hold water.
-                  float dip = rNoise(gAt * 0.23 + 31.0) * 0.7 + rNoise(gAt * 0.9 + 7.0) * 0.3;
-                  ${wetFringe('dip', 'rNoise', 'gAt')}
+                  float dip = rNoise(gAt * 0.23 + 31.0) * 0.7;
+                  if (dip > ${DIP_LEAST} - 0.07) {
+                    dip += rNoise(gAt * 0.9 + 7.0) * 0.3;
+                    ${wetFringe('dip', 'rNoise', 'gAt')}
+                  }
                   float brim = ${WET_BRIM};
                   float runs = smoothstep(w - 0.7, w - 0.05, abs(v)) * smoothstep(0.42, 0.6, rNoise(vec2(s * 0.35, 3.0 + step(0.0, v))));
                   gPool = gDrench * rMid * max(max(pool, smoothstep(brim, brim + 0.06, dip + 0.07 * track)), 0.9 * runs);
@@ -3290,16 +3314,17 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               // Markings, worn, clear of junctions; none where a patch was laid over them. Gull Britannia (roads): the
               // centre line is 100 mm, about 3 m of line to 6 m of gap (docs/1967/fabric.md), worn patchy.
               float m = vKind.y * (1.0 - pin);
-              float wear = (0.45 + 0.55 * rNoise(xz * 2.3)) * (0.7 + 0.3 * rNoise(xz * 0.4 + 7.0));
+              // (groundwork) How worn, only where there is paint: down the middle, at the kerb's line and on the bays.
+              float wear = abs(v) < 0.4 || abs(v) > w - 0.7 || kind > 6.5 ? (0.45 + 0.55 * rNoise(xz * 2.3)) * (0.7 + 0.3 * rNoise(xz * 0.4 + 7.0)) : 0.0;
               vec3 white = vec3(0.7, 0.7, 0.66);
               // Gull Britannia (ground7, X-15): the centre line as a council's paint of 1967 that has seen two winters: a
               // dirty cream, flaking along its length, a dash in three nearly gone, the brush's edge wavering. (It read as
               // today's crisp white from a gull's height.) Drawing only.
               float dashN = floor(s / 9.0);
-              float cWear = wear * (0.35 + 0.65 * step(0.3, rHash(vec2(dashN, 13.0)))) * (1.0 - 0.7 * smoothstep(0.45, 0.7, rNoise(vec2(s * 2.1, v * 9.0) + 3.0)));
               vec3 cream = vec3(0.58, 0.56, 0.5);
               vec3 yellow = vec3(0.72, 0.56, 0.14);
-              if (hasFlag(flags, 1.0) && kind < 0.5) {
+              if (hasFlag(flags, 1.0) && kind < 0.5 && abs(v) < 0.4) {
+                float cWear = wear * (0.35 + 0.65 * step(0.3, rHash(vec2(dashN, 13.0)))) * (1.0 - 0.7 * smoothstep(0.45, 0.7, rNoise(vec2(s * 2.1, v * 9.0) + 3.0)));
                 float dash = aaLine(v + 0.025 * (rNoise(vec2(s * 1.3, 1.0)) - 0.5), 0.0, 0.05) * step(fract(s / 9.0), 0.31 + 0.05 * rHash(vec2(dashN, 3.0)));
                 diffuseColor.rgb = mix(diffuseColor.rgb, cream, dash * m * cWear * 0.85);
               }
@@ -3483,13 +3508,20 @@ const f = faced(rim, foot, (k) => (p.drape?.[k] && !low ? DRAPE_FACE_M : FACE_DR
               if (onTar > 0.0) {
                 float mppP = length(abs(gDx) + abs(gDy));
                 vec3 tarP = 0.254 * vec3(0.355, 0.335, 0.307);
-                vec3 tar1 = tarP * (0.82 + 0.34 * rNoise(gAt * 0.45)) * (1.0 + 0.24 * (rNoise(gAt * 1.7 + 2.0) - 0.5) * (1.0 - smoothstep(0.2, 0.45, mppP)));
-                tar1 *= 1.0 + 0.1 * smoothstep(0.55, 0.85, rNoise(gAt * 0.11 + 4.0));
+// Gull Britannia: (groundwork) by the terrain's own function, with its own courses (ground67/tar.ts).
+                vec4 cfP = texture2D(uCourse, (gAt - uGroundBox.xy) / max(uGroundBox.zw, vec2(1.0)));
+                float thP = 0.25 * atan(cfP.g * 2.0 - 1.0, cfP.r * 2.0 - 1.0);
+                thP = floor(thP / ${COURSE_PANEL.toFixed(5)} + 0.5) * ${COURSE_PANEL.toFixed(5)} + step(0.5, cfP.a) * 1.5707963;
+                vec2 cuP = vec2(cos(thP), sin(thP));
+                vec2 cvP = vec2(-cuP.y, cuP.x);
+                vec2 qfP = max(vec2(abs(dot(gDx, cuP)) + abs(dot(gDy, cuP)), abs(dot(gDx, cvP)) + abs(dot(gDy, cvP))), vec2(1e-4));
                 float nearP = 1.0 - smoothstep(16.0, 26.0, pd);
+                vec3 lieP;
+                vec3 tar1 = tarP * openTar(gAt, vec2(dot(gAt, cuP), dot(gAt, cvP)), qfP, mppP, nearP, -pathOn.r, lieP);
                 if (nearP > 0.0) {
                   vec4 dt = ${readDetail('tar', 'gAt', 'gDx', 'gDy')};
-                  tar1 *= 1.0 + 1.5 * dt.w * nearP;
-                  gSlope = mix(gSlope, dt.xy, onTar);
+                  tar1 *= 1.0 + 1.5 * dt.w * nearP * (0.4 + 0.6 * lieP.y);
+                  gSlope = mix(gSlope, dt.xy * lieP.y, onTar);
                   gHigh = mix(gHigh, dt.z, onTar);
                 }
                 float feet = smoothstep(0.95, 0.2, abs(v) / w + 0.5 * (rNoise(gAt * 0.7 + 11.0) - 0.5));
