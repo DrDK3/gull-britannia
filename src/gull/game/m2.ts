@@ -380,6 +380,10 @@ export class Mission2 extends Mission {
     return this.deliveredAt < 0;
   }
   private lapLines = 0;
+  /** (the lead, O-108) When the last of the Wing's words will have been read: the sheet waits for that, and for nothing said after it. */
+  private lapEnd = -1;
+  /** (the lead, O-108) The Wing has this file's last words: the narrator's remark on the delivery is not said over them. */
+  override readonly ownLastWords = true;
   private speechT = 0;
   private theftAnnounced = false;
   private passHits = 0;
@@ -1238,9 +1242,14 @@ export class Mission2 extends Mission {
     }
     const lines = beat('m2.home').lines.length;
     const late = this.elapsed - this.deliveredAt > (this.again ? SECOND2.lap : LAP.cap);
-    if (!late && (this.radioHeld > 0 || this.teachFree() > this.elapsed + LAP.lead)) return;
-    if (!late && this.lapLines < lines) this.sayLine('m2.home', this.lapLines++);
-    else this.completeMission(1.5); // (ninth) 3 s before: from the Order aboard to the sheet, 23 s
+    const said = this.lapLines >= lines;
+    // (the lead, O-108) Once the Padre has been given his turn the sheet waits for him alone: a line said after his
+    // (a first sight, a remark on a landing) is colour, and held the sheet up to 36 s after the Order where 25 is the rule.
+    if (!late && (this.radioHeld > 0 || (said ? this.lapEnd : this.teachFree()) > this.elapsed + LAP.lead)) return;
+    if (!late && !said) {
+      this.sayLine('m2.home', this.lapLines++);
+      if (this.lapLines >= lines) this.lapEnd = this.teachFree();
+    } else this.completeMission(1.5); // (ninth) 3 s before: from the Order aboard to the sheet, 23 s
   }
 
   updateParade(dt: number): void {

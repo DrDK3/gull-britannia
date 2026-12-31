@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { readingTime } from '../../src/gull/app/messages';
+import { Narrator } from '../../src/gull/game/narrator';
 import { beat } from '../../src/gull/game/story';
 import { REVIEW_SEEDS, Stranger, TAIL_S, layFile } from './stranger';
 
@@ -47,4 +48,22 @@ describe('from the last order done to the sheet, 25 s at most (ninth)', () => {
       }
       if (ALL) console.log(file, sitting, tails.join(' '));
     }, 3_600_000);
+
+  // (the lead, O-108) As the game has it, with the narrator beside the file: her remark on the delivery and a line said
+  // after the Padre's each put the sheet back, to 28 to 36 s after the Order. The Wing has File 2's last words.
+  it('m2 with the narrator listening', () => {
+    for (const k of [1, 16]) {
+      const seed = REVIEW_SEEDS[k]!;
+      const { m } = layFile('m2', { seed });
+      new Narrator(m).attach();
+      const s = new Stranger(m);
+      s.play(800);
+      expect(m.outcome, `seed ${seed}`).toBe('complete');
+      expect(s.tail, `seed ${seed}`).toBeLessThanOrEqual(TAIL_S);
+      const padre = beat('m2.home').lines[2]!.text;
+      const on = s.aired.find((a) => a.text === padre);
+      expect(on, `seed ${seed}: the Padre was not heard`).toBeDefined();
+      expect(on!.t + readingTime(padre), `seed ${seed}: the Padre was cut off`).toBeLessThanOrEqual(m.elapsed + 0.6);
+    }
+  }, 600_000);
 });

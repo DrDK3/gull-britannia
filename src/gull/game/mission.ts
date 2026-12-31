@@ -677,6 +677,9 @@ export abstract class Mission implements GullHost, GuardHost {
     return this.completed;
   }
 
+  /** (the lead, O-108) A file whose own people have its last words after the delivery (File 2's Wing): the narrator gives up its remark on the delivery. */
+  readonly ownLastWords: boolean = false;
+
   /**
    * (beats, Y-18) The file's last words: every order it gives that is not optional is done, and it is closing by itself
    * (its last lines, a lap home, the sheet's few seconds). The HUD says to stand easy (STAND_EASY in coach.ts) and the

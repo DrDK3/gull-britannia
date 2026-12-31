@@ -177,6 +177,9 @@ export class Narrator {
   private want(id: string, t: number): void {
     const r = byId.get(id);
     if (!r || !this.allowed(r) || this.pending.some((p) => p.id === id)) return;
+    // (the lead, O-108) A file that is standing easy has its last words to say: nothing new is remarked on, and where
+    // the file's own people have those words the remark on the delivery is given up too (the sheet came 28 to 36 s after File 2's Order).
+    if (r.event === 'deliver' ? this.m.ownLastWords : this.m.standingEasy()) return;
     this.pending.push({ id, since: t, force: r.event === 'deliver' });
   }
 
