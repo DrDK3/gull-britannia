@@ -46,9 +46,18 @@ export const BLOOM_NO_LIGHT = 1024;
  */
 export const BLOOM_GUARD = `if ( any( equal( floatBitsToUint( texel ) & uvec4( 0x7F800000u ), uvec4( 0x7F800000u ) ) ) || max( texel.r, max( texel.g, texel.b ) ) > ${BLOOM_NO_LIGHT}.0 ) texel = vec4( 0.0 );`;
 
-/** The bloom's first step (what is bright enough to glow) with the guard in it. */
+/** (proof3) The most one pixel may give the glow, in thresholds: see `BLOOM_CAP`. */
+export const BLOOM_MOST = 2.5;
+/**
+ * (proof3) A low sun's glitter on the river is thirty times white and lies over half the picture: given whole to the glow it
+ * filled the frame and the gull in front of it was not there at all. No pixel gives more than a lamp's worth. It still
+ * glows, being over the threshold, and what stands before it stands before it.
+ */
+export const BLOOM_CAP = `texel.rgb *= min( 1.0, ${BLOOM_MOST.toFixed(1)} * luminosityThreshold / max( max( texel.r, max( texel.g, texel.b ) ), 1e-4 ) );`;
+
+/** The bloom's first step (what is bright enough to glow) with the guard and the cap in it. */
 export function guardedBloomShader(fragment: string): string {
-  return fragment.replace(BLOOM_FIRST_LINE, `${BLOOM_FIRST_LINE}\n\t\t\t${BLOOM_GUARD}`);
+  return fragment.replace(BLOOM_FIRST_LINE, `${BLOOM_FIRST_LINE}\n\t\t\t${BLOOM_GUARD}\n\t\t\t${BLOOM_CAP}`);
 }
 
 /**
