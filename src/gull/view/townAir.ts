@@ -124,13 +124,18 @@ export class TownAir {
         const rise = 2.6 * (1 - Math.exp(-age * 0.42));
         const away = 0.62 * (age - 0.9 * (1 - Math.exp(-age / 0.9)));
         const [a, b] = [speck(k, 3) - 0.5, speck(k, 4) - 0.5];
-        const wide = 0.2 + 0.19 * age;
+        // (proof3) It snakes as it goes and is lost by some 30 m: drawn dead straight for 50, nine plumes lay over the
+        // streets from above as pale bars with ruled edges.
+        const born = k * every + own * 40;
+        const sway = away * (0.2 * Math.sin(born * 0.75) + 0.12 * Math.sin(born * 0.31 + 2));
+        const lost = smooth(30, 11, away * Math.hypot(now.wind.x, now.wind.z));
+        const wide = 0.2 + 0.25 * age;
         const vy = 2.6 * 0.42 * Math.exp(-age * 0.42);
         const go = 0.62 * (1 - Math.exp(-age / 0.9));
         this.look.axis.set(now.wind.x * go, vy, now.wind.z * go).multiplyScalar(every * 0.62);
         const near = smooth(0.8, 3.5, d);
-        p3.set(x0 + now.wind.x * away + a * wide * 0.8, y0 + 0.05 + rise + b * wide * 0.5, z0 + now.wind.z * away + b * wide * 0.8);
-        this.puffs.put(p3.x, p3.y, p3.z, wide, thick * (0.4 + 0.6 * near) * smooth(0, 0.05, life) * (1 - life) ** 1.15, speck(k, 5) * 9 + age * 0.012, SOOT, this.look);
+        p3.set(x0 + now.wind.x * away - now.wind.z * sway + a * wide * 0.8, y0 + 0.05 + rise + b * wide * 0.5, z0 + now.wind.z * away + now.wind.x * sway + b * wide * 0.8);
+        this.puffs.put(p3.x, p3.y, p3.z, wide, lost * thick * (0.4 + 0.6 * near) * smooth(0, 0.05, life) * (1 - life) ** 1.15, speck(k, 5) * 9 + age * 0.012, SOOT, this.look);
       }
     }
   }
