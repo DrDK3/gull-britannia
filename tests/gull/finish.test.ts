@@ -4,7 +4,8 @@ import { FLAT_NORMAL_THREE, MATT, PAINT_MIRROR, SHADE, acesFit, flatNormal, shad
 import { DEFAULT_SETTINGS, cleanSettings } from '../../src/gull/app/settings';
 import { GTAOShader } from 'three/examples/jsm/shaders/GTAOShader.js';
 import { LuminosityHighPassShader } from 'three/examples/jsm/shaders/LuminosityHighPassShader.js';
-import { BLOOM_FIRST_LINE, BLOOM_CAP, BLOOM_GUARD, BLOOM_MOST, OCCLUSION_FADE_M, OCCLUSION_LAST_LINE, fadedOcclusionShader, guardedBloomShader, BLOOM_NO_LIGHT } from '../../src/render/post';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { BLOOM_FIRST_LINE, BLOOM_GUARD, BLOOM_LAST_LINE, BLOOM_LEVEL, BLOOM_MOST, OCCLUSION_FADE_M, OCCLUSION_LAST_LINE, fadedOcclusionShader, guardedBloomShader, levelledBloomShader, BLOOM_NO_LIGHT } from '../../src/render/post';
 
 /** sRGB encoding of a display-linear value, as 0 … 255. */
 const srgb = (y: number) => 255 * (y <= 0.0031308 ? 12.92 * y : 1.055 * Math.pow(Math.min(1, y), 1 / 2.4) - 0.055);
@@ -133,6 +134,14 @@ describe('the occlusion ends before the far town (Ultra)', () => {
 });
 
 describe('the bloom (Ultra)', () => {
+  it('(proof3) the glow levels off, so that a glitter does not drown the gull in front of it', () => {
+    const src = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.16, 0.55, 1.5).compositeMaterial.fragmentShader;
+    expect(src.split(BLOOM_LAST_LINE).length - 1).toBe(1);
+    const out = levelledBloomShader(src);
+    expect(out.indexOf(BLOOM_LEVEL)).toBeGreaterThan(out.indexOf('float bloomAlpha'));
+    expect(out.indexOf(BLOOM_LEVEL)).toBeLessThan(out.indexOf(BLOOM_LAST_LINE));
+    expect(BLOOM_MOST).toBeLessThanOrEqual(0.4);
+  });
   it('takes no pixel that is not a number: one in the scene stays one pixel and never blanks the picture', () => {
     const src = LuminosityHighPassShader.fragmentShader;
     // The line the guard is put after is there once: an upgrade of three.js that moves it fails here, not as a blank screen.
@@ -142,12 +151,6 @@ describe('the bloom (Ultra)', () => {
     expect(out.indexOf(BLOOM_GUARD)).toBeGreaterThan(out.indexOf(BLOOM_FIRST_LINE));
     // Before the pixel is weighed for its brightness.
     expect(out.indexOf(BLOOM_GUARD)).toBeLessThan(out.indexOf('float v = luminance( texel.xyz );'));
-    // (proof3) Then the cap, by the pass's own threshold: over it, or a glitter would not glow at all.
-    expect(src).toContain('uniform float luminosityThreshold;');
-    expect(out.indexOf(BLOOM_CAP)).toBeGreaterThan(out.indexOf(BLOOM_GUARD));
-    expect(out.indexOf(BLOOM_CAP)).toBeLessThan(out.indexOf('float v = luminance( texel.xyz );'));
-    expect(BLOOM_MOST).toBeGreaterThan(1.5);
-    expect(BLOOM_MOST).toBeLessThan(4);
     // By the bits of the number, which no shortcut of a compiler's arithmetic can reason away.
     expect(out).toContain('floatBitsToUint( texel ) & uvec4( 0x7F800000u )');
     expect(out).not.toContain('isnan');

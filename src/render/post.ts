@@ -46,18 +46,22 @@ export const BLOOM_NO_LIGHT = 1024;
  */
 export const BLOOM_GUARD = `if ( any( equal( floatBitsToUint( texel ) & uvec4( 0x7F800000u ), uvec4( 0x7F800000u ) ) ) || max( texel.r, max( texel.g, texel.b ) ) > ${BLOOM_NO_LIGHT}.0 ) texel = vec4( 0.0 );`;
 
-/** (proof3) The most one pixel may give the glow, in thresholds: see `BLOOM_CAP`. */
-export const BLOOM_MOST = 2.5;
-/**
- * (proof3) A low sun's glitter on the river is thirty times white and lies over half the picture: given whole to the glow it
- * filled the frame and the gull in front of it was not there at all. No pixel gives more than a lamp's worth. It still
- * glows, being over the threshold, and what stands before it stands before it.
- */
-export const BLOOM_CAP = `texel.rgb *= min( 1.0, ${BLOOM_MOST.toFixed(1)} * luminosityThreshold / max( max( texel.r, max( texel.g, texel.b ) ), 1e-4 ) );`;
-
-/** The bloom's first step (what is bright enough to glow) with the guard and the cap in it. */
+/** The bloom's first step (what is bright enough to glow) with the guard in it. */
 export function guardedBloomShader(fragment: string): string {
-  return fragment.replace(BLOOM_FIRST_LINE, `${BLOOM_FIRST_LINE}\n\t\t\t${BLOOM_GUARD}\n\t\t\t${BLOOM_CAP}`);
+  return fragment.replace(BLOOM_FIRST_LINE, `${BLOOM_FIRST_LINE}\n\t\t\t${BLOOM_GUARD}`);
+}
+
+/** The bloom's last line, and (proof3) the most light it may lay over anything: about a pale wall in shade. */
+export const BLOOM_LAST_LINE = 'gl_FragColor = vec4( bloom, bloomAlpha );';
+export const BLOOM_MOST = 0.35;
+/**
+ * (proof3) The glow levels off. A lamp's or the sun's face is small and its glow never comes near `BLOOM_MOST`; a low sun's
+ * glitter on the river is thirty times white over a tenth of the picture, its glows add up to several times white, and the
+ * gull in front of it was not there at all.
+ */
+export const BLOOM_LEVEL = `bloom /= 1.0 + bloomAlpha / ${BLOOM_MOST};`;
+export function levelledBloomShader(fragment: string): string {
+  return fragment.replace(BLOOM_LAST_LINE, `${BLOOM_LEVEL}\n\t\t\t\t\t${BLOOM_LAST_LINE}`);
 }
 
 /**
@@ -149,6 +153,8 @@ export class PostPipeline {
     (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth!.value = 0.8; // (no step at the threshold: a glint crossing it would blink)
     this.bloom.materialHighPassFilter.fragmentShader = guardedBloomShader(this.bloom.materialHighPassFilter.fragmentShader);
     this.bloom.materialHighPassFilter.needsUpdate = true;
+    this.bloom.compositeMaterial.fragmentShader = levelledBloomShader(this.bloom.compositeMaterial.fragmentShader);
+    this.bloom.compositeMaterial.needsUpdate = true;
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.resize();
