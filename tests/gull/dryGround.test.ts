@@ -17,10 +17,10 @@ describe('low ground that is dry at every tide', () => {
   };
   it('covers Victoria Road and the market, and is a small plate', () => {
     for (const [e, n] of [[-490, 378], [-520, 372], [-460, 392]] as const) expect(has(e, n), `${e}, ${n}`).toBe(true);
-    expect(p.count / 4).toBeLessThan(6000);
+    expect(p.count / 4).toBeLessThan(600);
   });
   it('never lies over the river or the bank the river is drawn on', () => {
-    for (let k = 0; k < p.count; k++) expect(at(p.getX(k), -p.getZ(k))).toBeLessThan(-MASK_MARGIN_M);
+    for (let k = 0; k < p.count; k += 4) for (let e = p.getX(k); e <= p.getX(k + 1); e += 2) for (const n of [-p.getZ(k), -p.getZ(k + 2)]) expect(at(e, n), `${e}, ${n}`).toBeLessThan(-MASK_MARGIN_M);
   });
   it('the river’s program has no `discard`, so what is hidden may be left out before it is worked', () => {
     const src = readFileSync('src/render/water.ts', 'utf8').replace(/\/\/.*$/gm, '');
