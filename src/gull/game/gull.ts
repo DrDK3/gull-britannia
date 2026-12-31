@@ -1635,7 +1635,7 @@ export class Gull {
         ctrl = mid;
       }
     }
-    this.snap = { from, ctrl, to, t: 0, dur: Math.min(1.8, Math.max(0.35, d / 9)), perch: p, look: undefined };
+    this.snap = { from, ctrl, to, t: 0, dur: Math.min(Math.max(1.8, d / 12), Math.max(0.35, d / 9)), perch: p, look: undefined };
     this.setMode(Mode.Snap);
     return true;
   }

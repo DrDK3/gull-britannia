@@ -89,6 +89,13 @@ export function timeAtS(s: number): number {
 }
 export const T_MID0 = timeAtS(MID.s0);
 export const T_MID1 = timeAtS(MID.s1);
+/**
+ * (secondlook, row 20) In the first sitting the exchange is open on the way out from a quarter of the way over, and not a
+ * third: nothing could be done with the wheel for 149 s from the start, and now for 120. (The second sitting has two
+ * lunches to serve before mid-river, and the return its train: both keep the thirds. The end is the thirds' for all.)
+ */
+export const MID_OUT = BERTH_D + CROSSING / 4;
+export const T_MID_OUT = timeAtS(MID_OUT);
 
 /** A point on her at (x, c) when her middle is `s` along the route, in the town's (e, n). */
 export function onFerry(s: number, x: number, c: number): { e: number; n: number } {

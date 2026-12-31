@@ -1737,7 +1737,7 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
   const seed = st.seed;
   const since = st.since;
   const anim = f.anim;
-  if (anim === 'sit' || anim === 'ponder' || anim === 'draught' || anim === 'fold' || anim === 'guard') st.seated = true;
+  if (anim === 'sit' || anim === 'ponder' || anim === 'draught' || anim === 'fold' || anim === 'guard' || anim === 'roofward') st.seated = true;
   else if (!(anim === 'flail' && !f.moving)) st.seated = false;
   let headYaw = f.headYaw;
   let headPitch = Math.max(-0.5, Math.min(0.7, f.headPitch)) * 0.85;
@@ -2020,6 +2020,16 @@ export function poseFigure(pose: P, st: FigureState, f: FigurePose, look: Figure
       headPitch -= 0.32;
       break;
     }
+    // (secondlook) Seated still, an arm up to the ridge behind the other man: up there.
+    case 'roofward':
+      pose.rot('spine', 0.06, 0, 0);
+      arm(pose, 1, 2.25 + Math.sin(t * 6) * 0.06, 0.12, 0);
+      fore(pose, 1, 0.08);
+      hand(pose, 1, 0);
+      arm(pose, 0, 0.5, 0.05, 0.5);
+      fore(pose, 0, 1.15);
+      headPitch += 0.12;
+      break;
     case 'guard':
       pose.rot('spine', -0.16, 0, 0);
       pose.rot('chest', -0.05, 0.5, 0, 'YXZ');

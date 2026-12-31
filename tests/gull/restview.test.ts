@@ -5,6 +5,10 @@
  * the line to her, she and the ship are both well inside the picture, and turned away the chase is as it was.
  */
 import { describe, expect, it } from 'vitest';
+import { NO_CONTROLS } from '../../src/gull/game/gull';
+import { Mission1 } from '../../src/gull/game/m1';
+import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
+import { M5_WATER, Mission5 } from '../../src/gull/game/m5';
 import { M7_WATER, Mission7 } from '../../src/gull/game/m7';
 import { CRUISER } from '../../src/gull/game/cruiser';
 import { ASIDE_AIM, CHASE_DIST, ChaseRig, asideEye, chaseBoom, groundAim } from '../../src/gull/view/chaseCam';
@@ -97,5 +101,17 @@ describe('File 7 opens clear of the mast (Z-23)', () => {
     g.yaw = y0;
     g.pos.e += 3;
     expect(m.restAside()).toBe(0);
+  });
+
+  it('(secondlook) Files 1, 3 and 5 come down on the same roof, looking at the pot, and have the same', () => {
+    for (const m of [new Mission1(realTown(), 1967).init(), new Mission3(realTown(M3_WATER), 1967).init(), new Mission5(realTown(M5_WATER), 1967).init()]) {
+      m.start();
+      const roof = m.perches.find((p) => p.id === 'dorothy:wheelhouse')!.pos;
+      const pot = m.props.find((p) => p.id === 'dorothy:pot')!.pos;
+      m.gull.spawn({ e: roof.e, n: roof.n, h: roof.h + 0.35 }, Math.atan2(pot.e - roof.e, pot.n - roof.n));
+      for (let i = 0; i < 30; i++) m.step(1 / 60, NO_CONTROLS);
+      expect(m.gull.isAirborne(), m.id).toBe(false);
+      expect(Math.abs(m.restAside()), m.id).toBeGreaterThan(1);
+    }
   });
 });

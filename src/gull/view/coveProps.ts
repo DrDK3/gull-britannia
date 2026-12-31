@@ -135,11 +135,13 @@ export function paperBoat(m: Mesher, k: number): void {
     m.add(skin(rows, paper, -1), null, at.clone(), { flat: true });
   }
   // The sail of it, folded to a point.
+  // (secondlook) Half of it is the form's red margin: all white, a line of them on the river was taken for gulls.
+  const flag = (i: number, j: number) => (i === 1 ? PAL.red : paper(i, j));
   const sail: P3[][] = [[[-0.24, 0.1, 0], [0, 0.52, 0]], [[0, 0.1, 0.04], [0, 0.52, 0]], [[0.24, 0.1, 0], [0, 0.52, 0]]];
   for (const s of [1, -1]) {
     const r = sail.map((q) => q.map(([x, y, z]) => [x, y, z * s] as P3));
-    m.add(skin(r, paper, 1), null, at.clone(), { flat: true });
-    m.add(skin(r, paper, -1), null, at.clone(), { flat: true });
+    m.add(skin(r, flag, 1), null, at.clone(), { flat: true });
+    m.add(skin(r, flag, -1), null, at.clone(), { flat: true });
   }
   for (let i = 0; i < 3; i++) m.add(new THREE.BoxGeometry(0.2 - i * 0.05, 0.012, 0.004), 0x77777c, at.clone().multiply(M4(0, 0.2 + i * 0.06, 0.036 - i * 0.006, -0.09)), { flat: true });
   m.add(new THREE.CylinderGeometry(0.035, 0.035, 0.004, 10).rotateX(Math.PI / 2), PAL.red, at.clone().multiply(M4(0.07, 0.17, 0.032, -0.09)));

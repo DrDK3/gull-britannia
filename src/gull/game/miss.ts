@@ -34,6 +34,8 @@ export function wayTo(from: V3, yaw: number, to: V3): string {
 
 /** What a miss says: how far the nearest thing is and which way, if there is one (Mission.nearestItem: never what a file hides). */
 export function missWords(m: Mission): string {
+  const note = m.missNote();
+  if (note) return note;
   const it = m.nearestItem(MISS_NEAR_M);
   if (!it || !inSameRoom(m, it.pos)) return 'Nothing in reach.';
   const d = dist(it.pos, m.gull.pos);

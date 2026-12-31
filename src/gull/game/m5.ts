@@ -29,7 +29,7 @@ import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { CoatPlan, LONG_WAY, NET_OVER, lunchNoted } from './m5coat';
 import { NOSE } from './m5dog';
-import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, SECOND_DWELL, TOWER, T_ARRIVE, T_DEPART, ferryLocal, midThird, onCarDeck, onFerry } from './m5ferry';
+import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, MID_OUT, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, SECOND_DWELL, TOWER, T_ARRIVE, T_DEPART, T_MID0, T_MID_OUT, ferryLocal, midThird, onCarDeck, onFerry } from './m5ferry';
 import { HALT, HALT_YAW, M5Watch, NET_FOLD, T_TRAIN, clockAt } from './m5watch';
 import { Mist } from './mist';
 import { DELIVERY_REACH, Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Objective, type Prop } from './mission';
@@ -68,6 +68,8 @@ export const WIND_SWINGS = [
 ] as const;
 /** The mist (mist.ts): drawn visibility 260 to 700 m; a gull made out at about a thirteenth of that over the water. */
 export const M5_MIST = { seed: 613, thick: 700, thin: 260, period: 38, makeOut: 0.075, top: 9, rise: 14, clear: 90, burnFrom: 500, burnBy: 900 };
+/** (secondlook) A gull aboard this near the chalk circle (m) is turned to it when mid-river comes. */
+const SHOWN_WITHIN = 14;
 /** Out of the circle within this long, or the net comes down (s); the net holds this long (s); "smartly" (s). */
 export const CIRCLE_TIME = 4;
 export const NET_HOLD = 3;
@@ -153,8 +155,17 @@ export class Mission5 extends Mission {
    * which turns round as soon as Krull is off (SECOND_DWELL). Missing that too loses the file.
    */
   second = false;
+  /**
+   * (secondlook, row 20) The wait for mid-river on the way out is not the clock's last two minutes, though it is two
+   * minutes long: with every line urgent from the start, the briefing's first two cut each other off and were not heard.
+   */
+  override get clockUrgentS(): number {
+    return super.clockUrgentS - (this.midStart === T_MID_OUT && this.elapsed < T_MID_OUT ? T_MID0 - T_MID_OUT : 0);
+  }
+
   /** When mid-river begins and ends (s) on the crossing that counts: the exchange must be made between them. */
   get midStart(): number {
+    if (!this.second && this.sitting !== 2) return T_MID_OUT;
     return midThird(this.second ? this.watch.returnAt : undefined).t0;
   }
   get midEnd(): number {
@@ -169,6 +180,8 @@ export class Mission5 extends Mission {
   private heavyOn = false;
   private netFrom = -1;
   private warnedMid = false;
+  /** (secondlook) The crossing (the second or not) on which the gull has been turned to the circle at mid-river. */
+  private shownCircle?: boolean;
   private windNext = 0;
   private krullTold = false;
   /** Krull's remark over the empty canister can be read over his head this near (m): beyond it Mother has it (W-12). */
@@ -468,11 +481,11 @@ export class Mission5 extends Mission {
     return this.gull.riding === this.ferry;
   }
 
-  /** She is mid-river on the crossing that counts: the middle third of the way out, or of the return (V-7). */
+  /** She is mid-river on the crossing that counts: the middle of the way out (MID_OUT to MID.s1), or the middle third of the return (V-7). */
   midRiver(): boolean {
     const t = this.elapsed;
     const s = this.watch.s;
-    if (s < MID.s0 || s > MID.s1) return false;
+    if (s < (this.second || this.sitting === 2 ? MID.s0 : MID_OUT) || s > MID.s1) return false;
     return this.second ? t >= this.watch.returnAt : t <= this.midEnd + 0.5;
   }
 
@@ -484,6 +497,11 @@ export class Mission5 extends Mission {
   /** (D51) Borovsky has the dog by the collar at his gate while Krull finds his papers: the quiet way's moment. */
   heldAtGate(): boolean {
     return this.watch.gateHold && this.watch.dog.doing === 'held' && this.film.state === ItemState.Placed;
+  }
+
+  /** (secondlook, row 20) At mid-river the marker stands on the circle until the gull is in it: from the paddle box, 4 m off, it was gone and the box's own roof hid the circle. */
+  override markerNear(): number | undefined {
+    return !this.exchanged && this.beak === this.wheel && this.midRiver() ? this.circle.radius : undefined;
   }
 
   /** (V-7) The wheel in the beak and the circle in reach to take it now. */
@@ -826,6 +844,12 @@ export class Mission5 extends Mission {
     const w = this.watch;
     void dt;
     if (!this.exchanged) {
+      // (secondlook, row 20) The one order changes under a gull that has waited two minutes looking elsewhere: it looks
+      // at the circle, once, as it looks at a perch's subject when it lands; after that the look is the player's own.
+      if (this.midRiver() && this.shownCircle !== this.second) {
+        this.shownCircle = this.second;
+        if (this.beak === this.wheel && !g.isAirborne() && !this.atCircle() && dist2d(g.pos, this.circle.pos) < SHOWN_WITHIN) g.faceSubject({ id: 'circle', name: '', hint: '', pos: this.circle.pos, look: this.circle.pos }, this);
+      }
       const third = MID.s1 - MID.s0;
       const t = this.elapsed;
       const nearlyPast = this.second ? t >= w.returnAt && w.s < MID.s1 - third * 0.7 : w.s > MID.s0 + third * 0.7;

@@ -88,6 +88,9 @@ export const COVE_LINES: Record<keyof CoveRecord, string> = {
   boats: 'He has inspected the cove and found it satisfactory. He has reported this by sitting down.',
 };
 
+/** (secondlook) After the first of the three, whichever it is, and never again: that there is more, and nothing of where or how much. */
+export const COVE_MORE = 'That cove is not finished with you, Scrumpy. The Section declines to be more specific.';
+
 /** The gull's turn over the roofs: seconds up and down, how wide, how high, and how near is too near to leave the nest. */
 export const WHEEL = { rests: 26, flies: 30, r: 13, up: 13, turn: 0.62, shy: 24 } as const;
 
@@ -96,6 +99,8 @@ const FOLDS_S = 70;
 const LOOKS_S = 9;
 /** The cloth goes up this long before he leaves the yard (s): time to get up and look as if one had been standing. */
 const WARNING_S = 5;
+/** (secondlook) Mother leaves this long (s) between a first find and the word that there is more. */
+const MORE_AFTER_S = 12;
 /** A turn at the board (s), and how much of it is the move itself. handoff: (earshot) six to fourteen, not one beat. */
 const TURN_S: readonly [number, number] = [6, 14];
 const MOVE_S = 3.2;
@@ -106,6 +111,11 @@ interface Folk {
   /** The way still to walk. */
   path: P2[];
 }
+
+/** (secondlook) The floor of the fort's yard: its middle, how far it goes and what is above it (the wall is at 6.85 m). */
+const YARD: P2 = [-289.5, -16.5];
+const YARD_R_M = 9;
+const YARD_FLOOR_M = 4.6;
 
 /** What the cove needs of the flight it is in. */
 export interface CoveHost {
@@ -164,6 +174,8 @@ export class Cove {
   private readsFor = 0;
   private lost = 0;
   private givenTo?: P2;
+  /** (secondlook) When Mother says that there is more here: MORE_AFTER_S after the first of the three. */
+  private moreAt = Infinity;
 
   constructor(private readonly host: CoveHost) {
     const w = host.world;
@@ -265,11 +277,23 @@ export class Cove {
     this.done[k] = true;
     this.changed = true;
     this.host.say(tagOf('mother'), COVE_LINES[k], 6, 'normal');
+    this.moreAt = [this.done.piece, this.done.ticket, this.done.boats].filter(Boolean).length === 1 ? this.t + MORE_AFTER_S : Infinity;
   }
 
   /** Whether this is one of its two things and nobody has moved it yet: noticing it is the player's part (free.ts). */
   toBeFound(it: Item): boolean {
     return (it === this.piece || it === this.ticket) && it.state === ItemState.Placed;
+  }
+
+  /** (secondlook) The ticket is where a beak would reach it, were there not a hand on it: what a press is told (free.ts). */
+  underHand(g: V3): boolean {
+    const p = this.ticket.pos;
+    return this.ticket.locked && this.ticket.state === ItemState.Placed && Math.hypot(g.e - p.e, g.n - p.n, g.h - p.h) < 1.8;
+  }
+
+  /** (secondlook) A place on the floor of the fort's yard, inside its walls. */
+  inYard(p: V3): boolean {
+    return p.h < YARD_FLOOR_M && Math.hypot(p.e - YARD[0], p.n - YARD[1]) < YARD_R_M;
   }
 
   /** The red cloth is up: the lieutenant is out, or about to be. */
@@ -290,6 +314,10 @@ export class Cove {
 
   step(dt: number): void {
     this.t += dt;
+    if (this.t >= this.moreAt) {
+      this.moreAt = Infinity;
+      this.host.say(tagOf('mother'), COVE_MORE, 6, 'normal');
+    }
     const g = this.host.gull;
     const far = Math.hypot(g.pos.e - COVE.board[0], g.pos.n - COVE.board[1]);
     // The dinghy goes back in the water while nobody is looking.
@@ -358,8 +386,13 @@ export class Cove {
     const moving = this.turn === side && this.turnT > this.turnS - MOVE_S;
     this.pose(f, dt, bearing(this.at(f), COVE.board), moving && this.lookUpFor <= 0 ? 'draught' : 'ponder');
     if (this.lookUpFor > 0 || (this.done.piece && far < 7 && !moving)) this.eyes(f, g);
-    // The bottle top turned over in his fingers: his eyes go to the roof, and back. It is the only hint he gives.
-    else if (!this.done.piece && side === 0 && !moving && this.turnT < 2.4 && this.turn === 1) this.eyes(f, this.props.get('cove-nest')!.pos);
+    // (secondlook) The bottle top turned over in the boatman's fingers, and the private points up at where the twelfth man
+    // went: he is the one of the two who faces the roof. (The boatman's own glance could not be seen: it is behind him.)
+    else if (!this.done.piece && side === 1 && this.turn === 1 && this.turnT > 0.3 && this.turnT < Math.min(4.5, this.turnS - MOVE_S - 0.2)) {
+      const nest = this.props.get('cove-nest')!.pos;
+      this.pose(f, 0, f.npc.yaw, 'roofward');
+      this.eyes(f, nest);
+    }
   }
 
   // ------------------------------------------------------------------ the ticket

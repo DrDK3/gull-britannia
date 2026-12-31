@@ -21,7 +21,7 @@ import { Mode, RADIUS as GULL_RADIUS, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { M1Trouble } from './m1trouble';
 import { M1Watch } from './m1watch';
-import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop } from './mission';
+import { Mission, type DropPoint, type MissionConditions, type Npc, type PoopTarget, type Prop, type SnatchPlace } from './mission';
 import { APPROACHES, type Approach } from './scoring';
 import type { Lesson } from './coach';
 import { M1_STORY, bark, fill, guardLines, perch, pool, remark, secondBark, secondOf, sittingObjective, type Sitting } from './story';
@@ -181,8 +181,18 @@ export const M1_SECOND = {
 const P = (id: string) => perch('m1', id);
 const B = (key: string) => bark('m1', 'borovsky', key);
 
+/**
+ * (secondlook) While his back is turned and his ears are out of it, {land} at the dispatch takes the gull to the table
+ * from this far (m): from a roof across the cove the lamp, 9 m short of it, came within the assist's 18 m first, and
+ * "go" was over before a second try.
+ */
+const TABLE_REACH = 36;
 /** (ninth) Nearer than this to the courier's table the gull is in the cove (m). */
 const COVE_NEAR_M = 30;
+/** (secondlook) Once there, this far from it before it is told the way again (m): it came back on the turn between two dives. */
+const COVE_LEFT_M = 80;
+/** (secondlook) No first sight of anything is remarked on for this long after the dispatch is in the pot (s). */
+const POT_QUIET_S = 8;
 /** (shakedown) "There's your sentry": said once he has been in the view this near (m), this near its middle (degrees), this long (s). */
 const SENTRY_SAID = { m: 80, cone: 35, s: 0.7 };
 /** (shakedown) Fed, and this far from where it ate (m), the gull is offered food again. */
@@ -224,6 +234,8 @@ export class Mission1 extends Mission {
   /** (shakedown) How long the untagged sentry has been in the view (s), and when the gull first came near the cove. */
   private sentrySeen = 0;
   private coveAt = Infinity;
+  /** (secondlook) Within COVE_NEAR_M of the table since the lessons (wayPrompt). */
+  private beenIn = false;
   delivered = false;
   private distractionSaid = '';
   /** The friend in the wheelhouse (beat m1.mackerel): his door and arm (drawn), the mackerel he leaves. */
@@ -556,6 +568,7 @@ export class Mission1 extends Mission {
       }
     }
     if (this.coveAt === Infinity && this.lessonsOver && this.nearCove()) this.coveAt = this.elapsed;
+    if (this.lessonsOver && Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < COVE_NEAR_M) this.beenIn = true;
     // Scouting is taught where it can work: within sight and range of the sentry.
     if (this.objectiveState('scout') === 'active' && !s.tagged && !this.hasSaid('scout_now')) {
       const d = Math.hypot(s.pos.e - g.pos.e, s.pos.n - g.pos.n, s.pos.h - g.pos.h);
@@ -684,7 +697,7 @@ export class Mission1 extends Mission {
     if (!this.running || this.beak) return '';
     if (this.objectiveState('lunch') !== 'done' || this.objectiveState('scout') !== 'active' || this.objectiveState('dispatch') !== 'active') return '';
     const g = this.gull;
-    if (g.mode === Mode.Tumble || g.mode === Mode.Water || Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < COVE_NEAR_M) return '';
+    if (g.mode === Mode.Tumble || g.mode === Mode.Water || Math.hypot(g.pos.e - M1.table.e, g.pos.n - M1.table.n) < (this.beenIn ? COVE_LEFT_M : COVE_NEAR_M)) return '';
     return M1_STORY.toasts![this.gull.isAirborne() ? 'toCoveAir' : 'toCove']!;
   }
 
@@ -711,6 +724,9 @@ export class Mission1 extends Mission {
 
   /** (shakedown) Nor is the first look at the sentry shared with an aircraft: the warning began as a stranger came in to him. */
   override quietSky(): boolean {
+    // (secondlook) Nor is the way home with the dispatch: a first sight of anything can wait for the pot, and for the friend's hand there.
+    const home = this.delivered && this.elapsed - (this.deliveredAt ?? this.elapsed) > POT_QUIET_S;
+    if (this.sitting === 1 && !home && this.objectiveState('dispatch') === 'done') return true;
     return this.sitting === 1 && this.objectiveState('scout') === 'active' && this.elapsed - this.coveAt < FIRST_LOOK_S && this.elapsed >= this.coveAt;
   }
 
@@ -881,7 +897,7 @@ export class Mission1 extends Mission {
    * (V-2) The dispatch on its table: {land} looking at its marker brings the gull down on the table beside it, within
    * a beak's reach, rather than on the gutter or the lamp it was also looking past.
    */
-  override snatchPlace(from: V3): { mark: V3; place: Perch | undefined } | undefined {
+  override snatchPlace(from: V3): SnatchPlace | undefined {
     const d = this.dispatch;
     const wanted = this.objectiveState('dispatch') === 'active' || this.strayItem() === d;
     // (sitting) With the marker on the gutter, {land} goes to the gutter.
@@ -891,7 +907,7 @@ export class Mission1 extends Mission {
     const at = { e: tb.e, n: tb.n - 0.3 };
     const top = this.world.supportUnder(v3(at.e, at.n, d.pos.h + 0.6), GULL_RADIUS).h;
     if (!Number.isFinite(top) || Math.abs(top - (d.pos.h - 0.01)) > 0.3) return { mark: d.pos, place: undefined };
-    return { mark: d.pos, place: { id: 'drop:table', name: 'The courier’s table', hint: '', pos: v3(at.e, at.n, top) } };
+    return { mark: d.pos, place: { id: 'drop:table', name: 'The courier’s table', hint: '', pos: v3(at.e, at.n, top) }, reach: this.sitting === 1 && this.objectiveState('scout') === 'done' && this.backTurned() && this.goNow() !== 'near' ? TABLE_REACH : undefined };
   }
 
   /**
@@ -1112,7 +1128,8 @@ export class Mission1 extends Mission {
     this.sayLine(ownWay ? 'm1.own_way' : 'm1.perched');
     this.after(9, () => {
       if (ownWay) this.sayLine('m1.perched', 1);
-      this.sayLine('m1.perched', 2);
+      // (secondlook) Not to a gull with its lunch in its beak: the pasty was offered while the chip was being eaten.
+      this.sayLine('m1.perched', 2, undefined, () => !!this.beak?.isFood || this.gull.eatingTimer > 0 || this.lunchDone);
     });
   }
 

@@ -19,7 +19,7 @@
  */
 import { AlertLevel, type AlertLevelId } from './alert';
 import { Dog } from './m5dog';
-import { AHEAD, ASTERN, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, KULIK, LEFT, PADDLE_PORT, RAMP_END, RAMP_HALF, RIGHT, ROUTE, TOWER, T_ARRIVE, T_DEPART, T_MID0, T_RETURN, ferryLocal, onCarDeck, onFerry, sAt } from './m5ferry';
+import { AHEAD, ASTERN, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, KULIK, LEFT, PADDLE_PORT, RAMP_END, RAMP_HALF, RIGHT, ROUTE, TOWER, T_ARRIVE, T_DEPART, T_MID0, T_MID_OUT, T_RETURN, ferryLocal, onCarDeck, onFerry, sAt } from './m5ferry';
 import { Guard, GuardState, type RoutineStep } from './guard';
 import { ItemState } from './items';
 import type { Mission5 } from './m5';
@@ -41,7 +41,7 @@ export const SERVICE = { gather: 18, bark: 27, lift: 18, amen: 72 } as const;
  * done `ready` s before mid-river; a long call within `hears` metres then makes him lose count, and he begins again: at
  * the circle his net comes `slow` s later. Not called, it comes when it always did.
  */
-export const NET_FOLD = { ready: 72, hears: 22, slow: 2 } as const;
+export const NET_FOLD = { ready: 66, hears: 22, slow: 2 } as const;
 /** (sitting5, D218) Kulik in the second sitting: on the port paddle box, at its inboard edge over the chalk circle. */
 export const KULIK_OVER = { x: 0.6, c: PADDLE_PORT.c1 - 0.45, up: PADDLE_PORT.top, label: 'on the port paddle box, the net over the circle' } as const;
 /** How long Krull is at the gate with his papers (s), and how long the dog is let off for his coat (s). */
@@ -293,7 +293,7 @@ export class M5Watch implements StealthDirector {
     // The 07.05, a two-car green diesel unit, out of sight down the line until it comes in.
     const tp = linePoint(this.trainD);
     this.train = m.addProp({ id: 'dmu', kind: 'dmu', pos: v3(tp.e, tp.n, this.railH(tp)), yaw: tp.yaw, data: { moving: true } });
-    m.deadline = { label: 'Mid-river', clock: clockAt(T_MID0), at: T_MID0 };
+    m.deadline = { label: 'Mid-river', clock: clockAt(m.midStart), at: m.midStart };
   }
 
   /** The rails' height at a point of the line. */
@@ -338,7 +338,7 @@ export class M5Watch implements StealthDirector {
   /** (ninth, Z-10) Kulik has the net folded, on the way out, and nobody has made him lose count yet. */
   netFolded(): boolean {
     const t = this.m.elapsed;
-    return this.m.sitting !== 2 && !this.netSlow && t >= T_MID0 - NET_FOLD.ready && t < T_MID0;
+    return this.m.sitting !== 2 && !this.netSlow && t >= T_MID_OUT - NET_FOLD.ready && t < T_MID_OUT;
   }
 
   /** (ninth, Z-10) A long call by the tower with the net just folded: he loses count and begins again. Whether he did. */
@@ -353,8 +353,8 @@ export class M5Watch implements StealthDirector {
   /** Folding (head down over it), or holding it folded and looking at the circle: what he does on the ladder. */
   private tickNet(t: number): void {
     const st = this.kulik.routine[0];
-    if (this.m.sitting === 2 || !st || t >= T_MID0 || this.kulik.state !== GuardState.Routine) return;
-    const folding = this.netSlow || t < T_MID0 - NET_FOLD.ready;
+    if (this.m.sitting === 2 || !st || t >= T_MID_OUT || this.kulik.state !== GuardState.Routine) return;
+    const folding = this.netSlow || t < T_MID_OUT - NET_FOLD.ready;
     const anim = folding ? 'scrub' : 'idle';
     if (st.anim !== anim) {
       st.anim = anim;

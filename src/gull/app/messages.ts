@@ -52,8 +52,8 @@ const RANK: Record<RadioPriority, number> = { urgent: 0, normal: 1, flavour: 2 }
  * (spotted, the ladder rising, the papers dropped), or in the last two minutes of the mission's clock (the courier has
  * asked for his bill). The controller (game.ts) and the tests' stranger route the radio by it.
  */
-export function momentIsUrgent(batch: readonly MissionEvent[], deadlineLeft: number | undefined, completed: boolean): boolean {
-  return (deadlineLeft !== undefined && deadlineLeft < 125 && !completed) || batch.some((e) => (e.type === 'banner' && (e.tone === 'bad' || e.tone === 'warn')) || (e.type === 'toast' && e.tone === 'bad'));
+export function momentIsUrgent(batch: readonly MissionEvent[], deadlineLeft: number | undefined, completed: boolean, lastS = 125): boolean {
+  return (deadlineLeft !== undefined && deadlineLeft < lastS && !completed) || batch.some((e) => (e.type === 'banner' && (e.tone === 'bad' || e.tone === 'warn')) || (e.type === 'toast' && e.tone === 'bad'));
 }
 
 /** A line's priority on the radio: its own, as the story wrote it, made urgent at an urgent moment unless it is only flavour. */
@@ -140,6 +140,9 @@ interface Timed<T> {
   /** Seconds on show so far. */
   up?: number;
 }
+
+/** (secondlook) A line that has lost its point stays up this long at least (s): never a flash of words. */
+export const MOOT_UP_S = 2;
 
 export class MessageBus {
   /** Reading-time multiplier: 1 is 15 characters a second; 1.5 and 2 leave lines up longer. */
@@ -411,6 +414,9 @@ export class MessageBus {
     const cur = this.radioNow;
     if (cur) {
       cur.left -= dt;
+      // (secondlook) What it was about is done while it is being read (the clove hitch, with the Order in the beak): it
+      // comes down, once it has been up MOOT_UP_S. It is in the log.
+      if (cur.item.moot && cur.total - cur.left >= MOOT_UP_S && cur.item.moot()) cur.left = 0;
       if (cur.left > 0) return;
       this.radioNow = undefined;
       this.radioGap = this.radioQueue.length ? RADIO_GAP_S : 0;

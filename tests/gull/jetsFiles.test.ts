@@ -48,7 +48,9 @@ describe('every file’s acceptance flight, with the Air Regiment about', () => 
         expect(f.m.stats.spotted, log).toBe(0);
         expect(f.p.results!.approach?.id, log).toBe('ghost');
         expectClear(f.m, jets!, log);
-        if (at < 60) expect(jets!.flights.length, log).toBeGreaterThan(0);
+        // (secondlook) Due at 50 s the pass meets the first look at the sentry and then the way home, and waits out both
+        // (Mission1.quietSky): with the dispatch delivered none begins.
+        expect(jets!.flights.length > 0, log).toBe(at < 50);
       } finally {
         m1Hooks.onBegin = undefined;
       }

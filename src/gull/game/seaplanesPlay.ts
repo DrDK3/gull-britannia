@@ -52,7 +52,7 @@ export class SeaplanesPlay {
   allowed(): boolean {
     const m = this.m;
     if (!(m.running && !m.completed && !m.finished && !m.inLessons() && !!FLOAT_POLICY[m.id])) return false;
-    if (m.sam.busy() || m.helis.about()) return false;
+    if (m.quietSky() || m.sam.busy() || m.helis.about()) return false; // handoff: (secondlook) quietSky, as the jets
     const jets = m.jets.driver;
     return !jets || (!jets.flight && jets.dueIn > 8);
   }
