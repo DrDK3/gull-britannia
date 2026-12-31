@@ -35,7 +35,8 @@ import { SPECIES } from '../../src/gull/game/wildlife';
 import { emptyBook } from '../../src/gull/game/fieldbook';
 import { backfill, emptyCase } from '../../src/gull/game/medals';
 
-const FILES = OPERATION_IDS.filter((x) => x !== 'free') as string[];
+// handoff: (qualify) nor the exercise after File 2, which is no file.
+const FILES = OPERATION_IDS.filter((x) => x !== 'free' && x !== 'q1') as string[];
 /** What a player has open with this many files closed. */
 const opened = (n: number, again = true): Opened => ({ files: FILES.slice(0, Math.min(n + 1, FILES.length)), done: FILES.slice(0, n), again });
 /** 26 December 2026. */

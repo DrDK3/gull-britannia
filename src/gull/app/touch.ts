@@ -29,7 +29,7 @@ export const GLASS: ReadonlySet<ActionId> = new Set<ActionId>(['look', 'flap', '
  * The files a thumb can finish, in either sitting (measured: the stranger with these buttons on twenty starts of each,
  * tests/gull/touchFiles*.test.ts). A new file is not offered to a thumb until it is flown there and named here.
  */
-export const GLASS_FILES: ReadonlySet<string> = new Set(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free']);
+export const GLASS_FILES: ReadonlySet<string> = new Set(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free', 'q1']);
 
 /**
  * One thumb cannot hold two buttons, and a keyboard's player holds {forward} and {flap} together whenever there is a

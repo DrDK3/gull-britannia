@@ -20,17 +20,18 @@ export type Qualified = (typeof QUALIFIED)[number];
 export const EXERCISE = {
   id: 'q1',
   title: 'Qualification, Low Flying (Vessels)',
-  /** The title screen's line under it. */
-  blurb: 'An exercise. Two minutes, one cruiser, one form. It cannot be lost, and it can be flown again.',
+  /** The title screen's row, and its line. */
+  row: 'Exercise: Low Flying (Vessels)',
+  blurb: 'two minutes, one cruiser, one form; it cannot be lost',
   briefing: {
     file: 'SECTION G / EXERCISE',
     dateline: 'THE RANGE, OFF DARTMOUTH · THURSDAY 8 JUNE 1967 · 09.40 HRS',
     brief:
-      'Once a year every operative qualifies in low flying past a vessel. There is a form.\n\n' +
-      'The Section has no vessel. The only one in the district large enough for the form is the garrison’s cruiser, in the Range for the day. The Navy has not been asked.\n\n' +
-      'The Examiner is the Chairman of the Committee. He does not go afloat. He has sent his chair, which is on a raft, astern of her.\n\n' +
-      'She will fire at you, with chalk. It is what she does about gulls.',
-    orders: ['In over her bows, under seven metres. No gun bears there.', 'Down her port side, below her deck, under both boat booms.', 'Out past her stern. Land on the chair.'],
+      'Every year each operative qualifies in low flying past a vessel. There is a form.\n\n' +
+      'The Section has no vessel. The garrison’s cruiser is in the Range for the day. The Navy has not been asked.\n\n' +
+      'The Examiner is the Chairman of the Committee. He does not go afloat. He has sent his chair. It is on a raft, astern of her.\n\n' +
+      'She fires chalk at gulls.',
+    orders: ['In over her bows, under seven metres.', 'Down her port side, below her deck, under both boat booms.', 'Out past her stern. Land on the chair.'],
     signed: 'MOTHER, for the Committee',
   },
   objectives: {
@@ -54,7 +55,7 @@ export const EXERCISE = {
   prompts: {
     off: 'Take off: {flap}. Then straight at her bows, low.',
     up: 'Take off: {flap}. Then low, for the marker.',
-    bows: 'Fly low, under seven metres, straight at her bows.',
+    bows: 'Fly straight at her bows, low: under seven metres.',
     round: 'Fly low, close round her bow, and down the side with the lighters.',
     lane: 'Fly low, between her and the lighters, under both booms.',
     stern: 'Fly lower still, close along her side, and out past her stern.',
@@ -106,6 +107,34 @@ export const QUALIFIED_AS: Readonly<Record<Qualified, string>> = {
   chalk: 'Qualified, with chalk',
   route: 'Qualified, by a route not on the form',
 };
+
+/** Its one line on the service record. */
+export const QUALIFIED_RECORD: Readonly<Record<Qualified, string>> = {
+  clean: 'Qualified: low flying, vessels',
+  chalk: 'Qualified: low flying, vessels, with chalk',
+  route: 'Qualified: low flying, vessels, by a route not on the form',
+};
+
+/** Section G's form, the last page: what each line is called, and what is written on it by hand. */
+export const EXERCISE_FORM = {
+  stamp: 'SECTION G / FORM 12L (VESSELS)',
+  heading: 'Certificate of Qualification, Low Flying',
+  rows: { vessel: 'Vessel', route: 'Route', booms: 'Boat booms passed under', chalk: 'Chalk on the candidate', time: 'Time, wheelhouse to chair', before: 'Best before it', examiner: 'Examiner' },
+  vessel: 'One cruiser. Not asked.',
+  onForm: 'On the form',
+  offForm: 'Not on the form',
+  nil: 'Nil',
+  noBefore: 'None. This is the first.',
+  examiner: 'One chair. Present throughout. Did not comment.',
+  kept: 'Entered on the service record.',
+  better: 'Better than the last. The service record has been corrected.',
+  notBetter: 'Not better than the last. The service record keeps the last, and says nothing.',
+  signed: 'MOTHER, for the Examiner',
+} as const;
+/** What File 7's briefing says first to somebody who has qualified, and to nobody else (D698). */
+export const EXERCISE_KNOWN = 'You have qualified for this. That is not the same as being ready.';
+/** File 2's results, the first time it is done. */
+export const EXERCISE_OFFERED = 'Added to your folder: an exercise. It is on the title, beside the files. It has no number and cannot be lost.';
 
 // ------------------------------------------------------------------ the gunnery log
 
@@ -170,6 +199,9 @@ export function exerciseWords(): { at: string; text: string }[] {
   add('melkov', MELKOV_SAYS);
   add('remark', EXERCISE_REMARK);
   add('as', QUALIFIED_AS);
+  add('record', QUALIFIED_RECORD);
+  add('form', EXERCISE_FORM);
+  add('offered', EXERCISE_OFFERED);
   add('log', { heading: GUNNERY.heading, lines: GUNNERY.lines, footnote: GUNNERY.footnote, otherwise: GUNNERY.otherwise!.footnote });
   return out;
 }

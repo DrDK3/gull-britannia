@@ -100,7 +100,9 @@ import { GameAudio } from './audio';
 import { RECIPES } from './sound/recipes';
 import { earOf } from './sound/stage/ear';
 import { SoundDriver, landFromTrees } from './sound/driver'; // handoff: (sound) the soundscape's beds and cues.
-import { BRIEFINGS, FREE_DATELINE, OPERATIONS, SECOND_BRIEFINGS, type Briefing } from './briefings';
+import { BRIEFINGS, FREE_DATELINE, OPERATIONS, briefingFor, type Briefing } from './briefings';
+import { EXERCISE_ID } from '../game/exercise';
+import { EXERCISE } from '../game/story/exercise';
 import { fingerOnly, mainFinger, readDevice } from './device';
 import { SlowPicture } from './slowPicture';
 import { GLASS, contextButton, glassButtons, glassWords, schooled, type GlassButtons } from './touch';
@@ -115,7 +117,7 @@ import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
 import { awardNext, awardsHold, papersOffered, type Paper, sightingsPlated } from './papers';
-import { loadBook, loadCove, loadMedals, loadOrders, loadProgress, loadSurvey, saveBook, saveCove, saveMedals, saveOrders, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
+import { loadBook, loadCove, loadMedals, loadOrders, loadProgress, loadSurvey, saveBook, saveCove, saveMedals, saveOrders, saveProgress, saveSurvey, withFound, withQualification, withRun, type Progress, type Qualification } from './progress';
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FieldWatch, isBadge, type FieldBook, type Found } from '../game/fieldbook';
 import { drawOrders, enterCredit, enterOrder, orderOf, ordersOpen, payFor, today, weekGot, weeklyFor, weekOf, WEEK_PAY, type OrdersBook } from '../game/orders';
@@ -456,6 +458,9 @@ export interface GameState {
   runOrders?: OrderStamp[];
   /** (landfall, O-130) File 1 done for the first time: the papers the title has now and had not (app/papers.ts). */
   addedPapers?: Paper[];
+  /** (qualify) On the exercise's form: the best before this one. And on File 2's results, the first time: that there is one. */
+  wasQualified?: Qualification;
+  addedExercise?: boolean;
   /** What the run on the end sheet entered in the book, and every species it saw. */
   runBook?: { fresh: Found[]; seen: string[] };
 }
@@ -1133,11 +1138,12 @@ export class GullGame {
   }
 
   showBriefing(id: string, sitting: Sitting = 1): void {
-    const op = OPERATIONS.find((o) => o.id === id);
+    // handoff: (qualify) The exercise after File 2 is briefed as a file is, and is not in the list of files.
+    const op = id === EXERCISE_ID ? { title: EXERCISE.title, playable: true } : OPERATIONS.find((o) => o.id === id);
     if (!op?.playable) return;
     this.audio.unlock();
     this.audio.briefing(id); // handoff: (overture) the sheet's own music
-    this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: sitting === 2 ? SECOND_BRIEFINGS[id] : BRIEFINGS[id], again: sitting === 2 ? 2 : undefined, results: undefined, record: undefined });
+    this.publish({ screen: 'briefing', operation: id, operationTitle: op.title, briefing: briefingFor(id, sitting, !!this.st.saved.qualified), again: sitting === 2 ? 2 : undefined, results: undefined, record: undefined });
     this.layGrounds();
     // Build the operation and compile what it draws while the dossier is being read, so it starts without a stall.
     this.skyLater = true;
@@ -1480,26 +1486,34 @@ export class GullGame {
     this.glassActAt = -Infinity;
     this.places = new PlaceWatch();
     this.placeT = m.elapsed;
-    if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
+    // handoff: (qualify) The exercise is no file: nobody narrates it, and it earns no medal, badge, order or print.
+    const file = id !== EXERCISE_ID;
+    if (!file) this.narrator = undefined;
+    else if (this.narrator?.m !== m) this.narrator = new Narrator(m, this.narratorMemory).attach();
     // (badges, O-114) What the player sees is entered in the spotter's book; the medals' watch reads how full it is.
-    if (this.fieldWatch?.m !== m) this.fieldWatch = new FieldWatch(m, this.st.book).attach();
+    if (!file) this.fieldWatch = undefined;
+    else if (this.fieldWatch?.m !== m) this.fieldWatch = new FieldWatch(m, this.st.book).attach();
     this.sightingQueue = [];
     this.sightingLeft = this.sightingGap = 0;
     // (orders, O-117) The day's orders are watched for in every file and in free flight (which has its watch already).
-    if (this.ordersWatch?.m !== m) this.ordersWatch = this.newOrdersWatch(m);
+    if (!file) this.ordersWatch = undefined;
+    else if (this.ordersWatch?.m !== m) this.ordersWatch = this.newOrdersWatch(m);
     this.ordersWatch?.attach();
     this.orderQueue = [];
     this.runStamps = [];
     this.orderLeft = 0;
     // (medals, O-64) What the run earns, read off the mission as it goes (it changes nothing that is played).
-    if (this.medalWatch?.m !== m) this.medalWatch = new MedalWatch(m, { filesDone: this.st.saved.done, held: this.st.medals }).attach();
+    if (!file) this.medalWatch = undefined;
+    else if (this.medalWatch?.m !== m) this.medalWatch = new MedalWatch(m, { filesDone: this.st.saved.done, held: this.st.medals }).attach();
     this.medalQueue = [];
     this.medalLeft = 0;
     // The cast's prints are taken while the Ready slip is up, where everyone stands at the gate (once a visit each).
-    if (this.photographer?.m !== m) this.photographer = new Photographer(m).attach();
+    if (!file) this.photographer = undefined;
+    else if (this.photographer?.m !== m) this.photographer = new Photographer(m).attach();
     this.developing?.pend.drop();
     this.developing = undefined;
-    this.toTake = (this.photographer.moment ? [this.photographer.moment, ...this.photographer.cast] : this.photographer.cast).filter((p) => !this.st.prints.some((q) => q.id === p.id && q.url));
+    const ph = this.photographer;
+    this.toTake = (ph ? (ph.moment ? [ph.moment, ...ph.cast] : ph.cast) : []).filter((p) => !this.st.prints.some((q) => q.id === p.id && q.url));
     this.showQueue = [];
     this.printLeft = 0;
     this.printNow = false;
@@ -1718,7 +1732,10 @@ export class GullGame {
     const runMedals = mw?.runAwards();
     this.medalQueue = [];
     // A compromised operation is not done: it is not filed, cannot be the best run, and opens nothing.
-    const saved = r.outcome === 'compromised' ? this.st.saved : withRun(this.st.saved, r.missionId, r, r.sitting);
+    // handoff: (qualify) The exercise is entered in its own place, and only if it is the better: it is no file done.
+    const saved = r.exercise ? withQualification(this.st.saved, r.exercise) : r.outcome === 'compromised' ? this.st.saved : withRun(this.st.saved, r.missionId, r, r.sitting);
+    const wasQualified = r.exercise ? this.st.saved.qualified : undefined;
+    const addedExercise = saved.done.includes('m2') && !this.st.saved.done.includes('m2') && !saved.qualified;
     if (r.outcome !== 'compromised') saveProgress(saved);
     // (landfall, O-130) File 1 done for the first time: its results say what the folder has now (D666).
     const added = saved.done.includes('m1') && !this.st.saved.done.includes('m1') ? this.papers({ ...this.st, saved, personnel }).filter((p) => !this.titleHad.includes(p)) : [];
@@ -1755,7 +1772,7 @@ export class GullGame {
     // A print not yet back is on the sheet at once all the same, "Developing" (Form 7G files only developed prints).
     const due = this.toTake.map((p): TakenPrint => ({ id: p.id, file: p.file, kind: p.kind, caption: p.caption }));
     const prints = [...this.st.prints.filter((q) => !(m && q.file === m.id && q.kind !== 'cast')), ...done, ...due];
-    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints, medal: undefined, orderUp: undefined, runOrders: runOrders?.length ? runOrders : undefined, runMedals, sighting: undefined, runBook: fw?.run, addedPapers: added.length ? added : undefined });
+    this.publish({ screen: 'results', results: r, record, saved, personnel, msg: this.messages.view, overlays: [], print: undefined, prints, medal: undefined, orderUp: undefined, runOrders: runOrders?.length ? runOrders : undefined, runMedals, sighting: undefined, runBook: fw?.run, addedPapers: added.length ? added : undefined, wasQualified, addedExercise: addedExercise || undefined });
   }
 
   /**

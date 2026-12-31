@@ -58,6 +58,8 @@ export const IDLE_S = 32;
 /** Further than this from both the ship and the boat (m), and Mother says where the examination is; again after a while. */
 export const AWAY_M = 420;
 const AWAY_AGAIN_S = 75;
+/** This far ahead of her stem (z) the way turns down her port side: any later and a gull that follows it meets her bow. */
+const ROUND_Z = -HALF_LENGTH - 16;
 /** Abaft this (z) without the lane flown, the chair is what is left. */
 const PAST_LANE_Z = LIGHTERS[LIGHTERS.length - 1]!.z1 + 4;
 /** The chair is named with {land} within this of it (m). */
@@ -145,8 +147,8 @@ export class Exercise extends GunLane {
       pos: c,
       yaw: H,
       float: 0,
-      // (Its line goes to her stern: where that is from the raft, in her frame.)
-      data: { sternX: -2.2 - R.x, sternZ: HALF_LENGTH - 0.6 - R.z, sternY: deckAt(HALF_LENGTH) },
+      // (Its line goes to her stern: where that is from the raft, in her frame; its flag goes down the wind.)
+      data: { sternX: -2.2 - R.x, sternZ: HALF_LENGTH - 0.6 - R.z, sternY: deckAt(HALF_LENGTH), flagTo: (Q1_CONDITIONS.windFromDeg * Math.PI) / 180 + Math.PI - H },
       solids: [
         { solid: this.box(c.e, c.n, -H, R.halfX, R.halfZ, wl - R.draught, wl + R.top, 'raft'), dh0: -R.draught, dh1: R.top },
         { solid: this.box(c.e, c.n, -H, R.seatHalf, R.seatHalf, wl + R.top, wl + R.seat, 'chair'), dh0: R.top, dh1: R.seat },
@@ -163,7 +165,8 @@ export class Exercise extends GunLane {
   }
 
   protected override onStart(): void {
-    this.music(EXERCISE_ID);
+    // (Free flight's music, by day: it has no piece of its own, and File 7's is File 7's.)
+    this.music('free');
     this.note('gun.watch');
     this.sayLine('q1.start', 0, undefined, () => this.left);
     this.sayLine('q1.start', 1, undefined, () => this.bows);
@@ -290,18 +293,29 @@ export class Exercise extends GunLane {
     return this.at(RAFT.x, RAFT.z, RAFT.seat);
   }
 
-  /** The marker: her stem; the lane, under the second boom; her port quarter; the chair. */
+  /** The marker: her stem; down the lane, beyond both booms; her port quarter; the chair. */
   mark(): V3 {
     const { x, z } = inCruiser(this.gull.pos.e, this.gull.pos.n);
     if (this.offForm) return this.chair();
     if (!this.laneFlown) {
-      if (z < -HALF_LENGTH + 3) return this.stem();
-      if (z < LIGHTERS[0]!.z0 - 5) return this.at(-(SIDE_X + 4.5), LIGHTERS[0]!.z0, 3);
-      return this.at(-(SIDE_X + 4.6), BOOMS[1]!.z, 2.6);
+      // (Low on her stem, so that whoever steers at it is under seven metres.)
+      if (z < ROUND_Z) return this.at(-3.5, -HALF_LENGTH + 4, 1);
+      if (z < LIGHTERS[0]!.z0 - 5) return this.at(-(SIDE_X + 4.5), LIGHTERS[0]!.z0, 1.4);
+      if (this.pastBooms(z)) return this.onward(x, z);
+      // (Well beyond the second boom, down the lane and low: the way to it is under both.)
+      return this.at(-(SIDE_X + 4.6), BOOMS[1]!.z + 45, 1.4);
     }
-    // (Down the lane, straight along it to its end, then along her quarter: she narrows aft.)
-    if (x < 0 && z < 40 && z > LIGHTERS[0]!.z0) return this.at(-(SIDE_X + 4.2), 46, 3);
-    if (x < 0 && z < 86 && z > LIGHTERS[0]!.z0) return this.at(-(deckHalfAt(92) + 4), 92, 3);
+    // (Down the lane, along her quarter, which narrows, and then the chair.)
+    return this.onward(x, z);
+  }
+
+  /** Abaft the second boom and not by way of both: nobody is sent back up the lane. The chair will do. */
+  private pastBooms(z: number): boolean {
+    return !this.laneFlown && z > BOOMS[1]!.z + 8;
+  }
+
+  private onward(x: number, z: number): V3 {
+    if (x < 0 && z < 80 && z > LIGHTERS[0]!.z0) return this.at(-(deckHalfAt(92) + 5), 92, 0.6);
     return this.chair();
   }
 
@@ -342,8 +356,9 @@ export class Exercise extends GunLane {
       }
     }
     // The lane, and its booms: aft along it, under them.
-    if (flying && this.inLane()) {
-      if (this.every('lane', 30)) this.note('gun.lane', 2);
+    // (On the wing or swimming: a gull that has touched the water has gone under a boom all the same.)
+    if (this.inLane()) {
+      if (flying && this.every('lane', 30)) this.note('gun.lane', 2);
       for (const b of BOOMS)
         if (this.lastZ <= b.z && z > b.z && z - this.lastZ < 3) {
           if (y < b.y) {
@@ -464,16 +479,17 @@ export class Exercise extends GunLane {
     const g = this.gull;
     if (g.mode === Mode.Tumble) return undefined;
     if (!this.left) return 'off';
-    if (!g.isAirborne() && this.downFor > 1.2) return 'up';
+    // (A gull that touches the water for a second is not told to take off; one that sits on it is.)
+    if (!g.isAirborne() && this.downFor > 1.8) return 'up';
     const { x, z } = inCruiser(g.pos.e, g.pos.n);
     if ((this.laneFlown || this.offForm) && this.nearChair()) return 'land';
     if (this.sight === 'seen') {
       if (z < -HALF_LENGTH) return 'seenAhead';
       if (Math.abs(z) <= HALF_LENGTH) return Math.abs(x) < SIDE_X + GUNS.under ? 'seenHigh' : 'seenWide';
     }
-    if (this.offForm) return 'back';
+    if (this.offForm || this.pastBooms(z)) return 'back';
     if (this.laneFlown) return x < 0 && z > LIGHTERS[0]!.z0 && z < HALF_LENGTH ? 'stern' : 'back';
-    if (z < -HALF_LENGTH) return 'bows';
+    if (z < ROUND_Z) return 'bows';
     return z < LIGHTERS[0]!.z0 - 5 ? 'round' : 'lane';
   }
 

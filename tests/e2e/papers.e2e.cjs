@@ -61,7 +61,8 @@ const SAVES = [
       'fieldbook.v1': { version: 1, seen: SPECIES, sets: {} },
       'orders.v1': null, // (as the game wrote it at the last save: kept on from there)
     },
-    more: FULL,
+    // handoff: (qualify) and, File 2 being done, the exercise.
+    more: [FULL[0], 'Exercise: Low Flying (Vessels)', ...FULL.slice(1)],
     survey: true,
     orders: true,
     added: '',

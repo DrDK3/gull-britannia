@@ -22,7 +22,8 @@ import { STORY, hasBeat, type FileId } from '../../src/gull/game/story';
 import { realTown } from './realtown';
 
 const ROOT = join(__dirname, '../..');
-const FILES = OPERATION_IDS.filter((id) => id !== 'free') as FileId[];
+// handoff: (qualify) and but for the exercise after File 2, which is no file (exercise.test.ts).
+const FILES = OPERATION_IDS.filter((id) => id !== 'free' && id !== 'q1') as FileId[];
 const WATER: Partial<Record<FileId, number>> = { m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER, m8: M8_WATER, m9: M9_WATER };
 
 /** A file's own source: the mission and the modules beside it that share its name (m3.ts, m3watch.ts…). */

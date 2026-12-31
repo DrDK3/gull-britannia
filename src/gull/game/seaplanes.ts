@@ -256,6 +256,7 @@ export const NO_FLOATS_WHY: Readonly<Record<string, string>> = {
   m7: 'the cruiser’s practice shoot is across the approach',
   m8: 'the file is played indoors',
   m9: 'the hunt is in the water she would need, after sunset',
+  q1: 'the cruiser is firing chalk across the approach',
 };
 
 /** The courier's hours (local, by the clock): none before the first or after the last. */

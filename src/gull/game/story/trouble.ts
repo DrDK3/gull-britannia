@@ -262,7 +262,8 @@ export function writeReport(a: Author, log: TroubleLog, from: number, start: num
     said = text;
     const min = start + Math.max(0, Math.floor((x.t - from) / 60));
     // It all happens very fast, and a report has only minutes. (The Adjutant's has seconds.)
-    const clock = `${Math.floor(min / 60)}.${String(min % 60).padStart(2, '0')}`;
+    // (A log with seconds is a service one: 09.40.02.)
+    const clock = `${String(Math.floor(min / 60)).padStart(a.seconds ? 2 : 1, '0')}.${String(min % 60).padStart(2, '0')}`;
     same = min === last ? same + 1 : 0;
     last = min;
     if (a.seconds) out.push(`${clock}.${String(Math.floor(Math.max(0, x.t - from) % 60)).padStart(2, '0')} ${text.replace('%n%', String(x.n))}`);

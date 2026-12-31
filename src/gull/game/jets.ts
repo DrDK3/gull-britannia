@@ -348,6 +348,8 @@ export const NO_JETS_WHY: Readonly<Record<string, string>> = {
   m7: 'range',
   // (archive) File 8 is played under a vault: no pass could reach the gull, so none is flown.
   m8: 'vault',
+  // (qualify) The exercise after File 2: her chalk is what is in the air there (Exercise.quietSky).
+  q1: 'range',
 };
 
 /** One aircraft of a flight: its type, number, and where it sits on the lead (m behind, right, above). */

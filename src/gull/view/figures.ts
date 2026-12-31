@@ -349,6 +349,8 @@ export const LOOKS: Record<string, FigureLook> = {
   crew3: { ...RATING, id: 'crew3', height: 1.77, girth: 0.94, hair: PAL.hairBrown, brows: 0.1, capBack: 0.25 },
   // File 7, the cruiser Protokol. Snr Lt Sinitsyn, gunnery: the navy jacket and white cap cover, young, lean, eager.
   sinitsyn: { ...NAVAL, id: 'sinitsyn', height: 1.8, girth: 0.88, hair: PAL.hairFair, skin: PAL.skinPale, brows: 0.5, moustache: 0, face: 0.94 },
+  // handoff: (qualify) Lt Melkov, acting, of her light guns (exercise.ts): older, spectacles, and the ledger he has to balance.
+  melkov: { ...NAVAL, id: 'melkov', height: 1.72, girth: 1.02, belly: 0.2, hair: PAL.hairGrey, skin: PAL.skinPale, brows: -0.1, moustache: 1, face: 1.04, glasses: true, left: 'clipboard' },
   // Seaman Vorobyov, port lookout: the square collar and the round cap, small and upright.
   vorobyov: { ...RATING, id: 'vorobyov', height: 1.68, girth: 0.9, hair: PAL.hairDark, skin: PAL.skinPale, brows: 0.2 },
   // Michman Drozdov, boatswain: broad and weathered, a moustache, his cap pushed back, sleeves rolled for the paint.

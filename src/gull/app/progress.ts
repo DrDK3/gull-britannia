@@ -3,6 +3,7 @@ import { backfill, emptyCase, readCase, type MedalCase } from '../game/medals';
 import { readBook, type FieldBook } from '../game/fieldbook';
 import { readOrders, type OrdersBook } from '../game/orders';
 import { cleanCove, type CoveRecord } from '../game/cove';
+import { QUALIFIED, type Qualified } from '../game/story/exercise';
 import { cleanSurvey, type SurveyRecord } from '../game/survey';
 
 export interface Progress {
@@ -16,6 +17,27 @@ export interface Progress {
    * sitting's. Absent until there is one, so a save from before loads, and is written back, exactly as it was.
    */
   second?: Record<string, { total: number; grade: string }>;
+  /** (qualify, D697) The exercise after File 2: the best grade and its time (s). Absent until it has been flown. */
+  qualified?: Qualification;
+}
+export interface Qualification {
+  grade: Qualified;
+  time: number;
+}
+
+/** A pass entered on progress: kept if it is the first or a better one (the grade, then the time); otherwise the same object. */
+export function withQualification(p: Progress, q: Qualification): Progress {
+  const was = p.qualified;
+  const rank = (x: Qualification) => QUALIFIED.indexOf(x.grade);
+  if (was && (rank(was) < rank(q) || (rank(was) === rank(q) && was.time <= q.time))) return p;
+  return { ...p, qualified: { grade: q.grade, time: Math.round(q.time * 100) / 100 } };
+}
+
+function readQualified(raw: unknown): Qualification | undefined {
+  const q = raw as { grade?: unknown; time?: unknown } | null | undefined;
+  if (!q || typeof q !== 'object' || typeof q.time !== 'number' || !Number.isFinite(q.time) || q.time < 0) return undefined;
+  const grade = QUALIFIED.find((g) => g === q.grade);
+  return grade && { grade, time: q.time };
 }
 
 /** A closed run entered on progress (a new object): the file done and its best, on the list of its own sitting. */
@@ -53,7 +75,8 @@ export function loadProgress(): Progress {
     const strings = (x: unknown) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
     const found = strings(raw?.found);
     const second = readSecond(raw?.second);
-    return { done: strings(raw?.done), best: raw?.best && typeof raw.best === 'object' ? raw.best : {}, ...(found.length ? { found } : {}), ...(second ? { second } : {}) };
+    const qualified = readQualified(raw?.qualified);
+    return { done: strings(raw?.done), best: raw?.best && typeof raw.best === 'object' ? raw.best : {}, ...(found.length ? { found } : {}), ...(second ? { second } : {}), ...(qualified ? { qualified } : {}) };
   } catch {
     return { done: [], best: {} };
   }
