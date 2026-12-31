@@ -201,13 +201,15 @@ void main() {
 		}
 		float shows = ( 1.0 - near.a ) * ( 1.0 - far.a );
 		if ( uCloud.w > 0.0 && shows > 0.02 ) {
-			// Mares' tails, eight kilometres up: they hardly go by.
-			vec2 v = d.xz / ( up + 0.14 );
-			v = vec2( 0.79 * v.x + 0.61 * v.y, 0.79 * v.y - 0.61 * v.x ) + uDrift * 0.6;
-			float bend = textureLod( uNoise, v * 0.05, 3.0 ).r;
-			if ( bend > 0.32 ) {
-				float w = textureLod( uForm, v * vec2( 0.045, 0.3 ) + vec2( 0.0, 0.2 * sin( 0.6 * v.x + 1.4 * sin( 0.33 * v.y ) ) ), 0.0 ).w;
-				sky = mix( sky, uLit, uCloud.w * smoothstep( 0.38, 0.8, w ) * smoothstep( 0.32, 0.75, bend ) * smoothstep( 0.02, 0.2, up ) );
+			// Mares' tails, eight kilometres up: they hardly go by. Short locks, each combed its own way, and
+			// none low down: (proof3) long straight ones all ran together at the horizon and read as rays from a hidden sun.
+			vec2 v = d.xz / ( up + 0.3 ) + uDrift * 0.6;
+			float lock = textureLod( uNoise, v * 0.16 + 0.3, 3.0 ).r;
+			if ( lock > 0.42 ) {
+				vec2 way = textureLod( uNoise, v.yx * 0.075 + 0.4, 3.5 ).rg - 0.5;
+				v = vec2( 0.79 * v.x + 0.61 * v.y, 0.79 * v.y - 0.61 * v.x ) + way * vec2( 1.1, 1.5 );
+				float w = textureLod( uForm, v * vec2( 0.17, 0.85 ), 0.0 ).w;
+				sky = mix( sky, uLit, uCloud.w * smoothstep( 0.42, 0.86, w ) * smoothstep( 0.42, 0.74, lock ) * smoothstep( 0.12, 0.36, up ) );
 			}
 		}
 		sky = mix( sky, far.rgb, far.a * open );
