@@ -179,7 +179,7 @@ export class Stranger {
     const batch = m.takeEvents();
     if (batch.length) {
       this.bus.now = m.elapsed;
-      const urgent = momentIsUrgent(batch, m.deadlineLeft, m.completed);
+      const urgent = momentIsUrgent(batch, m.deadlineLeft, m.completed, m.clockUrgentS);
       for (const e of batch) {
         if (e.type === 'radio') {
           this.said.push({ t: m.elapsed, type: e.type, who: e.speaker, text: e.text, priority: e.priority });

@@ -29,7 +29,7 @@ import { Mode, RADIUS, STANDARD_PROFILE, type Perch } from './gull';
 import { ItemState, type Item } from './items';
 import { CoatPlan, LONG_WAY, NET_OVER, lunchNoted } from './m5coat';
 import { NOSE } from './m5dog';
-import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, MID_OUT, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, SECOND_DWELL, TOWER, T_ARRIVE, T_DEPART, T_MID_OUT, ferryLocal, midThird, onCarDeck, onFerry } from './m5ferry';
+import { AHEAD, BERTH_D, BERTH_K, CIRCLE, HALF_BEAM, HALF_LEN, MID, MID_OUT, PADDLE_PORT, PADDLE_STBD, PARTS, RAMP_END, RAMP_HALF, ROUTE, SECOND_DWELL, TOWER, T_ARRIVE, T_DEPART, T_MID0, T_MID_OUT, ferryLocal, midThird, onCarDeck, onFerry } from './m5ferry';
 import { HALT, HALT_YAW, M5Watch, NET_FOLD, T_TRAIN, clockAt } from './m5watch';
 import { Mist } from './mist';
 import { DELIVERY_REACH, Mission, type DropPoint, type GradeBand, type MissionConditions, type MissionEvent, type Objective, type Prop } from './mission';
@@ -155,6 +155,14 @@ export class Mission5 extends Mission {
    * which turns round as soon as Krull is off (SECOND_DWELL). Missing that too loses the file.
    */
   second = false;
+  /**
+   * (secondlook, row 20) The wait for mid-river on the way out is not the clock's last two minutes, though it is two
+   * minutes long: with every line urgent from the start, the briefing's first two cut each other off and were not heard.
+   */
+  override get clockUrgentS(): number {
+    return super.clockUrgentS - (this.midStart === T_MID_OUT && this.elapsed < T_MID_OUT ? T_MID0 - T_MID_OUT : 0);
+  }
+
   /** When mid-river begins and ends (s) on the crossing that counts: the exchange must be made between them. */
   get midStart(): number {
     if (!this.second && this.sitting !== 2) return T_MID_OUT;

@@ -130,7 +130,7 @@ describe('the story’s turns wait to be read (V-5)', () => {
         m.step(DT, NO_CONTROLS);
         const batch = m.takeEvents();
         bus.now = m.elapsed;
-        const urgent = momentIsUrgent(batch, m.deadlineLeft, m.completed);
+        const urgent = momentIsUrgent(batch, m.deadlineLeft, m.completed, m.clockUrgentS);
         for (const e of batch) {
           if (e.type === 'radio') bus.radio(e.speaker, e.text, radioPriorityOf(e.priority, urgent));
           else if (e.type === 'colourOff') bus.dropColour();

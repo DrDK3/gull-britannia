@@ -212,6 +212,15 @@ describe('File 5: the wait for mid-river (row 20)', () => {
     }
   }, 300_000);
 
+  it('the briefing is read out all the same: two minutes of waiting are not the clock’s last two minutes', () => {
+    const { m } = layFile('m5', { seed: 1000 });
+    const s = new Stranger(m);
+    m.start();
+    while (m.elapsed < 60) s.think();
+    for (const l of [/^Morning, Scrumpy/, /^The skipper for the wheel/]) expect(s.aired.filter((a) => l.test(a.text)), String(l)).toHaveLength(1);
+    expect(s.aired.filter((a) => a.t < 20 && a.priority === 'urgent')).toEqual([]);
+  }, 300_000);
+
   it('the circle is before the gull when the screen asks for it, and the look is the player’s after that', () => {
     const { m } = layFile('m5', { seed: 1000 });
     const m5 = m as Mission5;

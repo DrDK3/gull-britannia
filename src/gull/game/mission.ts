@@ -1065,10 +1065,15 @@ export abstract class Mission implements GullHost, GuardHost {
     return this.held.length;
   }
 
+  /** The clock's last stretch (s), in which every line that teaches is urgent: the controller reads it too (momentIsUrgent). */
+  get clockUrgentS(): number {
+    return 125;
+  }
+
   /** The controller makes a line urgent at such a moment (messages.ts, momentIsUrgent): it never waits here. */
   private urgentMoment(): boolean {
     const d = this.deadlineLeft;
-    return (d !== undefined && d < 125 && !this.completed) || this.events.some((e) => (e.type === 'banner' && (e.tone === 'bad' || e.tone === 'warn')) || (e.type === 'toast' && e.tone === 'bad'));
+    return (d !== undefined && d < this.clockUrgentS && !this.completed) || this.events.some((e) => (e.type === 'banner' && (e.tone === 'bad' || e.tone === 'warn')) || (e.type === 'toast' && e.tone === 'bad'));
   }
 
   /** Held lines go on the air as room is made, in turn; a moot one is let go. */

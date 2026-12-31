@@ -2521,7 +2521,7 @@ export class GullGame {
       this.messages.now = m.elapsed;
       // A radio line is urgent, and said at once, when it comes with an alert (spotted, the ladder rising, the papers
       // dropped), or in the last two minutes of the mission's clock (the courier has asked for his bill).
-      const urgent = momentIsUrgent(batch, m.deadlineLeft, m.completed);
+      const urgent = momentIsUrgent(batch, m.deadlineLeft, m.completed, m.clockUrgentS);
       for (const e of batch) this.onMissionEvent(e, urgent);
     }
     this.noteObjectives(m);

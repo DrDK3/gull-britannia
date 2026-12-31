@@ -164,7 +164,7 @@ describe('the radio says colour over a lesson that is only a wait (W-12)', () =>
 });
 
 describe('File 5: the crossing is not silent (W-12)', () => {
-  it('Comrade Coco’s history follows her name, the staff car and the Marshal are heard before mid-river, and Mother has Krull’s remark', () => {
+  it('Comrade Coco’s history follows her name, the staff car is heard before mid-river and the Marshal before the end, and Mother has Krull’s remark', () => {
     const { m, s, done } = play('m5', REVIEW_SEEDS[0]!, 700);
     expect(m.outcome).toBe('complete');
     const circle = done.circle!;
@@ -176,12 +176,13 @@ describe('File 5: the crossing is not silent (W-12)', () => {
     expect(coco).toBeGreaterThan(named);
     expect(coco - (named + readingTime(text('m5.dog', 0)))).toBeLessThan(4);
     expect(s.aired.find((a) => a.priority === 'flavour')?.text).toBe(text('m5.dog', 1));
-    // Every aside of the file, once each, before the exchange; the Padre's service is still the next thing said.
+    // Every aside of the file, once each, all but the last before the exchange; the Padre's service is still the next thing said.
     const asides = [text('m5.wheel', 0), text('m5.staff_car', 0), text('m5.staff_car', 1), text('m5.marshal', 1)];
     for (const line of asides) {
       const hits = s.aired.filter((a) => a.text === line);
       expect(hits, line).toHaveLength(1);
-      expect(hits[0]!.t, line).toBeLessThan(circle);
+      // (secondlook) The wait is half a minute shorter: the last of them is heard after the exchange, before the film is home.
+      expect(hits[0]!.t, line).toBeLessThan(line === asides[3] ? done.deliver! : circle);
       expect(hits[0]!.t, line).toBeGreaterThan(coco);
     }
     // Two minutes of nothing before; now no silence on the crossing longer than three quarters of a minute.

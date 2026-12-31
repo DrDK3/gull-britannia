@@ -103,7 +103,7 @@ the cloth up he is on his feet at attention, at the wall. Commit `540de26`, `tes
 marker 10 m off) and 11 (the marker on the paper and not on the tank, 392 m) are as the tests say. 3 I saw only in part:
 "You have it" was not on the radio after the loss; the cap's line I did not stage. All three were set up by script.
 
-## Three tests changed
+## Four tests changed
 
 - `shakedown.test.ts`, "There's your sentry": the radio is free sooner after lunch, so she now says it on the way in, with
   him in the view. The test sets the gull down with its back to him to ask its question.
@@ -115,6 +115,29 @@ marker 10 m off) and 11 (the marker on the paper and not on the tank, 392 m) are
   schedule's own figures (the first pass is due 70 to 140 s into the time it is allowed) somebody quick with File 1 will
   not see the jets there at all. Files 3 and 4 and free flight are as they were. If the owner wants them on File 1's way
   home, `JetsPlay.allowed` is the one place to say so, at the price of a line and a plate.
+- `keptcolour.test.ts`: File 5's wait has room for three of its four asides now, not four; the last (the Marshal in the
+  staff car) is heard after the exchange, before the film is home.
+
+**What the build machine caught, and I had not.** With mid-river at 120 s the whole wait fell inside "the clock's last two
+minutes", when every line is urgent, and Mother's first two lines of File 5 were pushed off the radio unheard. The rule's
+stretch is now the mission's to give (`Mission.clockUrgentS`), and File 5's wait begins it when it always did, 24 s in.
+Held by `secondlook.test.ts` ("the briefing is read out all the same").
+
+## Tests
+
+Each alone, to a log, exit code read. Passed: `secondlook` 13, `quietHome` 1, `shakedown` 12, `strangerFinishes1` 1, `2` 1,
+`34` 2, `5` 1, `6` 2, `7a` 10, `7b` 10, `8` 2, `9` 1, `openings` 11, `trouble1` 27, `trouble2` 9, `trouble4` 5,
+`troubleReports` 5, `boldness` 2, `firstlanding` 32, `firststarts1` 1, `firststarts2` 2, `papers` 9, `cove` 13, `coach` 17,
+`m1` 16, `m1take` 4, `m1pilot` 6, `planprompt34` 16, `delivery` 6, `m5` 31, `m5pilot` 8, `crossing5` 1, `turns` 7,
+`jetsFiles` 16, `jets` 49, `second` 28, `secondStarts1` 2, `ranging1` 3, `tankEntrance` 1, `tankGun` 12, `seaplanesFiles` 6,
+`helicopters` 19, `messages` 15, `danger` 7, `story` 16, `text` 7, `tellers` 17, `restview` 3, `figuresView` 10, `medals` 17,
+`fieldbook` 18, `playbill` 5, `streams` 4, `landhold` 10, `survey` 44, `beak` 22, `standdown` 4, `standeasy` 5, `camera` 27,
+`keptcolour` 8, `m2` 6, `m2pilot` 5, `m2real` 3, `m3` 30, `m3pilot` 9, `m4` 25, `m4pilot` 7. Type check, lint and build pass.
+Those of File 5, and `secondlook`, `quietHome`, `turns`, `openings`, `messages`, `second`, `secondStarts5`, `story` and
+`text`, were run again after the last change to the game; the others before it.
+
+The build machine, on `510316f`: every browser suite passed, seven of eight parts of the unit tests passed, and part 3 failed
+on `keptcolour` as above. The run of the last commit is in the hand-back.
 
 ## Pictures
 

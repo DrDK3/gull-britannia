@@ -52,8 +52,8 @@ const RANK: Record<RadioPriority, number> = { urgent: 0, normal: 1, flavour: 2 }
  * (spotted, the ladder rising, the papers dropped), or in the last two minutes of the mission's clock (the courier has
  * asked for his bill). The controller (game.ts) and the tests' stranger route the radio by it.
  */
-export function momentIsUrgent(batch: readonly MissionEvent[], deadlineLeft: number | undefined, completed: boolean): boolean {
-  return (deadlineLeft !== undefined && deadlineLeft < 125 && !completed) || batch.some((e) => (e.type === 'banner' && (e.tone === 'bad' || e.tone === 'warn')) || (e.type === 'toast' && e.tone === 'bad'));
+export function momentIsUrgent(batch: readonly MissionEvent[], deadlineLeft: number | undefined, completed: boolean, lastS = 125): boolean {
+  return (deadlineLeft !== undefined && deadlineLeft < lastS && !completed) || batch.some((e) => (e.type === 'banner' && (e.tone === 'bad' || e.tone === 'warn')) || (e.type === 'toast' && e.tone === 'bad'));
 }
 
 /** A line's priority on the radio: its own, as the story wrote it, made urgent at an urgent moment unless it is only flavour. */
