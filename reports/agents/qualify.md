@@ -340,7 +340,15 @@ Type check and lint are clean and the build succeeds. The full `npm test` was no
 | touch (before the merge) | 18 passed (18) | 0 |
 | lastCarbon (before the merge) | 10 passed (10) | 0 |
 
-Browser suites on this machine, against the build: `exercise` 21 of 21, `campaign` 117 of 117, `layout` 40 of 40, all exit 0. `fold` and `papers` each failed one check on the first run (at 960×540 with the campaign complete the new row pushed "The last carbon" out of view; `papers` counted the title's rows without the exercise). Both are mended; the second run is given below.
+Browser suites on this machine, each alone, all exit 0: `exercise` 21 of 21, `campaign` 117 of 117, `layout` 40 of 40, `fold` 41 of 41, `papers` 44 of 44, `touch3` 6 of 6. `layout` and `exercise` ran before the last change to the title's row, here; CI ran them after it.
+
+What failed on the way:
+
+- `fold` and three checks of `campaign`: at 960×540 with the campaign complete and File 8 found, the new row pushed "The last carbon" out of view. There the exercise now shares free flight's row, by its first word (`1-title-campaign-done-balanced.jpg`). My first mend passed here and failed on CI, whose letters are a little wider.
+- `papers` counted the title's rows without the exercise: its list knows it now.
+- `touch3` failed once on CI (run 52940178695): File 4 by thumb was compromised at 48 s. The same suite passed here and on the next CI run, and nothing of mine is in File 4. `reports/agents/glass.md` records earlier failures of the same suite at File 4. I did not look for the cause.
+
+CI: run 52944049553 on commit cabad13 passed whole (type check, lint, build, the eight parts of the unit tests, every browser suite). The commit after it holds pictures and this report only.
 
 Pictures, Balanced and Smooth, are in `docs/screenshots/qualify/`.
 
@@ -354,14 +362,14 @@ Smaller, one or two lines each and not all marked: a row or a word for `q1` in `
 
 - Nobody has heard it. It has no sound of its own: the guns, the chalk and the whistle are File 7's, the music is free flight's.
 - At 844×390 the title's folder and the form scroll, as every sheet there does; Mother's remark is under the form's "More below".
-- The three times on the machine above are single runs.
+- The timings above are single runs.
 - Of `CLAUDE.md` I read in full the paragraphs on play, the interface, the story, the radio, touch, orders, medals, CI, File 7 and the cruiser. Of those on the town's scenery I read the headlines only, and changed none of it.
 
 ## For the owner
 
 - The six decisions above. D697's seniority and D698's line are the two a player would notice.
-- The row on the title is "Exercise: Low Flying (Vessels)", shorter than the operation's own title, so that it fits. Say if you want the whole of it.
+- The row on the title is "Exercise: Low Flying (Vessels)", shorter than the operation's own title, so that it fits; at 960×540 with a file found it is "Exercise" alone. Say if you want the whole of it.
 
 ## The paragraph for `CLAUDE.md`
 
-- **The exercise after File 2 is File 7's lane with none of its story.** `Exercise` (`src/gull/game/exercise.ts`, id `q1`) and `Mission7` both extend `GunLane` (`src/gull/game/gunlane.ts`), which has the cruiser's frame, what her light guns can see, the lay, the bursts and the chalking: a change there changes both, so fly `m7pilot.test.ts` and `exercise.test.ts` after it. It is offered on the title once File 2 is done (`data-exercise`, `src/gull/ui/App.tsx`), to somebody who may be five files short of File 7, so no word of it may tell what File 7 is about: every line is in `src/gull/game/story/exercise.ts`, and `tests/gull/exerciseWords.test.ts` holds the list of what is not said. It is in `OPERATION_IDS` and in no list of files (`OPERATIONS`, `FILE_IDS`, `STORY`): no number, medal, order, photograph, field book page or narrator, and a new table keyed by operation needs a row for `q1` or a reason to leave it out. It cannot be lost. The result is her gunnery log, written from what the gull did (`gunneryLog`), then Form 12L (`src/gull/ui/ExerciseEnd.tsx`); the save has one optional field, `qualified` (the better grade, then the better time: `withQualification`), and the service record one line. File 7's briefing has one more line for somebody who has qualified and is otherwise untouched (`briefingFor`). The Examiner's chair is on a raft made fast to her stern (`src/gull/view/examRaft.ts`): the file's own prop, never baked, so anything new astern of her keeps clear of it. `tests/e2e/exercise.e2e.cjs` plays it whole by two thumbs.
+- **The exercise after File 2 is File 7's lane with none of its story.** `Exercise` (`src/gull/game/exercise.ts`, id `q1`) and `Mission7` both extend `GunLane` (`src/gull/game/gunlane.ts`), which has the cruiser's frame, what her light guns can see, the lay, the bursts and the chalking: a change there changes both, so fly `m7pilot.test.ts` and `exercise.test.ts` after it. It is offered on the title once File 2 is done (`data-exercise`, `src/gull/ui/App.tsx`), to somebody who may be five files short of File 7, so no word of it may tell what File 7 is about: every line is in `src/gull/game/story/exercise.ts`, and `tests/gull/exerciseWords.test.ts` holds the list of what is not said. It is in `OPERATION_IDS` and in no list of files (`OPERATIONS`, `FILE_IDS`, `STORY`): no number, medal, order, photograph, field book page or narrator; and a new table keyed by operation needs a row for `q1` or a reason to leave it out. It cannot be lost. The result is her gunnery log, written from what the gull did (`gunneryLog`), then Form 12L (`src/gull/ui/ExerciseEnd.tsx`); the save has one optional field, `qualified` (the better grade, then the better time: `withQualification`), and the service record one line. File 7's briefing has one more line for somebody who has qualified and is otherwise untouched (`briefingFor`). The Examiner's chair is on a raft made fast to her stern (`src/gull/view/examRaft.ts`): the file's own prop, never baked, so anything new astern of her keeps clear of it. `tests/e2e/exercise.e2e.cjs` plays it whole by two thumbs.
