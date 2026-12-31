@@ -26,6 +26,7 @@ import { Coach } from '../../src/gull/game/coach';
 import { TANK_EARLY } from '../../src/gull/game/garrisonPlay';
 import { Mode, NO_CONTROLS, STEADY_LEVEL, type GullControls } from '../../src/gull/game/gull';
 import { Jets } from '../../src/gull/game/jets';
+import { Q1_WATER } from '../../src/gull/game/exercise';
 import { M3_WATER } from '../../src/gull/game/m3';
 import { M4_WATER } from '../../src/gull/game/m4boat';
 import { M5_WATER } from '../../src/gull/game/m5';
@@ -50,7 +51,7 @@ import { realTown } from './realtown';
 const REACTION_S = 0.3;
 
 /** Each file's water, as its conditions set it at the start (the pilots' own figures). */
-export const FILE_WATER: Readonly<Record<string, number>> = { m1: WATER, m2: WATER, m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER, m8: M8_WATER, m9: M9_WATER, free: WATER };
+export const FILE_WATER: Readonly<Record<string, number>> = { m1: WATER, m2: WATER, m3: M3_WATER, m4: M4_WATER, m5: M5_WATER, m6: M6_WATER, m7: M7_WATER, m8: M8_WATER, m9: M9_WATER, free: WATER, q1: Q1_WATER };
 
 /** The jets' seed as the controller gives it for a file's first sortie (game.ts layMovers). */
 export function jetSeed(id: string, sortie = 1, missionSeed = 1967): number {

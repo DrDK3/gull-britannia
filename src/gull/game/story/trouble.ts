@@ -89,7 +89,8 @@ export const TROUBLE_SAID = {
 } as const;
 
 type Lines = Record<string, string | readonly string[]>;
-interface Author {
+/** Who writes a report, and his words for each thing in the log (`%n%` in one is the entry's own number). */
+export interface Author {
   heading: string;
   lines: Lines;
   end: (log: TroubleLog) => string;
@@ -241,14 +242,15 @@ const TWENTY_PAST_ONE = 13 * 60 + 20;
 export const HALF_PAST_SIX = 18 * 60 + 30;
 const MOST_LINES = 11;
 
-/**
- * The report on a run with trouble in it, or undefined when nothing happened that the file's own carbon does not
- * cover. `from`: the mission second at which the file's clock stood at `clock` (minutes of the day).
- */
-export function troubleReport(log: TroubleLog, from: number, start = TWENTY_PAST_ONE): { heading: string; body: string[]; footnote: string; author: ReportAuthor } | undefined {
-  if (!log.chains().length && !log.has('visit.3')) return undefined;
-  const author = reportAuthor(log);
-  const a = REPORTS[author];
+/** A report as it is read: its heading, one line an entry and the end, and what somebody else wrote under it. */
+export interface Report {
+  heading: string;
+  body: string[];
+  footnote: string;
+}
+
+/** The log in one man's words: `from` is the mission second at which his clock stood at `start` (minutes of the day). */
+export function writeReport(a: Author, log: TroubleLog, from: number, start: number): Report {
   const out: string[] = [];
   let said = '';
   let last = -1;
@@ -263,12 +265,22 @@ export function troubleReport(log: TroubleLog, from: number, start = TWENTY_PAST
     const clock = `${Math.floor(min / 60)}.${String(min % 60).padStart(2, '0')}`;
     same = min === last ? same + 1 : 0;
     last = min;
-    if (a.seconds) out.push(`${clock}.${String(Math.floor(Math.max(0, x.t - from) % 60)).padStart(2, '0')} ${text}`);
+    if (a.seconds) out.push(`${clock}.${String(Math.floor(Math.max(0, x.t - from) % 60)).padStart(2, '0')} ${text.replace('%n%', String(x.n))}`);
     else out.push(`${same === 0 ? clock : same % 2 ? 'Same minute.' : `Still ${clock}.`} ${text}`);
   }
   const body = out.length > MOST_LINES ? [...out.slice(0, MOST_LINES - 1), out[out.length - 1]!] : out;
   const footnote = a.otherwise && !log.has(a.otherwise.unless) ? a.otherwise.footnote : a.footnote;
-  return { heading: a.heading, body: [...body, a.end(log)], footnote, author };
+  return { heading: a.heading, body: [...body, a.end(log)], footnote };
+}
+
+/**
+ * The report on a run with trouble in it, or undefined when nothing happened that the file's own carbon does not
+ * cover. `from`: the mission second at which the file's clock stood at `clock` (minutes of the day).
+ */
+export function troubleReport(log: TroubleLog, from: number, start = TWENTY_PAST_ONE): { heading: string; body: string[]; footnote: string; author: ReportAuthor } | undefined {
+  if (!log.chains().length && !log.has('visit.3')) return undefined;
+  const author = reportAuthor(log);
+  return { ...writeReport(REPORTS[author], log, from, start), author };
 }
 
 /** Every line of it, for the tests of the words. */

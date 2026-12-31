@@ -5,6 +5,7 @@
  * Everything that the view or the sound needs to hear about (Mother on the radio, a toast, a banner, a sound, a splat)
  * is queued in `events` for the controller to drain each frame. DOM-free.
  */
+import type { ExerciseResult } from './exercise';
 import type { ActionId } from './actions';
 import { ALERT_LEVEL_NAMES, AlertLadder, AlertLevel, HEAT, type AlertIncident, type AlertLevelId } from './alert';
 import { AmbientFlock, type AmbientGull } from './ambient';
@@ -229,6 +230,8 @@ export interface Results {
   approach?: Approach;
   /** The highest the alert ladder went: 'calm', 'suspicious', 'searching' or 'alarmed'. */
   alertPeak: string;
+  /** handoff: (qualify) The exercise after File 2 (exercise.ts): its form's grade, time and log. Absent for a file. */
+  exercise?: ExerciseResult;
 }
 
 /**

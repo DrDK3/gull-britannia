@@ -9,7 +9,7 @@
  */
 import { CRUISER, HALF_LENGTH, MOUNT37, MOUNTS_37, cruiserAt, deckAt, deckHalfAt, inCruiser } from './cruiser';
 import { Mode } from './gull';
-import { Mission, type Npc, type Prop } from './mission';
+import { Mission, type Npc, type Prop, type WatchCue } from './mission';
 import { v3, type V3 } from './world';
 
 /** The lane between her side and the lighters (m), and the lighters: [z0, z1] along her, in her own frame. */
@@ -381,6 +381,22 @@ export abstract class GunLane extends Mission {
     const { x, z } = inCruiser(p.e, p.n);
     const y = p.h - this.world.waterLevel;
     return x < 0 && -x > deckHalfAt(Math.max(-HALF_LENGTH, Math.min(HALF_LENGTH, z))) - 0.5 && -x < LIGHTER_IN + 0.5 && z >= LIGHTERS[0]!.z0 && z <= LIGHTERS[2]!.z1 && y < deckAt(z);
+  }
+
+  /** What the plate says of the guns: how the gull stands to them, and how long before the chalk. */
+  protected gunCue(): WatchCue | undefined {
+    switch (this.sight) {
+      case 'seen': {
+        const left = this.layNow() - this.seenFor;
+        return { text: left > 0 ? `SEEN: chalk in ${Math.max(1, Math.ceil(left))} s` : 'SEEN: under fire', live: true };
+      }
+      case 'ahead':
+        return { text: 'Unseen: dead ahead of her, low', live: false };
+      case 'under':
+        return { text: 'Unseen: under her side', live: false };
+      default:
+        return undefined;
+    }
   }
 
   /** Bursts still in the air never go off. */

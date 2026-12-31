@@ -4,6 +4,7 @@
  */
 import { CAST, CAST_IDS, GENERIC_BARKS, PERSONNEL_FILE, QUIET_VOICES, STANDING_ORDERS, castFor } from './cast';
 import { COMMON_RADIO, COMMON_REMARKS } from './common';
+import { EXERCISE_RADIO } from './exercise';
 import { M1_STORY } from './m1';
 import { M2_STORY } from './m2';
 import { M3_STORY } from './m3';
@@ -23,9 +24,9 @@ export { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY, M7_STORY, M
 
 export const STORY: Record<FileId, FileStory> = { m1: M1_STORY, m2: M2_STORY, m3: M3_STORY, m4: M4_STORY, m5: M5_STORY, m6: M6_STORY, m7: M7_STORY, m8: M8_STORY, m9: M9_STORY };
 
-/** Every beat of the campaign by id, the base mission's included. */
+/** Every beat of the campaign by id, the base mission's and the exercise's included. */
 const BEATS = new Map<string, RadioBeat>();
-for (const b of [...Object.values(STORY).flatMap((f) => f.radio), ...Object.values(SECOND).flatMap((f) => f.radio), ...COMMON_RADIO]) BEATS.set(b.id, b);
+for (const b of [...Object.values(STORY).flatMap((f) => f.radio), ...Object.values(SECOND).flatMap((f) => f.radio), ...COMMON_RADIO, ...EXERCISE_RADIO]) BEATS.set(b.id, b);
 
 export function beat(id: string): RadioBeat {
   const b = BEATS.get(id);

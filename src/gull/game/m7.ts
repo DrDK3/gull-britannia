@@ -1099,18 +1099,7 @@ export class Mission7 extends GunLane {
     if (this.running && !this.completed && this.hit && this.chase === 'on')
       return this.reachable() ? { text: 'CHASED: her gulls. Get under seven metres', live: true } : { text: 'Her gulls, overhead: they will not come lower', live: false };
     if (!this.running || this.completed || this.hit || this.fired) return undefined;
-    switch (this.sight) {
-      case 'seen': {
-        const left = this.layNow() - this.seenFor;
-        return { text: left > 0 ? `SEEN: chalk in ${Math.max(1, Math.ceil(left))} s` : 'SEEN: under fire', live: true };
-      }
-      case 'ahead':
-        return { text: 'Unseen: dead ahead of her, low', live: false };
-      case 'under':
-        return { text: 'Unseen: under her side', live: false };
-      default:
-        return undefined;
-    }
+    return this.gunCue();
   }
 
   override prompt(): string {
