@@ -4187,3 +4187,19 @@ html:has(.gb-touch) {
     display: none;
   }
 }
+
+/* On a shorter one still, its best is the time alone, beside its name: the grade is on the service record. */
+@media (max-height: 640px) and (min-width: 900px) {
+  .gb-menu-more > button[data-exercise] > .gb-best {
+    display: inline;
+  }
+
+  .gb-menu-more > button[data-exercise] .gb-best-grade {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

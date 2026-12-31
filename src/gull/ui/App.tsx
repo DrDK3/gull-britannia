@@ -311,7 +311,8 @@ export function Title({ game, st }: { game: GullGame; st: GameState }) {
                 {st.saved.qualified && (
                   <span className="gb-best">
                     <span className="gb-best-word">Best: </span>
-                    {QUALIFIED_AS[st.saved.qualified.grade]}, {fmtTime(st.saved.qualified.time)}
+                    <span className="gb-best-grade">{QUALIFIED_AS[st.saved.qualified.grade]}, </span>
+                    {fmtTime(st.saved.qualified.time)}
                   </span>
                 )}
               </button>
