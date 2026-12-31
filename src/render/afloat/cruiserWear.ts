@@ -47,7 +47,7 @@ export const WEAR = {
 } as const;
 
 /** What a vertex of her paint belongs to (`aHull.x`). */
-export const HULL_KIND = { other: 0, port: 1, starboard: 2, funnel: 3, craft: 4 } as const;
+export const HULL_KIND = { other: 0, port: 1, starboard: 2, funnel: 3 } as const;
 
 const G1 = 0.75487767;
 const G2 = 0.56984029;
@@ -113,19 +113,6 @@ export function hullAttribute(g: THREE.BufferGeometry, shell: number, ends: numb
     a.set([kind, along, under, n.getY(i)], i * 4);
   }
   g.setAttribute('aHull', new THREE.BufferAttribute(a, 4));
-}
-
-/**
- * The craft and the gear in her lane (src/gull/view/m7craft.ts, m7props.ts, examRaft.ts) are painted with the same program:
- * weather on wood and canvas, and weed and a wet line where they float. `off` sets two of a kind apart (m).
- */
-export function craftAttribute(g: THREE.BufferGeometry, off = 0): THREE.BufferGeometry {
-  const p = g.getAttribute('position');
-  const n = g.getAttribute('normal');
-  const a = new Float32Array(p.count * 4);
-  for (let i = 0; i < p.count; i++) a.set([HULL_KIND.craft, p.getZ(i) + p.getX(i) + off, 0, n.getY(i)], i * 4);
-  g.setAttribute('aHull', new THREE.BufferAttribute(a, 4));
-  return g;
 }
 
 const f = (x: number) => x.toFixed(5);
@@ -282,13 +269,9 @@ vec2 hullBump = vec2(0.0); // along her, and up
   } else {
     // Everything over her decks: the same grey, less looked at. A funnel is burnt brown under its cap.
     c *= 1.0 + 0.24 * (broad.r - 0.5) - 0.30 * dirt * (0.3 + broad.g);
-    float spot = step(vHull.x, 3.5) * upright * smoothstep(0.86, 0.97, runs.g) * smoothstep(0.55, 0.8, broad.g);
+    float spot = upright * smoothstep(0.86, 0.97, runs.g) * smoothstep(0.55, 0.8, broad.g);
     c = mix(c, vec3(0.13, 0.055, 0.025), 0.45 * spot);
-    if (vHull.x > 3.5) {
-      // Wood, rope and canvas in the lane: bleached on top, creased and stained down the sides.
-      c *= 1.0 + 0.5 * (runs.a - 0.5) * clamp(1.0 - wz / 0.02, 0.0, 1.0) + 0.17 * (broad.g - 0.5);
-      hullBump += upright * vec2(runs.r - 0.5, broad.g - 0.5) * 0.3;
-    } else if (vHull.x > 2.5) {
+    if (vHull.x > 2.5) {
       float below = under - ${f(FUNNEL.cap)};
       float heat = step(0.0, below) * exp(-below / 1.3) * (0.55 + 0.7 * runs.r);
       c = mix(c, vec3(0.055, 0.042, 0.033), clamp(0.8 * heat, 0.0, 0.9));
@@ -326,6 +309,42 @@ export function hullPaint(opts: THREE.MeshStandardMaterialParameters): THREE.Mes
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp( roughnessFactor + hullRough, 0.12, 1.0 );')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal + vAft * hullBump.x + ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * hullBump.y );');
   };
-  m.customProgramCacheKey = () => 'cruiser-wear-v2';
+  m.customProgramCacheKey = () => 'cruiser-wear-v3';
+  return m;
+}
+
+/**
+ * The craft and the gear in her lane (src/gull/view/m7craft.ts, examRaft.ts): weather on wood, rope and canvas, and weed and a
+ * wet line where they float. A small program of its own, with one reading of the tile: these fill more of the screen in
+ * the lane than she does, and under her own long one they cost twice what her side did. `aCraft`: along it, and how far
+ * the face looks up. `off` sets two of a kind apart (m).
+ */
+export function craftAttribute(g: THREE.BufferGeometry, off = 0): THREE.BufferGeometry {
+  const p = g.getAttribute('position');
+  const n = g.getAttribute('normal');
+  const a = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) a.set([p.getZ(i) + p.getX(i) + off, Math.abs(n.getY(i))], i * 2);
+  g.setAttribute('aCraft', new THREE.BufferAttribute(a, 2));
+  return g;
+}
+
+export function craftPaint(opts: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...opts });
+  m.onBeforeCompile = (shader) => {
+    patinaUniforms(shader);
+    shader.vertexShader = 'attribute vec2 aCraft;\nvarying vec3 vCraft;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCraft = vec3( aCraft, position.y );');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\n#ifndef TILE_DECLARED\n#define TILE_DECLARED\nuniform sampler2D uTile;\n#endif\nvarying vec3 vCraft;')
+      .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
+        vec4 craftTile = texture2D(uTile, vec2(vCraft.x * 0.31, vCraft.z * 0.045 + vCraft.y * vCraft.x * 0.05));
+        float craftSide = 1.0 - 0.7 * vCraft.y;
+        diffuseColor.rgb *= 0.92 + 0.20 * craftTile.r - 0.34 * craftSide * max(craftTile.g - 0.5, 0.0);
+        // Weed at the water and the wet over it, ragged by the tile.
+        float craftWet = clamp((0.30 + 0.22 * craftTile.g - vCraft.z) * 5.0, 0.0, 1.0) * craftSide;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.034, 0.046, 0.013), 0.72 * craftWet);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor -= 0.5 * craftWet;');
+  };
+  m.customProgramCacheKey = () => 'craft-wear-v1';
   return m;
 }

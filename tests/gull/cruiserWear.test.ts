@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { CRUISER, FOCSLE_Y, HALF_LENGTH, QUARTER_Y, deckAt, deckHalfAt } from '../../src/gull/game/cruiser';
 import { cruiser1967 } from '../../src/render/afloat/cruiser1967';
-import { HULL_KIND, WEAR, deadlight, hullPaint, plateTone, scupperRun, wetLine } from '../../src/render/afloat/cruiserWear';
+import { HULL_KIND, WEAR, craftPaint, deadlight, hullPaint, plateTone, scupperRun, wetLine } from '../../src/render/afloat/cruiserWear';
 import { Lying1967 } from '../../src/render/afloat/lying1967';
 
 const ship = cruiser1967();
@@ -113,11 +113,12 @@ describe('the cruiser’s side', () => {
   });
 
   it('writes its numbers so that a shader takes them: no whole number where a fraction is due, no reserved word', () => {
-    const m = hullPaint({});
-    const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
-    m.onBeforeCompile(shader as never, undefined as never);
-    expect(shader.fragmentShader).not.toMatch(/undefined|NaN|discard/);
-    expect(shader.fragmentShader).not.toMatch(/\b(float|vec[234])\s+(patch|sample|filter|input|output|common|active|cast)\b/);
-    expect(shader.fragmentShader).toContain('hullRough');
+    for (const m of [hullPaint({}), craftPaint({})]) {
+      const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
+      m.onBeforeCompile(shader as never, undefined as never);
+      expect(shader.fragmentShader).not.toMatch(/undefined|NaN|discard/);
+      expect(shader.fragmentShader).not.toMatch(/\b(float|vec[234])\s+(patch|sample|filter|input|output|common|active|cast)\b/);
+      expect(shader.fragmentShader).toMatch(/hullRough|craftWet/);
+    }
   });
 });

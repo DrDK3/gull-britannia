@@ -10,7 +10,7 @@
  * `tests/gull/m7craft.test.ts` holds it.
  */
 import * as THREE from 'three';
-import { craftAttribute, hullPaint } from '../../render/afloat/cruiserWear';
+import { craftAttribute, craftPaint } from '../../render/afloat/cruiserWear';
 import { LIGHTER, WHALER } from '../game/m7';
 import type { Prop } from '../game/mission';
 import { Pile, lettering, mix, speck, sweep, type P3 } from '../../render/period/smallShapes';
@@ -26,8 +26,8 @@ const GREY = 0x58636a;
 const TARPS = [0x55614c, 0x6a6246, 0x4a5a5c] as const;
 const STREAK = 0x7a4a30;
 
-// (strakes) The cruiser's own program, so that the lane costs no other: wood and canvas weathered, weed and wet at the water.
-const material = hullPaint({ roughness: 0.9, metalness: 0 });
+// (strakes) Wood and canvas weathered, weed and wet at the water: a small program of the lane's own (cruiserWear.ts).
+const material = craftPaint({ roughness: 0.9, metalness: 0 });
 function mesh(p: Pile, off = 0): THREE.Mesh {
   const m = new THREE.Mesh(craftAttribute(p.build(), off), material);
   m.castShadow = m.receiveShadow = true;
