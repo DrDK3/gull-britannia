@@ -225,7 +225,7 @@ Each a commit. "Before" for the first row is fa40ef8's build; for the rest, the 
 2. **The rays.** Short locks, each bent by its own reading, and none under 7°. One texture reading more where a lock is. The river's shimmer after it (`steps.cjs day`): 1.28, 0.35, 0.49 (before 1.29, 0.35, 0.49).
 3. **The gull in the glitter.** First a cap on what one pixel may give the glow: she was a faint line still, so it was taken out. Now the glow levels off (`BLOOM_MOST`): she is seen at once, paler than on the other presets. Lamps and windows by night glow as before (19, x2 on Ultra).
 4. **The searchlight.** One skin; the light is worked in the pixel from how near the look passes to the beam's middle. Where the beam points, its patch and the game's own test are untouched. It is whiter in the middle on Ultra than on the others, as it was.
-5. **The smoke** wanders, widens and is lost by 30 m. **The fort's floor** has the kit's trodden ground; its damp spots are a little round.
+5. **The smoke** wanders, widens and is lost by 30 m: from above and over the streets it is mended. Seen from below against a hill each puff is still a long lozenge; that half of item 10 stays on the list (shorter puffs, more of them). **The fort's floor** has the kit's trodden ground; its damp spots are a little round.
 
 Ultra looked at: near (d09), hazy evening (x4, 16, d05), night (19, x2, File 6's three stops). Balanced and Smooth: every frame named above.
 
@@ -251,7 +251,7 @@ Run here, each alone, all exit 0: `dryGround` 3 (new), `finish` 11, `clouds` 8, 
 | Suite | Before (`lead/b10` 592e79d on CI) | After, first run (7b14712) |
 | --- | --- | --- |
 | `budget` | passed (1,015 s); here on fa40ef8 51 of 51 | passed, 51 of 51 |
-| `gate` | passed; here 1,357 made, 7,553,393 vertices, 53 programs | passed: 1,359, 7,619,413, 54 (then the plate was cut to a seventh) |
+| `gate` | passed; here 1,357 made, 7,553,393 vertices, 53 programs | passed: 1,359, 7,619,413, 54 (then the plate was cut to a seventh of its 66,000) |
 | `settings` | passed (456 s) | passed (948 s: CI's machines differ by twice; watch it) |
 | `launch` | passed (532 s) | passed (577 s) |
 | `a11y` | passed (480 s) | passed (604 s) |
