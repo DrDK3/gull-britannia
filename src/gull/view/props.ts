@@ -449,6 +449,19 @@ export function buildBoat(look: BoatLook, shop: PropShop): THREE.Object3D {
   // Roof: canvas over boards, a rim, an overhang forward (a peak over the windows).
   m.box(0xb8b29c, ww + 0.18, 0.07, wl + 0.25, 0, roof - 0.035, wz - 0.05);
   m.box(PAL.woodDark, ww + 0.2, 0.05, 0.05, 0, roof - 0.07, wz - wl / 2 - 0.17);
+  // (strakes) What a gull on it looks at: the canvas's three cloths with their seams tacked down, a newer patch, the paint
+  // trodden through where he steps up, soot about the pipe's plate, a grab rail each side and a line coiled by the edge.
+  for (const [x, hex] of [[-0.6, 0xb3ac94], [0, 0xbdb7a2], [0.6, 0xaea78f]] as const) m.box(hex, 0.56, 0.006, wl + 0.16, x, roof + 0.001, wz - 0.05);
+  for (const x of [-0.3, 0.3]) m.box(0x9d967f, 0.045, 0.012, wl + 0.2, x, roof + 0.002, wz - 0.05);
+  m.box(0xc9c5b4, 0.34, 0.009, 0.27, -0.56, roof + 0.003, wz + 0.42, 0.06);
+  m.box(0x8a8470, 0.42, 0.007, 0.3, 0.02, roof + 0.002, wz + 0.78, -0.1);
+  m.box(0x3a3834, 0.27, 0.014, 0.27, 0.45, roof + 0.004, wz + 0.6);
+  m.box(0x837e6e, 0.4, 0.008, 0.62, 0.5, roof + 0.002, wz + 0.42, 0.12);
+  for (const side of [-1, 1]) {
+    m.rod(PAL.woodDark, 0.022, [side * 0.82, roof + 0.075, wz - 0.75], [side * 0.82, roof + 0.075, wz + 0.7], 6);
+    for (const z of [-0.7, -0.02, 0.65]) m.box(PAL.woodDark, 0.045, 0.075, 0.07, side * 0.82, roof + 0.035, wz + z);
+  }
+  for (let i = 0; i < 3; i++) m.add(new THREE.TorusGeometry(0.15 - i * 0.012, 0.018, 4, 14).rotateX(Math.PI / 2), i === 1 ? 0xa8946c : PAL.rope, M4(-0.55, roof + 0.02 + i * 0.03, wz - 0.32, 0, 0, 0));
   m.post(0x1d1d1f, 0.06, 0.06, roof, roof + 0.55, 0.45, wz + 0.6, 8);
   m.post(0x1d1d1f, 0.09, 0.07, roof + 0.55, roof + 0.62, 0.45, wz + 0.6, 8);
   // Masthead light on the roof's fore edge (white) and a horn.
