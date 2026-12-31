@@ -12,7 +12,7 @@ import { Coach } from '../../src/gull/game/coach';
 import { NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
-import { IN_GO, M4_WATER, Mission4, OUT_GO, OUT_WAIT_A } from '../../src/gull/game/m4';
+import { HEARD, IN_GO, M4_WATER, Mission4, OUT_GO, OUT_WAIT_A } from '../../src/gull/game/m4';
 import { DECK, FLOOR, SPOT } from '../../src/gull/game/m4boat';
 import { M3_STORY, M4_STORY } from '../../src/gull/game/story';
 import { v3 } from '../../src/gull/game/world';
@@ -226,6 +226,47 @@ describe('File 4: the plan after Golubev is tagged (middles: he does not leave h
     // Once: back at his set after it, it is the tea.
     expect(m.planKey()).toBe('planSpoilt');
     expect(m.prompt()).toBe(SPOILT);
+  });
+
+  it('(the lead, B-41) the way most come: a wingbeat in the hatch’s mouth, the pipe walked, the drop where the screen says; he is looking for the wingbeat, and takes his log aft when he is back', () => {
+    for (const seed of [1967, 7]) {
+      const m = new Mission4(realTown(M4_WATER), seed).init();
+      m.start();
+      for (let i = 0; i < 8 * 60; i++) m.step(DT, NO_CONTROLS);
+      const pipe = m.perches.find((x) => x.id === 'pipes:office')!;
+      // On the pipe at the hatch's end 8 s in, where the build machine's player by thumb stood when the file was lost to
+      // this. Its last wingbeat inside the hull is the noise the mission makes for one (tick): the crew are out of its
+      // reach, and he, listening twice as far, is not.
+      m.gull.spawn(v3(-221.4, 1150.7, pipe.pos.h), 0, 0);
+      m.gull.perch = undefined;
+      m.steel(v3(-222.4, 1150.7, 4.5), HEARD.wings);
+      m.step(DT, NO_CONTROLS);
+      expect(m.heardByGolubev, `seed ${seed}`).toBe(true);
+      expect(m.watch.golubevListening()).toBe(false);
+      // Along the pipe to his desk on foot: he is still looking for it when the gull is there.
+      for (let i = 0; i < 30 * 60 && m.gull.pos.n < 1171.75; i++) m.step(DT, { ...NO_CONTROLS, forward: true });
+      expect(m.gull.pos.n).toBeGreaterThan(1171.7);
+      expect(m.elapsed).toBeLessThan(22);
+      expect(m.watch.golubevListening()).toBe(false);
+      m.step(DT, NO_CONTROLS, true);
+      for (let i = 0; i < 90; i++) m.step(DT, NO_CONTROLS);
+      expect(m.logSpoiled, `seed ${seed}`).toBe(true);
+      expect(m.logUnseen).toBe(true);
+      expect(m.prompt()).toBe(M4_STORY.toasts!.planLog);
+      let away = 0;
+      let go = false;
+      for (let i = 0; i < 45 * 60; i++) {
+        m.step(DT, NO_CONTROLS);
+        m.takeEvents();
+        if (m.watch.logAway()) away++;
+        if (m.planKey() === 'planGo') go = true;
+      }
+      expect(m.logUnseen, `seed ${seed}`).toBe(false);
+      expect(away).toBeGreaterThan(10 * 60);
+      expect(go).toBe(true);
+      // One wingbeat is a question to him and no rung.
+      expect(m.alert.level).toBe(0);
+    }
   });
 
   it('the wheel comes off its spindle with a click he hears at his set: a question; with him aft, nothing', () => {
