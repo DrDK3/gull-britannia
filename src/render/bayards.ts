@@ -301,6 +301,7 @@ export function buildBayardsCoveFort(): THREE.Group {
   const stone = new Acc();
   const rock = new Acc();
   const plain = new Acc();
+  const floor = new Acc();
   const dark = new Acc();
   const stretches = fortStretches();
 
@@ -447,7 +448,7 @@ export function buildBayardsCoveFort(): THREE.Group {
   const tris = THREE.ShapeUtils.triangulateShape(yard.map((p) => new THREE.Vector2(p[0], p[1])), []);
   for (const t of tris) {
     const [a, b, c] = t.map((k) => P(yard[k]![0], yard[k]![1], F.floorM + 0.02)) as [V3, V3, V3];
-    plain.tri(a, b, c, UP, YARD);
+    floor.tri(a, b, c, UP, YARD);
   }
 
   // The cliff at the back, cut for the platform: bare rock in facets, leaning back a little, ragged along its top and
@@ -547,6 +548,9 @@ export function buildBayardsCoveFort(): THREE.Group {
 
   mesh(rock, new THREE.MeshStandardMaterial({ map: fortRockTex() ?? null, color: 0xffffff, roughness: 1, vertexColors: true }), 'bayards-cliff');
   mesh(plain, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true }), 'bayards-yard');
+  // (proof3) The yard's floor in the kit's own trodden ground: as one flat brown it lay from wall to wall like a card, with the
+  // footpath's grain across it.
+  mesh(floor, kitMaterial(), 'bayards-floor').geometry.setAttribute('aFace', new THREE.Float32BufferAttribute(new Float32Array(floor.pos.length / 3).fill(KIT_FACE.paving), 1));
   mesh(dark, new THREE.MeshStandardMaterial({ color: 0x1c1a17, roughness: 1 }), 'bayards-holes').castShadow = false;
   return g;
 }

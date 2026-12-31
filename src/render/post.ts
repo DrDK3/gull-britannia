@@ -51,6 +51,19 @@ export function guardedBloomShader(fragment: string): string {
   return fragment.replace(BLOOM_FIRST_LINE, `${BLOOM_FIRST_LINE}\n\t\t\t${BLOOM_GUARD}`);
 }
 
+/** The bloom's last line, and (proof3) the most light it may lay over anything: about a pale wall in shade. */
+export const BLOOM_LAST_LINE = 'gl_FragColor = vec4( bloom, bloomAlpha );';
+export const BLOOM_MOST = 0.35;
+/**
+ * (proof3) The glow levels off. A lamp's or the sun's face is small and its glow never comes near `BLOOM_MOST`; a low sun's
+ * glitter on the river is thirty times white over a tenth of the picture, its glows add up to several times white, and the
+ * gull in front of it was not there at all.
+ */
+export const BLOOM_LEVEL = `bloom /= 1.0 + bloomAlpha / ${BLOOM_MOST};`;
+export function levelledBloomShader(fragment: string): string {
+  return fragment.replace(BLOOM_LAST_LINE, `${BLOOM_LEVEL}\n\t\t\t\t\t${BLOOM_LAST_LINE}`);
+}
+
 /**
  * Finishing effects (review, 11 Nov 2026, step 2): ambient occlusion, the soft darkening where surfaces meet (under
  * eaves, between houses, round the crew in the cockpit, a hull at the water), from three.js's GTAO pass (ground-truth
@@ -140,6 +153,8 @@ export class PostPipeline {
     (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth!.value = 0.8; // (no step at the threshold: a glint crossing it would blink)
     this.bloom.materialHighPassFilter.fragmentShader = guardedBloomShader(this.bloom.materialHighPassFilter.fragmentShader);
     this.bloom.materialHighPassFilter.needsUpdate = true;
+    this.bloom.compositeMaterial.fragmentShader = levelledBloomShader(this.bloom.compositeMaterial.fragmentShader);
+    this.bloom.compositeMaterial.needsUpdate = true;
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
     this.resize();

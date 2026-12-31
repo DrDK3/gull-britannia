@@ -14,7 +14,10 @@ import { NearLens, PERSON, lineClear, type LensWorld } from './nearLens';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SunLight, rendererName, shadowQuality } from '../../render/sunlight';
-import { N_RING, SKYLINE_N, Water, toDisplay, type SeaSample, type WakeOf } from '../../render/water';
+import { MASK_MARGIN_M, N_RING, SKYLINE_N, Water, toDisplay, type SeaSample, type WakeOf } from '../../render/water';
+import { dryGroundGeometry } from '../../render/dryGround';
+import { WATER_MASK_ORDER } from '../../render/squibModel';
+import { waterMaskMaterial } from './art4';
 import { drawnStream, waterSkyline } from './waterSkyline';
 import { SKIRT_LIGHT, bindSkirtSea } from '../../render/afloat/skirt';
 import { PlanarReflection } from '../../render/reflection';
@@ -405,10 +408,29 @@ export class GullScene {
     if (dart) placeLamps('town', dart.lampsLit());
     this.inStream = undefined;
     this.water.setMask(dart?.waterMask);
+    this.layDryPlate(dart);
     this.water.setBed(dart?.bed);
     this.baseFogDensity = dart ? FOG_DENSITY_DART : FOG_DENSITY;
     this.applyWeather();
   }
+
+  /** (proof3) Low ground no tide reaches is marked before the river is drawn, so that her sheet over it hides nothing (dryGround.ts). */
+  private layDryPlate(dart: DartScene | undefined): void {
+    if (this.dryPlate) {
+      this.scene.remove(this.dryPlate);
+      this.dryPlate.geometry.dispose();
+      this.dryPlate = undefined;
+    }
+    const at = dart?.maskDistance;
+    if (!dart?.waterMask || !at) return;
+    const g = dryGroundGeometry(dart.waterMask.box, at, (e, n) => dart.groundAt(e, n), MASK_MARGIN_M);
+    if (!g) return;
+    this.dryPlate = new THREE.Mesh(g, waterMaskMaterial());
+    this.dryPlate.name = 'dry-plate';
+    this.dryPlate.renderOrder = WATER_MASK_ORDER;
+    this.scene.add(this.dryPlate);
+  }
+  private dryPlate?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
 
   setWeather(w: GullWeather): void {
     this.weather = w;
