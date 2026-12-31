@@ -10,6 +10,7 @@
  * `tests/gull/m7craft.test.ts` holds it.
  */
 import * as THREE from 'three';
+import { craftAttribute, craftPaint } from '../../render/afloat/cruiserWear';
 import { LIGHTER, WHALER } from '../game/m7';
 import type { Prop } from '../game/mission';
 import { Pile, lettering, mix, speck, sweep, type P3 } from '../../render/period/smallShapes';
@@ -25,9 +26,10 @@ const GREY = 0x58636a;
 const TARPS = [0x55614c, 0x6a6246, 0x4a5a5c] as const;
 const STREAK = 0x7a4a30;
 
-const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
-function mesh(p: Pile): THREE.Mesh {
-  const m = new THREE.Mesh(p.build(), material);
+// (strakes) Wood and canvas weathered, weed and wet at the water: a small program of the lane's own (cruiserWear.ts).
+const material = craftPaint({ roughness: 0.9, metalness: 0 });
+function mesh(p: Pile, off = 0): THREE.Mesh {
+  const m = new THREE.Mesh(craftAttribute(p.build(), off), material);
   m.castShadow = m.receiveShadow = true;
   return m;
 }
@@ -100,7 +102,7 @@ export function lighter(p: Prop): THREE.Group {
     q.add(new THREE.TorusGeometry(0.32, 0.12, 6, 14).rotateY(Math.PI / 2).translate(-hb - 0.12, F - 0.8, z), 0x17181a);
     line(q, [[-hb + 0.1, F + 0.01, z], [-hb - 0.08, F - 0.05, z], [-hb - 0.12, F - 0.42, z]], 0.018, ROPE, 4);
   }
-  g.add(mesh(q));
+  g.add(mesh(q, n * 41));
   return g;
 }
 
@@ -461,5 +463,96 @@ export function paintStage(p: Prop): THREE.Group {
   line(q, [[0.275, y + 0.06, -0.32], [0.33, y + 0.13, -0.32]], 0.013, 0x4a6a8a, 5);
   for (const dz of [-0.55, -0.68]) q.cyl(0.036, 0.034, 0.075, 8, 0.24, y + 0.038, dz, 0xe9e7de).cyl(0.03, 0.03, 0.004, 8, 0.24, y + 0.0765, dz, 0x7a4a2a);
   g.add(mesh(q));
+  return g;
+}
+
+/**
+ * A boat boom: a spar swung out from her side on a gooseneck, its topping lift and guys to bands at its end, a Jacob's
+ * ladder to the water and two boat ropes with thimbles in them. One mesh (it was a mesh a rung).
+ */
+export function boatBoom(p: Prop): THREE.Group {
+  const q = new Pile();
+  const len = Number(p.data?.len ?? 8.6);
+  const y = Number(p.data?.y ?? 4.4);
+  const r = Number(p.data?.r ?? 0.16);
+  const [a, b] = [len / 2, -len / 2];
+  q.add(new THREE.CylinderGeometry(r * 0.86, r, len - 0.24, 12).rotateZ(Math.PI / 2).translate(-0.12, y, 0), SPAR);
+  // The heel: a plate on her side, the lugs and the pin the spar turns on, its iron shoe.
+  q.box(0.05, 0.62, 0.44, a - 0.03, y, 0, GREY).cyl(0.035, 0.035, 0.44, 8, a - 0.1, y, 0, IRON);
+  for (const dy of [-0.15, 0.15]) q.box(0.18, 0.04, 0.16, a - 0.1, y + dy, 0, GREY);
+  q.add(new THREE.CylinderGeometry(r + 0.012, r + 0.012, 0.3, 12).rotateZ(Math.PI / 2).translate(a - 0.32, y, 0), IRON);
+  const band = (x: number) => q.add(new THREE.CylinderGeometry(r + 0.004, r + 0.004, 0.07, 12).rotateZ(Math.PI / 2).translate(x, y, 0), IRON);
+  for (const x of [b + 0.12, b + 1.5, b + 3.4]) band(x);
+  q.add(new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.06, 12).rotateZ(Math.PI / 2).translate(b + 0.03, y, 0), 0xe9e7de);
+  // The topping lift to her deck edge above, and a guy forward and aft.
+  line(q, [[b + 0.12, y + r * 0.8, 0], [a, y + 2.4, 0]], 0.025, ROPE);
+  for (const s of [-1, 1]) line(q, [[b + 0.12, y, s * r * 0.8], [0, y + 0.12, s * 3.5], [a, y + 0.4, s * 7]], 0.02, ROPE);
+  // The Jacob's ladder near its outer end, each side of it hitched over the spar.
+  const lx = b + 1.5;
+  for (const s of [-1, 1]) line(q, [[lx, y + r, s * 0.1], [lx, y - r - 0.05, s * 0.22], [lx, 0.2, s * 0.22]], 0.02, ROPE);
+  for (let h = 0.6; h < y - 0.3; h += 0.42) q.box(0.06, 0.03, 0.48, lx, h + 0.015, 0, PLANK);
+  // Two boat ropes, hanging clear of the water.
+  for (const [x, y1] of [[b + 3.4, 1.5], [b + 0.6, 1.9]] as const) {
+    line(q, [[x, y + r, 0.02], [x, y - r - 0.02, 0.05], [x, y1 + 0.16, 0.03]], 0.019, ROPE);
+    q.add(new THREE.TorusGeometry(0.07, 0.02, 4, 10).rotateY(Math.PI / 2).translate(x, y1 + 0.09, 0.03), ROPE);
+  }
+  const g = new THREE.Group();
+  g.add(mesh(q, p.id === 'boom2' ? 23 : 0));
+  return g;
+}
+
+/**
+ * The accommodation ladder: white stringers down aft from her deck edge to a grating over the water, its rails, the davit
+ * and the falls it hangs by, and a white canvas dodger at its head: the mark, from down the lane.
+ */
+export function shipLadder(p: Prop): THREE.Group {
+  const q = new Pile();
+  const WHITE = 0xe9e7de;
+  const len = Number(p.data?.len ?? 7);
+  const top = Number(p.data?.top ?? 6.2);
+  const foot = Number(p.data?.foot ?? 0.7);
+  const out = Number(p.data?.out ?? 1.25);
+  const [z0, z1] = [-len / 2, len / 2 - 1.1];
+  const run = len - 1.1;
+  const at = (t: number): [number, number] => [top - (top - foot) * t, z0 + run * t];
+  const lean = Math.atan2(top - foot, run);
+  // The stringers are planks on edge, shod at the foot.
+  for (const s of [-1, 1]) {
+    const x = s * (out / 2 - 0.05);
+    q.add(new THREE.BoxGeometry(0.055, 0.24, Math.hypot(run, top - foot)).rotateX(lean).translate(x, (top + foot) / 2, (z0 + z1) / 2), WHITE);
+    q.box(0.07, 0.2, 0.26, x, foot + 0.08, z1 - 0.08, IRON);
+  }
+  const treads = 14;
+  for (let k = 1; k < treads; k++) {
+    const [y, z] = at(k / treads);
+    q.box(out - 0.14, 0.04, 0.26, 0, y, z, mix(PLANK, 0x776446, speck(k, 3) * 0.6)).box(out - 0.14, 0.045, 0.03, 0, y, z + 0.13, 0x8d9294);
+  }
+  // The grating at its foot: battens in a frame.
+  for (let i = 0; i < 9; i++) q.box(out - 0.08, 0.05, 0.075, 0, foot - 0.03, z1 + 0.07 + i * 0.12, mix(PLANK, 0x776446, speck(i, 9) * 0.7));
+  for (const s of [-1, 1]) q.box(0.06, 0.08, 1.1, s * (out / 2 - 0.03), foot - 0.04, z1 + 0.55, 0x8a7450);
+  // The rail's stanchions and its two ropes, on the outboard side.
+  const x = -out / 2 + 0.06;
+  for (let k = 0; k <= 4; k++) {
+    const [y, z] = at(k / 4);
+    q.cyl(0.022, 0.025, 0.95, 7, x, y + 0.475, z, WHITE).lump(0.04, x, y + 0.96, z, WHITE, WHITE, [1, 1, 1], true);
+  }
+  for (const h of [0.95, 0.5]) line(q, [0, 0.25, 0.5, 0.75, 1].flatMap((t, i): P3[] => {
+    const [y, z] = at(t);
+    if (i === 4) return [[x, y + h, z]];
+    const [y1, zb] = at(t + 0.125);
+    return [[x, y + h, z], [x, y1 + h - 0.05, zb]];
+  }), 0.018, ROPE, 4);
+  // The davit over its foot, from her deck edge, and the fall to a bridle on the grating's frame.
+  const dz = z1 + 0.3;
+  line(q, [[out / 2 + 0.3, top - 0.55, dz], [out / 2 + 0.02, top - 0.3, dz], [out / 2 - 0.02, top + 1.3, dz], [out / 2 - 0.25, top + 1.75, dz], [0, top + 1.9, dz]], 0.05, WHITE, 7);
+  // Its socket, bolted to her side under the deck's edge, and a stay to the edge itself.
+  q.box(0.3, 0.6, 0.34, out / 2 + 0.08, top - 0.42, dz, GREY).box(0.16, 0.07, 0.2, out / 2, top - 0.1, dz, IRON).box(0.16, 0.07, 0.2, out / 2, top - 0.66, dz, IRON);
+  line(q, [[out / 2 - 0.02, top + 1.0, dz], [out / 2 + 0.1, top + 0.02, dz + 0.7]], 0.02, WHITE, 5);
+  line(q, [[0, top + 1.88, dz], [0, foot + 1.5, dz]], 0.014, 0x55585a, 4);
+  for (const s of [-1, 1]) line(q, [[0, foot + 1.5, dz], [s * (out / 2 - 0.03), foot - 0.02, dz]], 0.014, 0x55585a, 4);
+  q.box(0.07, 0.18, 0.09, 0, top + 1.72, dz, 0x5a4a32).box(0.07, 0.18, 0.09, 0, foot + 1.55, dz, 0x5a4a32);
+  q.box(out, 1.0, 0.015, 0, top + 0.5, z0 - 0.02, WHITE);
+  const g = new THREE.Group();
+  g.add(mesh(q, 11));
   return g;
 }

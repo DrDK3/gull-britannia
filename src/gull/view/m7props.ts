@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Puffs } from '../../render/puff';
 import type { Prop } from '../game/mission';
-import { lighter, paintStage, whaler } from './m7craft';
+import { boatBoom, lighter, paintStage, shipLadder, whaler } from './m7craft';
 
 export const M7_PROPS = new Set(['lighter', 'boat_boom', 'whaler', 'paint_stage', 'ship_ladder', 'vent_steam', 'paint_punt']);
 
@@ -52,69 +52,6 @@ function rod(g: THREE.Group, m: THREE.Material, a: THREE.Vector3, b: THREE.Vecto
   c.castShadow = shadow;
   g.add(c);
   return c;
-}
-
-/** A boat boom: a spar swung out from her side, its topping lift and guys, and a Jacob's ladder to the water. */
-function boom(p: Prop): THREE.Group {
-  const g = new THREE.Group();
-  const len = Number(p.data?.len ?? 8.6);
-  const y = Number(p.data?.y ?? 4.4);
-  const r = Number(p.data?.r ?? 0.16);
-  const spar = mat(C.spar, 0.86);
-  const rope = mat(C.rope);
-  const inn = new THREE.Vector3(len / 2, y, 0);
-  const out = new THREE.Vector3(-len / 2, y, 0);
-  rod(g, spar, inn, out, r, true);
-  // The topping lift to her deck edge above, and a guy forward and aft.
-  rod(g, rope, out, new THREE.Vector3(len / 2, y + 2.4, 0), 0.025);
-  rod(g, rope, out, new THREE.Vector3(len / 2, y + 0.4, -7), 0.02);
-  rod(g, rope, out, new THREE.Vector3(len / 2, y + 0.4, 7), 0.02);
-  // The Jacob's ladder near its outer end.
-  const lx = -len / 2 + 1.5;
-  for (const dz of [-0.22, 0.22]) {
-    // Each side of it is hitched over the spar.
-    rod(g, rope, new THREE.Vector3(lx, y + r, dz * 0.45), new THREE.Vector3(lx, y - r - 0.05, dz), 0.02);
-    rod(g, rope, new THREE.Vector3(lx, y - r - 0.05, dz), new THREE.Vector3(lx, 0.2, dz), 0.02);
-  }
-  const rung = mat(C.plank);
-  for (let h = 0.6; h < y - 0.3; h += 0.42) box(g, rung, lx - 0.03, lx + 0.03, h, h + 0.03, -0.24, 0.24, false);
-  return g;
-}
-
-/** The accommodation ladder: white stringers down aft from her deck edge to a grating over the water, with its rails. */
-function ladder(p: Prop): THREE.Group {
-  const g = new THREE.Group();
-  const len = Number(p.data?.len ?? 7);
-  const top = Number(p.data?.top ?? 6.2);
-  const foot = Number(p.data?.foot ?? 0.7);
-  const out = Number(p.data?.out ?? 1.25);
-  const white = mat(C.white, 0.86);
-  const a = (x: number) => new THREE.Vector3(x, top, -len / 2);
-  const b = (x: number) => new THREE.Vector3(x, foot, len / 2 - 1.1);
-  for (const x of [-out / 2 + 0.06, out / 2 - 0.06]) rod(g, white, a(x), b(x), 0.07, true);
-  const run = len - 1.1;
-  const treads = 14;
-  const wood = mat(C.plank);
-  for (let k = 1; k < treads; k++) {
-    const t = k / treads;
-    box(g, wood, -out / 2 + 0.08, out / 2 - 0.08, top - (top - foot) * t - 0.02, top - (top - foot) * t + 0.02, -len / 2 + run * t - 0.13, -len / 2 + run * t + 0.13, false);
-  }
-  // The grating at its foot, the rail's stanchions and its two ropes, on the outboard side.
-  box(g, wood, -out / 2, out / 2, foot - 0.08, foot, len / 2 - 1.1, len / 2);
-  const x = -out / 2 + 0.06;
-  for (let k = 0; k <= 4; k++) {
-    const t = k / 4;
-    const q = new THREE.Vector3(x, top - (top - foot) * t, -len / 2 + run * t);
-    rod(g, white, q, new THREE.Vector3(x, q.y + 0.95, q.z), 0.025);
-  }
-  const rope = mat(C.rope);
-  rod(g, rope, new THREE.Vector3(x, top + 0.95, -len / 2), new THREE.Vector3(x, foot + 0.95, len / 2 - 1.1), 0.018);
-  rod(g, rope, new THREE.Vector3(x, top + 0.5, -len / 2), new THREE.Vector3(x, foot + 0.5, len / 2 - 1.1), 0.018);
-  // A white canvas dodger at its head: the mark, from down the lane.
-  const dodger = new THREE.Mesh(new THREE.PlaneGeometry(out, 1.0), new THREE.MeshStandardMaterial({ color: C.white, roughness: 0.9, side: THREE.DoubleSide }));
-  dodger.position.set(0, top + 0.5, -len / 2 - 0.02);
-  g.add(dodger);
-  return g;
 }
 
 /**
@@ -220,13 +157,13 @@ export function buildM7Prop(p: Prop): THREE.Object3D {
     case 'lighter':
       return lighter(p);
     case 'boat_boom':
-      return boom(p);
+      return boatBoom(p);
     case 'whaler':
       return whaler();
     case 'paint_stage':
       return paintStage(p);
     case 'ship_ladder':
-      return ladder(p);
+      return shipLadder(p);
     case 'paint_punt':
       return punt(p);
     default:

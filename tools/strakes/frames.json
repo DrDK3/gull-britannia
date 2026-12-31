@@ -1,0 +1,114 @@
+[
+ {
+  "name": "s1_exercise_start",
+  "file": "q1",
+  "js": "return T.fly(...['e','n','h'].map((k)=>g.mission.at(-14,-205,5)[k]),g.mission.at(-13,-60,4).e,g.mission.at(-13,-60,4).n,0)",
+  "fov": 60
+ },
+ {
+  "name": "s2_lane",
+  "file": "q1",
+  "js": "return T.lane(-16,-58,3)",
+  "fov": 60
+ },
+ {
+  "name": "s3_ladder",
+  "file": "q1",
+  "js": "return T.lane(-15.5,-5,3.4)",
+  "fov": 60
+ },
+ {
+  "name": "s4_bows_dorothy",
+  "file": "q1",
+  "js": "return K.see(-19,-385,4.5,0,-60,8)",
+  "fov": 24
+ },
+ {
+  "name": "s5_stern_raft",
+  "file": "q1",
+  "js": "return K.see(-15,128,2.6,-5,92,4)",
+  "fov": 60
+ },
+ {
+  "name": "s6_lane_dusk",
+  "file": "q1",
+  "js": "return T.lane(-16,-58,3)",
+  "sun": [
+   5,
+   275
+  ],
+  "evening": 1,
+  "fov": 60
+ },
+ {
+  "name": "s7_plates_3m",
+  "file": "q1",
+  "js": "return K.see(-14.5,-32,2.8,-9.5,-22,2.6)",
+  "fov": 60
+ },
+ {
+  "name": "s8_bow_close",
+  "file": "q1",
+  "js": "return K.see(-17,-112,3.2,-2,-88,5)",
+  "fov": 60
+ },
+ {
+  "name": "s9_castle",
+  "file": "free",
+  "weather": "breeze",
+  "cam": [
+   [
+    735,
+    -905,
+    14
+   ],
+   [
+    930,
+    -1000,
+    14
+   ]
+  ],
+  "fov": 60
+ },
+ {
+  "name": "t1_bows_dusk",
+  "file": "q1",
+  "js": "return K.see(-60,-150,6,0,-70,6)",
+  "sun": [
+   4,
+   275
+  ],
+  "evening": 1,
+  "fov": 45
+ },
+ {
+  "name": "t2_starboard",
+  "file": "q1",
+  "js": "return K.see(70,-60,12,8,0,6)",
+  "fov": 60
+ },
+ {
+  "name": "u1_raft_close",
+  "file": "q1",
+  "js": "return K.see(-11,113,1.9,-6,106,0.8)",
+  "fov": 50
+ },
+ {
+  "name": "u2_anchor",
+  "file": "q1",
+  "js": "return K.see(-16,-101,4,-4,-96,6)",
+  "fov": 50
+ },
+ {
+  "name": "u3_ladder_from_outside",
+  "file": "q1",
+  "js": "return K.see(-19.5,9,3.2,-11,-3,3.6)",
+  "fov": 60
+ },
+ {
+  "name": "u4_wheelhouse_roof",
+  "file": "q1",
+  "js": "return K.see(-24.5,-411,4.6,-19.8,-404.6,3.2)",
+  "fov": 55
+ }
+]
