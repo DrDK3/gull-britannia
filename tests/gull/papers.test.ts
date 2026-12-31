@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { addedLine, PAPERS, papersOffered, sightingsPlated, type PaperSaves } from '../../src/gull/app/papers';
+import { addedLine, awardNext, awardsHold, PAPERS, papersOffered, sightingsPlated, type PaperSaves } from '../../src/gull/app/papers';
 import { EndOfFile } from '../../src/gull/ui/EndOfFile';
 import { emptyFile7G } from '../../src/gull/game/awards';
 import { emptyBook } from '../../src/gull/game/fieldbook';
@@ -93,5 +93,63 @@ describe('after a file: the intercepted report, then one results page', () => {
   it('a first file lost offers no Form 7G: there is nothing on it', () => {
     expect(sheet('m1', { page: 2, lost: true })).not.toContain('Form 7G</button>');
     expect(sheet('m1', { page: 2, lost: true })).toContain('Try again');
+  });
+});
+
+describe('an award and a creature’s plate do not wait for each other (secondlook; the lead)', () => {
+  type Pick = (queue: readonly { id: string }[], creature: boolean) => number;
+  /** The controller's two steps a frame with nothing else on the screen (game.ts: stepSightings, then stepMedals). */
+  const run = (awards: string[], creatures: number, pick: Pick, late: Record<number, string> = {}) => {
+    const queue = awards.map((id) => ({ id }));
+    const shown: string[] = [];
+    let waiting = creatures;
+    let creature = 0;
+    let award = 0;
+    for (let i = 0; i < 600; i++) {
+      if (late[i]) queue.push({ id: late[i]! });
+      if (creature > 0) {
+        creature--;
+        // A rare find's plate, taken down for an award, comes back whole.
+        if (awardsHold(award > 0, queue)) {
+          if (creature > 0) waiting++;
+          creature = 0;
+        }
+      } else if (waiting && !awardsHold(award > 0, queue)) {
+        waiting--;
+        creature = 12;
+        shown.push('creature');
+      }
+      if (award > 0) award--;
+      else {
+        const at = pick(queue, creature > 0 || waiting > 0);
+        if (at >= 0) {
+          shown.push(queue.splice(at, 1)[0]!.id);
+          award = 14;
+        }
+      }
+    }
+    return { shown, left: queue.length + waiting };
+  };
+  /** As it was for a day: the head of the queue or nothing. */
+  const headOnly: Pick = (queue, creature) => (queue.length && !(creature && queue[0]!.id === 'fieldbook') ? 0 : -1);
+
+  it('the Field Glasses wait for the creature they are for, and go up after its plate', () => {
+    expect(awardNext([{ id: 'fieldbook' }], true)).toBe(-1);
+    expect(awardNext([{ id: 'fieldbook' }], false)).toBe(0);
+    expect(awardNext([{ id: 'crumb' }, { id: 'fieldbook' }], true)).toBe(0);
+    expect(awardNext([], true)).toBe(-1);
+    expect(run(['fieldbook'], 1, awardNext)).toEqual({ shown: ['creature', 'fieldbook'], left: 0 });
+  });
+
+  it('with another award behind them, that one goes up, then the creature, then the Field Glasses', () => {
+    expect(awardNext([{ id: 'fieldbook' }, { id: 'crumb' }], true)).toBe(1);
+    expect(run(['fieldbook', 'crumb'], 1, awardNext)).toEqual({ shown: ['crumb', 'creature', 'fieldbook'], left: 0 });
+    // The other award earned while the rare find's plate is up: the plate comes down for it and comes back.
+    const late = run(['fieldbook'], 1, awardNext, { 4: 'crumb' });
+    expect(late.left).toBe(0);
+    expect(late.shown).toEqual(['creature', 'crumb', 'creature', 'fieldbook']);
+    // By the head of the queue alone, nothing of the three was ever shown again.
+    expect(run(['fieldbook', 'crumb'], 1, headOnly)).toEqual({ shown: [], left: 3 });
+    expect(run(['fieldbook'], 1, headOnly, { 4: 'crumb' }).left).toBe(3);
   });
 });

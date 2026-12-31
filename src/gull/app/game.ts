@@ -114,7 +114,7 @@ import { Photographer, type Print } from '../game/photographs';
 import { develop } from './darkroom';
 import { enterOnFile, fileRecord, type File7G, type FileRecord } from '../game/awards';
 import { loadNarratorMemory, loadPersonnel, saveNarratorMemory, savePersonnel } from './storyStore';
-import { papersOffered, type Paper, sightingsPlated } from './papers';
+import { awardNext, awardsHold, papersOffered, type Paper, sightingsPlated } from './papers';
 import { loadBook, loadCove, loadMedals, loadOrders, loadProgress, loadSurvey, saveBook, saveCove, saveMedals, saveOrders, saveProgress, saveSurvey, withFound, withRun, type Progress } from './progress';
 import { MedalWatch, enterAwards, type Award, type MedalCase, type RunAward } from '../game/medals';
 import { FieldWatch, isBadge, type FieldBook, type Found } from '../game/fieldbook';
@@ -3089,11 +3089,12 @@ export class GullGame {
       if (busy || this.medalLeft <= 0) this.publish({ medal: undefined });
       return;
     }
-    const next = this.medalQueue[0];
-    if (!next || busy || this.st.orderUp) return;
+    if (busy || this.st.orderUp) return;
     // (secondlook) The Field Glasses are for the creature just entered: its plate comes first. Put up over it, the award was for nothing just done.
-    if (next.id === 'fieldbook' && (this.st.sighting || this.sightingQueue.length)) return;
-    this.medalQueue.shift();
+    // (the lead) Another award behind them goes up meanwhile (papers.ts, awardNext), or the two plates wait for each other.
+    const at = awardNext(this.medalQueue, !!this.st.sighting || this.sightingQueue.length > 0);
+    const next = at < 0 ? undefined : this.medalQueue.splice(at, 1)[0];
+    if (!next) return;
     this.medalLeft = MEDAL_S;
     this.audio.play('medal', undefined, -4);
     this.publish({ medal: next });
@@ -3119,7 +3120,7 @@ export class GullGame {
     if (!m || !w || w.m !== m) return;
     for (const f of this.enterBook(w)) this.sightingQueue.push({ f, at: m.elapsed });
     const h = this.st.hud;
-    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!h.arriving || !!h.climax || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp || !!this.st.medal || this.medalQueue.some((a) => a.id !== 'fieldbook');
+    const busy = m.inLessons() || this.st.msg.prompt?.kind === 'lesson' || !!h.arriving || !!h.climax || !!m.jets.cue() || !!m.helis.cue() || !!m.sam.cue() || !!m.floats.cue() || m.turnWaiting() || !!this.st.print || !!this.st.msg.stamp || awardsHold(!!this.st.medal, this.medalQueue);
     const up = this.st.sighting;
     if (up) {
       this.sightingLeft -= dt;

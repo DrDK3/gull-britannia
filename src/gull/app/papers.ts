@@ -43,6 +43,18 @@ export const papersOffered = (s: PaperSaves): Paper[] => PAPERS.filter((p) => or
  */
 export const sightingsPlated = (operation: string | undefined, done: readonly string[]): boolean => operation !== 'm1' || done.includes('m1');
 
+/**
+ * (secondlook; the lead) An award's plate and a creature's are never up together, and the Field Glasses are for the
+ * creature just entered: its plate goes up before them. Which award of the queue goes up next, with a creature's plate
+ * up or waiting (`creature`) or not: the first that is not the Field Glasses waiting for it; -1, none yet. An award
+ * behind the Field Glasses does not wait with them: the creature's plate waits for every other award (`awardsHold`),
+ * and the two would wait for each other for the rest of the flight.
+ */
+export const awardNext = (queue: readonly { id: string }[], creature: boolean): number => queue.findIndex((a) => !(creature && a.id === 'fieldbook'));
+
+/** A creature's plate waits while an award is up, or while one is waiting that does not itself wait for that plate. */
+export const awardsHold = (up: boolean, queue: readonly { id: string }[]): boolean => up || queue.some((a) => a.id !== 'fieldbook');
+
 const NAMES: Record<Paper, string> = { orders: 'the orders of the day', form7g: 'Form 7G', survey: 'Form 27G', medals: 'the medal case', book: 'the field book' };
 
 /** File 1's results page, the first time it is done: what the folder has now that it had not (D666). */
