@@ -188,6 +188,46 @@ describe('File 4: the plan after Golubev is tagged (middles: he does not leave h
     }
   });
 
+  it('(the lead, B-41) a drop that lands while he is looking for a noise is not wasted: he takes his log aft when he is back at his set', () => {
+    const m = new Mission4(realTown(M4_WATER), 7).init();
+    m.start();
+    for (let i = 0; i < 12 * 60; i++) m.step(DT, NO_CONTROLS);
+    const gol = m.watch.golubev;
+    onTheDesk(m);
+    for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+    // A noise in steel beside him: he opens his eyes and looks for it. The drop lands in that.
+    m.steel(v3(gol.pos.e + 1, gol.pos.n, gol.pos.h), 3, false);
+    m.step(DT, NO_CONTROLS);
+    expect(m.watch.golubevListening()).toBe(false);
+    m.step(DT, NO_CONTROLS, true);
+    const said = new Set<string>();
+    let unseen = 0;
+    let away = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      m.step(DT, NO_CONTROLS);
+      m.takeEvents();
+      if (!m.logSpoiled) continue;
+      const k = m.planKey();
+      said.add(k);
+      expect(m.prompt()).toBe(M4_STORY.toasts![k]);
+      // Not seen yet: the screen says so, and never that he is back at his set with only the tea left to try.
+      if (m.logUnseen) {
+        unseen++;
+        expect(k).toBe('planLog');
+      } else expect(k).not.toBe('planLog');
+      if (m.watch.logAway()) away++;
+    }
+    expect(m.logSpoiled).toBe(true);
+    expect(unseen).toBeGreaterThan(60);
+    expect(m.logUnseen).toBe(false);
+    // He is away with it as long as he is from a drop that finds him at his set, and "go" is said.
+    expect(away).toBeGreaterThan(10 * 60);
+    expect(said.has('planGo')).toBe(true);
+    // Once: back at his set after it, it is the tea.
+    expect(m.planKey()).toBe('planSpoilt');
+    expect(m.prompt()).toBe(SPOILT);
+  });
+
   it('the wheel comes off its spindle with a click he hears at his set: a question; with him aft, nothing', () => {
     const lift = (logFirst: boolean) => {
       const m = new Mission4(realTown(M4_WATER), 7).init();

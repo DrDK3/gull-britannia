@@ -232,6 +232,12 @@ export class Mission4 extends Mission {
     return !this.delivered;
   }
   logSpoiled = false;
+  /**
+   * (the lead, B-41) The log is spoilt and he has not seen it: the drop landed while he was looking for a noise, or
+   * aft for the tea or the alarm. He takes it aft when he is next at his set, calm (tick). Before, such a drop spoilt
+   * the log and sent nobody anywhere, and the screen said he was "back at his set".
+   */
+  logUnseen = false;
   supperDone = false;
   /** A man of the crew has raised the alarm about a bird (Alert): they have admitted it. */
   admitted = false;
@@ -727,6 +733,8 @@ export class Mission4 extends Mission {
     if (this.nearBoat(30) && !inside) this.beatOnce('m4.borovsky');
     // (middles) Over the office with Golubev at his set, the wheel and his log still where they were: Mother on his ears.
     if (inside && this.compartment() === 'wireless' && this.overhead() && this.watch.golubevListening() && !this.logSpoiled && this.wheel.state === ItemState.Placed) this.beatOnce('m4.ears');
+    // (the lead, B-41) A log spoilt while he was not at his set, calm: he sees it when he is, and takes it aft then.
+    if (this.logUnseen && this.watch.takeLogAft()) this.logUnseen = false;
     // (walkout) On the pipe with the wheel, short of the mess table with Ilyin at it: Mother on his letter, once.
     this.tickLetter(dt);
     const lk = this.running ? this.letterKey() : undefined;
@@ -1101,9 +1109,11 @@ export class Mission4 extends Mission {
   }
 
   /** (middles) The plan's line: go; away but a man below has the wheel in his eye; at his set, the log or the tea. */
-  planKey(): 'planGo' | 'planEyes' | 'planWait' | 'planSpoilt' {
+  planKey(): 'planGo' | 'planEyes' | 'planWait' | 'planSpoilt' | 'planLog' {
     if (this.officeClear()) return 'planGo';
     if (this.golubevAway()) return 'planEyes';
+    // (the lead, B-41) Spoilt, and not yet seen: the wait is for him to look at it.
+    if (this.logUnseen) return 'planLog';
     return this.logSpoiled ? 'planSpoilt' : 'planWait';
   }
 
@@ -1200,8 +1210,9 @@ export class Mission4 extends Mission {
     this.boat.data = { ...this.boat.data, log: true };
     this.completeObjective('log');
     this.beat('m4.log');
-    // (middles) He regards it, decides the pipes are dripping, and takes it aft: the window.
-    this.watch.takeLogAft();
+    // (middles) He regards it, decides the pipes are dripping, and takes it aft: the window. (the lead, B-41) Not at
+    // his set, calm, he has not seen it yet: he takes it aft when he is (tick).
+    this.logUnseen = !this.watch.takeLogAft();
   }
 
   /**

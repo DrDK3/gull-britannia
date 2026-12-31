@@ -57,6 +57,8 @@ export const M4_STORY: FileStory = {
     planGo: 'Golubev is away from his set. Walk along the pipe to the wheel with {forward}, then {interact}.',
     planEyes: 'Golubev is away, but a man below has the wheel in his eye. Wait for him to look elsewhere.',
     planSpoilt: 'Golubev is back at his set, and he will hear the wheel come off. Tea would take him aft: walk to the samovar with {forward}.',
+    // (the lead, B-41) The log spoilt while he was looking for a noise: he has not seen it yet.
+    planLog: 'Golubev has not looked at his log yet. Wait: when he does, he takes it aft.',
     // (wayin) The way in, watched from the lamp: wait or go by Borovsky's back (Mission4.wayKey).
     inWait: 'Borovsky is watching the hatch. Wait for his back.',
     inSeen: 'Somebody on deck is watching you, not the hatch. Wait until he looks away.',
