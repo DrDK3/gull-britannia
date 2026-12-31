@@ -15,3 +15,7 @@ Taken by `tools/strakes/frames.json` (its poses are `tools/strakes/poses.js`) wi
 9. The star is painted on clean, the number likewise; no salt on the bows.
 10. The booms are spars that begin in the plating with no heel-fitting; the ladder's top has no platform or davit; no fender anywhere on her.
 11. Upperworks: funnels one grey to the cap, deckhouse and turret sides bare.
+
+## After
+
+`pairs_balanced` before and after side by side (b0 is before); `after_smooth`, `after_ultra`; `near_balanced` the raft, the anchor, the ladder and the Dorothy May's roof; `lane_with_interface` the lane as it is played.
