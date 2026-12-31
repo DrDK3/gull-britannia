@@ -198,6 +198,8 @@ export function Title({ game, st }: { game: GullGame; st: GameState }) {
   const unlocked = (j: number) => openAt(OPERATIONS.indexOf(ops[j]!)) && forThumb(ops[j]!.id);
   const surveyed = st.survey.fixed.length;
   // (landfall, O-130) A stranger is offered the files and the harbour; the papers come with File 1 done (app/papers.ts).
+  // (qualify) The exercise after File 2 is offered.
+  const exam = done.includes('m2') || st.settings.unlockAll;
   const papers = papersOffered({ ...recordsOf(st), personnel: st.personnel });
   // The file to play next is the one Enter opens: File 1 for a stranger, the postscript for whoever has just closed
   // File 6, and File 1 again when there is nothing left to do.
@@ -301,13 +303,18 @@ export function Title({ game, st }: { game: GullGame; st: GameState }) {
                 {FORM_27G.titleLine}
               </p>
             )}
-            <button onClick={() => setView('weather')} data-autofocus={backTo('weather')}>
+            {/* (qualify) A folder with the files found after the campaign has no row to spare on a short screen: free flight and the exercise share one. */}
+            <button className={found.length && exam ? 'gb-half-lower' : undefined} onClick={() => setView('weather')} data-autofocus={backTo('weather')}>
               <b>Free flight</b> <span className="gb-fine">— the harbour in the weather you choose{papers.includes('survey') && ', and a survey of the town for those who want one'}</span>
             </button>
             {/* (qualify) The exercise: beside the files and not among them, with File 2 done. It has no number. */}
-            {(done.includes('m2') || st.settings.unlockAll) && (
-              <button data-exercise disabled={!forThumb(EXERCISE_ID)} onClick={() => game.showBriefing(EXERCISE_ID)}>
-                <b>{EXERCISE.row}</b> <span className="gb-fine">— {EXERCISE.blurb}</span>
+            {exam && (
+              <button data-exercise className={found.length ? 'gb-half-lower' : undefined} disabled={!forThumb(EXERCISE_ID)} onClick={() => game.showBriefing(EXERCISE_ID)}>
+                <b>
+                  {EXERCISE.row.split(':')[0]}
+                  <span className="gb-row-rest">:{EXERCISE.row.split(':')[1]}</span>
+                </b>{' '}
+                <span className="gb-fine">— {EXERCISE.blurb}</span>
                 {st.saved.qualified && (
                   <span className="gb-best">
                     <span className="gb-best-word">Best: </span>

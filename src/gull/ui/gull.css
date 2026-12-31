@@ -4188,13 +4188,20 @@ html:has(.gb-touch) {
   }
 }
 
-/* On a shorter one still, its best is the time alone, beside its name: the grade is on the service record. */
+/* On a shorter one still, its best is the time alone, beside its name: the grade is on the service record. With a file
+   found in the folder it shares free flight's row, by its first word, and the rest is for the screen reader. */
 @media (max-height: 640px) and (min-width: 900px) {
   .gb-menu-more > button[data-exercise] > .gb-best {
     display: inline;
   }
 
-  .gb-menu-more > button[data-exercise] .gb-best-grade {
+  .gb-menu-more > button.gb-half-lower {
+    grid-column: span 3;
+  }
+
+  .gb-menu-more > button[data-exercise] .gb-best-grade,
+  .gb-menu-more > button.gb-half-lower .gb-row-rest,
+  .gb-menu-more > button.gb-half-lower > .gb-best {
     position: absolute;
     width: 1px;
     height: 1px;

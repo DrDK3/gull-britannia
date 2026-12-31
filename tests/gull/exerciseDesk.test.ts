@@ -33,7 +33,7 @@ describe('the title', () => {
     expect(row(title({ done: [], best: {} }))).toBeUndefined();
     expect(row(title({ done: ['m1'], best: {} }))).toBeUndefined();
     const html = title({ done: ['m1', 'm2'], best });
-    expect(row(html)).toContain(EXERCISE.row);
+    expect(row(html)?.replace(/<[^>]*>/g, '')).toContain(EXERCISE.row);
     expect(row(html)).not.toMatch(/disabled|File \d/);
     // Not in the files' block, which has as many rows as it had, and not the button Enter opens.
     const files = html.slice(html.indexOf('gb-menu-files'), html.indexOf('gb-menu-more'));
