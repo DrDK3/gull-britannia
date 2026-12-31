@@ -274,6 +274,8 @@ export const WILDLIFE_POLICY: Readonly<Record<string, Policy>> = {
   m8: { light: 'day', cats: true },
   m9: { light: 'low', cats: false },
   free: { light: 'day', cats: true },
+  // (qualify) The exercise after File 2 is all on the water.
+  q1: { light: 'day', cats: false },
 };
 
 /** Is a haunt kept in this light? */

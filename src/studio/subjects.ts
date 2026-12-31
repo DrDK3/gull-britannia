@@ -39,6 +39,7 @@ import { ALIVE, Pieces } from '../render/additions67/alive';
 import { additionsMaterial, made as madeAddition, piecesOf } from '../render/additions67/kit67';
 import { flotillaModel } from '../render/afloat/patrol1967';
 import { FLOTILLA } from '../gull/game/flotilla';
+import { examRaft } from '../gull/view/examRaft';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from '../gull/view/m7props';
 import { GRIP_AHEAD, buildItem, buildOpenTin, holdItem, showOpenTin } from '../gull/view/items';
 import { ITEM_KINDS, type ItemKind } from '../gull/game/items';
@@ -557,7 +558,7 @@ function setSubject(kind: string, pose: string): Subject {
   if (M7_PROPS.has(kind)) Object.assign(data, { len: kind === 'boat_boom' ? 9 : kind === 'paint_stage' ? 4 : 14, l: 14, w: 5, h: 6, on: true, n: Number(pose) || 0 }); // (things: a lighter's pose is which of the three)
   const p = { id: kind, kind, pos: { e: 0, n: 0, h: 0 }, yaw: 0, data } as unknown as Prop;
   const object = new THREE.Group();
-  const made = M7_PROPS.has(kind) ? buildM7Prop(p) : M4_PROPS.has(kind) ? buildM4Prop(p) : M5_PROPS.has(kind) ? buildM5Prop(p) : buildM6Prop(p);
+  const made = kind === 'exam_raft' ? examRaft(p) : M7_PROPS.has(kind) ? buildM7Prop(p) : M4_PROPS.has(kind) ? buildM4Prop(p) : M5_PROPS.has(kind) ? buildM5Prop(p) : buildM6Prop(p);
   object.add(made);
   // Afloat things sit with their keels above the studio's ground (which stands in for the water's surface):
   // `lift` raises them so that what is below the waterline (S-197's rooms) is not cut by it.

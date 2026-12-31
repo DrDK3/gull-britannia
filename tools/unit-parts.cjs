@@ -50,6 +50,7 @@ const HEAVY = {
   'tests/gull/secondStarts1.test.ts': 217,
   'tests/gull/second.test.ts': 200,
   'tests/gull/strangerFinishes34.test.ts': 187,
+  'tests/gull/exerciseStranger.test.ts': 130, // estimated (agent qualify: measured here at 125)
   'tests/gull/strangerFinishes1.test.ts': 184,
   'tests/gull/landhold.test.ts': 179,
   'tests/gull/m6.test.ts': 164,

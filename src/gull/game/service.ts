@@ -8,6 +8,7 @@ import { badgeCount, enteredCount, SELF, type FieldBook } from './fieldbook';
 import { heldCount, MEDALS, titleOf, type MedalCase } from './medals';
 import { gradeReaches, isDone, today, weekGot, weeklyFor, weekOf, type Opened, type OrdersBook } from './orders';
 import { STATIONS, type SurveyRecord } from './survey';
+import { QUALIFIED_RECORD, type Qualified } from './story/exercise';
 import { SPECIES } from './wildlife';
 
 /** What the player has, as saved. */
@@ -19,6 +20,8 @@ export interface Records {
   medals: MedalCase;
   book: FieldBook;
   orders: OrdersBook;
+  /** handoff: (qualify) The exercise after File 2, once passed. */
+  qualified?: { grade: Qualified };
 }
 
 /** Days of seniority for each thing. */
@@ -33,6 +36,8 @@ export const DAYS = {
   /** An order of the day, times its weight; a standing order of the week. */
   order: 4,
   week: 20,
+  /** The exercise, by its grade: once, and the better of any two. */
+  qualified: { clean: 3, chalk: 2, route: 1 } as Readonly<Record<Qualified, number>>,
 } as const;
 
 /** One line of the reckoning, for the form. */
@@ -58,6 +63,7 @@ export function reckon(r: Records): Reckoned[] {
     { what: 'Medals, by class', n: heldCount(r.medals), days: classes * DAYS.medal },
     { what: 'Orders of the day', n: r.orders.total, days: r.orders.weight * DAYS.order },
     { what: 'Standing orders of the week', n: r.orders.weeksDone, days: r.orders.weeksDone * DAYS.week },
+    ...(r.qualified ? [{ what: QUALIFIED_RECORD[r.qualified.grade], n: 1, days: DAYS.qualified[r.qualified.grade] }] : []),
   ];
 }
 export const seniority = (r: Records): number => reckon(r).reduce((a, l) => a + l.days, 0);

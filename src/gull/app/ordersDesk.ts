@@ -38,7 +38,7 @@ export function openedNow(st: Pick<GameState, 'saved' | 'settings' | 'thumbsOnly
 }
 
 export function recordsOf(st: Saves): Records {
-  return { done: st.saved.done, best: st.saved.best, second: st.saved.second, survey: st.survey, medals: st.medals, book: st.book, orders: st.orders };
+  return { done: st.saved.done, best: st.saved.best, second: st.saved.second, survey: st.survey, medals: st.medals, book: st.book, orders: st.orders, qualified: st.saved.qualified };
 }
 
 /** The line to copy: the day, the orders done, the grade. Text, and nothing is sent anywhere. */

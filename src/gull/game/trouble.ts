@@ -13,7 +13,7 @@
 import { GuardState, type DistractionStep, type Guard } from './guard';
 
 /** Who can suffer an entry: the authors a report may have, and the rest of the cast. */
-export type Sufferer = 'borovsky' | 'dunayev' | 'cook' | 'filin' | 'lapin' | 'pascoe' | 'utkin' | 'sentry' | 'voronova' | 'kulik' | 'osipov';
+export type Sufferer = 'borovsky' | 'dunayev' | 'cook' | 'filin' | 'lapin' | 'pascoe' | 'utkin' | 'sentry' | 'voronova' | 'kulik' | 'osipov' | 'melkov';
 
 export interface TroubleEntry {
   /** Mission seconds. */

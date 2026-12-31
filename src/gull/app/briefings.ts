@@ -11,6 +11,7 @@
  */
 
 import { M1_STORY, M2_STORY, M3_STORY, M4_STORY, M5_STORY, M6_STORY, type FileStory, M7_STORY, M8_STORY, M9_STORY, SECOND, STORY, type FileId } from '../game/story';
+import { EXERCISE, EXERCISE_KNOWN } from '../game/story/exercise';
 
 export interface Briefing {
   file: string;
@@ -40,6 +41,8 @@ export const BRIEFINGS: Record<string, Briefing> = {
   m7: fromStory(M7_STORY),
   m8: fromStory(M8_STORY),
   m9: fromStory(M9_STORY),
+  // (qualify) The exercise after File 2: a memorandum about a form, all of it on the card (no dossier behind it).
+  [EXERCISE.id]: { file: EXERCISE.briefing.file, dateline: EXERCISE.briefing.dateline, short: EXERCISE.briefing.brief, orders: [...EXERCISE.briefing.orders], full: '', signed: EXERCISE.briefing.signed },
 };
 
 /** (sitting, D174) The second sittings' briefings, by file: the file's own card, with what changed in its first paragraph. */
@@ -49,6 +52,12 @@ export const SECOND_BRIEFINGS: Record<string, Briefing> = Object.fromEntries(
     return [id, { file: `${f.file} · SECOND SITTING`, dateline: f.dateline, short: s!.brief, orders: s!.orders, full: s!.dossier, signed: f.signed }];
   }),
 );
+
+/** (qualify, D698) The card for a file. File 7's, for somebody who has qualified, begins with a line that says so; nothing else of it changes. */
+export function briefingFor(id: string, sitting: 1 | 2, qualified: boolean): Briefing | undefined {
+  const b = sitting === 2 ? SECOND_BRIEFINGS[id] : BRIEFINGS[id];
+  return b && qualified && id === 'm7' ? { ...b, short: `${EXERCISE_KNOWN}\n\n${b.short}` } : b;
+}
 
 /** The words a player sees before choosing to read on: the short text and the orders. */
 export function briefingWords(b: Briefing): number {

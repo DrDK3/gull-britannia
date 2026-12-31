@@ -61,7 +61,8 @@ const SAVES = [
       'fieldbook.v1': { version: 1, seen: SPECIES, sets: {} },
       'orders.v1': null, // (as the game wrote it at the last save: kept on from there)
     },
-    more: FULL,
+    // handoff: (qualify) and, File 2 being done, the exercise.
+    more: [FULL[0], 'Exercise: Low Flying (Vessels)', ...FULL.slice(1)],
     survey: true,
     orders: true,
     added: '',
@@ -212,7 +213,9 @@ function kept(was, now, at = '') {
     await waitScreen(page, 'title');
     await waitFor(page, () => !!document.querySelector('[data-book]'), null, 20000);
     const then = await title();
-    check(`a. ${s.name}: with File 1 done every paper is on the title`, then.more.join() === FULL.join() && then.orders, then.more.join(' / '));
+    // handoff: (qualify) (and the exercise still, where File 2 was done)
+    const full = s.more.length > FULL.length ? s.more : FULL;
+    check(`a. ${s.name}: with File 1 done every paper is on the title`, then.more.join() === full.join() && then.orders, then.more.join(' / '));
   }
 
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
