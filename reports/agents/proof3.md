@@ -65,7 +65,7 @@ player. After them come plain big surfaces, in this order: the ground, a ship's 
 | n04 boat | Good, as before |
 | n05 quay's foot | The mud is still dry gravel; on Smooth a blur |
 | n06 bench | A man at 2.2 m is still half dots |
-| n07 churchyard | The eye now stands inside a hedge's bank: not judged; moss goes by the stones |
+| n07 churchyard | The eye stands inside a building drawn since: not judged; moss goes by the stones |
 | n08 platform | Balanced and Ultra: in the canopy's shade, slabs of a man's size. Smooth: in shade near the gull only |
 | n09 person, 1.5 m | Dots, by design |
 | n10 guard | Good place, smooth man |

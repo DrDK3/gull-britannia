@@ -333,12 +333,16 @@ float glitter(vec3 n, vec3 v, vec3 l, float s2) {
 void main() {
   // Only tidal water and its banks: low ground inland (below the tide but not connected) stays dry.
   // Distance into the water from its edge (m); far out at sea, off the mask.
+  // Gull Britannia: (proof3) dry ground is let through whole at the end, and is not a discard: with one anywhere in the
+  // program a renderer may not ask whether a pixel is hidden before it works it out, and the river that lies under the town
+  // was worked out in full in every street, a fifth of a frame and more.
+  bool dry = false;
   float inWater = 60.0;
   if (uMaskBox.z > 0.0) {
     vec2 muv = (vec2(vWorld.x, -vWorld.z) - uMaskBox.xy) / uMaskBox.zw;
     if (muv.x > 0.0 && muv.y > 0.0 && muv.x < 1.0 && muv.y < 1.0) {
       inWater = textureLod(uMask, muv, 0.0).r * 127.5 - 64.0;
-      if (inWater < -${MASK_MARGIN_M.toFixed(1)}) discard;
+      dry = inWater < -${MASK_MARGIN_M.toFixed(1)};
     }
   }
   // Depth here (m) from the bed grid and the tide; far out of the grid, deep.
@@ -837,6 +841,7 @@ void main() {
 #else
   gl_FragColor = vec4(col, through);
 #endif
+  if (dry) gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
   #include <colorspace_fragment>
 }
 `;
