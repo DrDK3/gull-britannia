@@ -1,4 +1,5 @@
 /** The operations the game can run: how each is built, and the day it happens on. */
+import { EXERCISE_ID, Exercise, Q1_CONDITIONS } from './exercise';
 import { FreeFlight } from './free';
 import { M1_CONDITIONS, Mission1 } from './m1';
 import { M2_CONDITIONS, Mission2 } from './m2';
@@ -14,7 +15,8 @@ import { secondOf, type Sitting } from './story';
 import { WEATHERS, weatherConditions, type WeatherId } from './weather';
 import type { World } from './world';
 
-export const OPERATION_IDS = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free'] as const;
+/** (qualify, D693) `q1` is the exercise after File 2: an operation of its own, and no file (no number, no medal, no entry in the campaign). */
+export const OPERATION_IDS = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'free', 'q1'] as const;
 export type OperationId = (typeof OPERATION_IDS)[number];
 
 /** The day of an operation; free flight's in the weather chosen (handoff: ux-2). */
@@ -27,6 +29,7 @@ export function conditionsFor(id: string, weather?: WeatherId): MissionCondition
   if (id === 'm7') return M7_CONDITIONS;
   if (id === 'm8') return M8_CONDITIONS;
   if (id === 'm9') return M9_CONDITIONS;
+  if (id === EXERCISE_ID) return Q1_CONDITIONS;
   return id === 'm2' ? M2_CONDITIONS : M1_CONDITIONS;
 }
 
@@ -47,5 +50,6 @@ export function createMission(id: string, world: World, seed?: number, weather?:
   if (id === 'm7') return new Mission7(world, seed).init();
   if (id === 'm8') return new Mission8(world, seed).init();
   if (id === 'm9') return new Mission9(world, seed, from).init();
+  if (id === EXERCISE_ID) return new Exercise(world, seed).init();
   return new FreeFlight(world, weather, seed).init();
 }

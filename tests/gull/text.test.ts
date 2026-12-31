@@ -173,7 +173,9 @@ describe('player-facing text', () => {
       expect(words, `${id}: ${words} words up front`).toBeLessThanOrEqual(95);
       expect(b.orders.length, id).toBeGreaterThanOrEqual(3);
       expect(b.orders.length, id).toBeLessThanOrEqual(5);
-      expect(b.full.split(/\s+/).length, id).toBeGreaterThan(words);
+      // handoff: (qualify) The exercise after File 2 is one memorandum, whole on the card, with no dossier behind it.
+      if (id === 'q1') expect(b.full).toBe('');
+      else expect(b.full.split(/\s+/).length, id).toBeGreaterThan(words);
       for (const text of [b.short, b.full, ...b.orders]) expect(keyNames(text), `${id}: “${text.slice(0, 60)}”`).toEqual([]);
     }
   });

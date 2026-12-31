@@ -37,12 +37,15 @@
  */
 import { ALERT_TOP, AlertLevel, HEAT } from './alert';
 export { CHASE, HOME, ShipGull, Wingman } from './m7home';
+// The lane and the guns are shared with the exercise after File 2 (exercise.ts); the file's own readers have them here.
+export * from './gunlane';
 import { CRUISER, GALLEY_VENT, HALF_LENGTH, MOUNT37, MOUNTS_37, TIER2_Y, cruiserAt, deckAt, deckHalfAt, inCruiser } from './cruiser';
 import { windOf } from './flight/wind';
 import { Decoder } from './decode';
+import { BOOMS, GUNS, GunLane, LADDER, LANE_DOROTHY, LIGHTER, LIGHTERS, LIGHTER_IN, LIGHTER_OUT, SIDE_X } from './gunlane';
 import { Mode, RADIUS, type GullProfile } from './gull';
 import { ItemState, type Item } from './items';
-import { Mission, type DropPoint, type GradeBand, type MissionConditions, type Npc, type Poop, type PoopTarget, type Prop } from './mission';
+import type { DropPoint, GradeBand, MissionConditions, Poop, PoopTarget, Prop } from './mission';
 import { CHASE, COOKS_PLATFORM_Y, COOKS_ROOST, HOME, ShipGull, Wingman } from './m7home';
 import type { Moment } from './photographs';
 import { Rng } from './rng';
@@ -73,29 +76,6 @@ export const M7_PROFILE: Partial<GullProfile> = { name: 'Lead', maxPayload: 4, p
 /** Tea, then stations: the file is lost at this many seconds (11.00 by the ship's clock). */
 export const TEA_S = 600;
 
-/** The lane between her side and the lighters (m), and the lighters: [z0, z1] along her, in her own frame. */
-export const LANE_M = 9;
-export const LIGHTER = { beam: 7, freeboard: 1.5, draught: 1.0, stack: 5.0, stackIn: 0.7, stackFore: 3, stackAft: 7, house: 3.6 } as const;
-export const LIGHTERS: readonly { id: string; z0: number; z1: number }[] = [
-  { id: 'lighter1', z0: -57, z1: -25 },
-  { id: 'lighter2', z0: -21, z1: 11 },
-  { id: 'lighter3', z0: 15, z1: 47 },
-];
-/** Her side where the lighters lie (her deck's half-breadth amidships) and their inner and outer faces (x, to port). */
-export const SIDE_X = deckHalfAt(0);
-export const LIGHTER_IN = SIDE_X + LANE_M;
-export const LIGHTER_OUT = LIGHTER_IN + LIGHTER.beam;
-
-/** The two boat booms across the lane (z, the height of the spar's middle over the water, its radius, its length). */
-export const BOOMS: readonly { id: string; z: number; y: number; r: number; len: number }[] = [
-  { id: 'boom1', z: -40, y: 4.4, r: 0.16, len: 8.6 },
-  { id: 'boom2', z: -14, y: 4.4, r: 0.16, len: 8.6 },
-];
-/** The whaler riding at the first boom's outer end, and the painting stage hung on her side before the second. */
-export const WHALER = { z: -40, x0: SIDE_X + 5.6, x1: SIDE_X + 7.9, half: 4.2, top: 1.05 } as const;
-export const STAGE = { z0: -19.5, z1: -15.5, out: 0.75, y: 2.3, thick: 0.12 } as const;
-/** The accommodation ladder, the mark to climb at: from her deck at z0 down aft to a platform over the water at z1. */
-export const LADDER = { z0: -9, z1: -2, out: 1.25, foot: 0.7 } as const;
 /** The gun tub that bears on the ventilator: the port twin 37 mm abreast the after funnel (cruiser.ts MOUNTS_37). */
 export const TUB = MOUNTS_37.find((m) => m.x < 0 && m.z === 19)!;
 /** Gristle on its sights: for this long (s) the tub lays as slowly as GUNS.layBlind. */
@@ -104,17 +84,8 @@ export const TUB_BLIND_S = 40;
 export const LANE_SAID_M = 150;
 /** He leaves the lighter when the lead is inside the arc ahead of her within this of her stem (m), or under her side. */
 export const COMING_M = 140;
-/**
- * The lee of her side: flying under it, a gull has all its breath back in this many seconds (gull.ts `breath`), however
- * hard it is working. A rule of this file, not the bird's: the climb at the ladder is 10 m in 30, which a gull out of
- * breath cannot make (5 m), and one that held its wingbeat all the way in over her bows arrives with none.
- */
-export const LEE_BREATH_S = 4;
 /** A drop within this of the ventilator's middle goes down it (m): the trunk's mouth and its cowl. */
 export const VENT_R = 0.95;
-/** The opening of the mark's gate: this far ahead of her stem the marker first leads (m). */
-export const GATE_AHEAD_M = 190;
-
 /**
  * The painters' punt under her bows (her frame): two drums and a few planks on a line from her stem, where Seaman
  * (Gull) Baklanov sits and taps. Dead ahead of her and low, so nothing bears on it. `top` is its planks over the water.
@@ -124,37 +95,6 @@ export const PUNT = { x: -4.5, z: -(HALF_LENGTH + 7), halfL: 1.5, halfW: 0.85, t
 export const CHIPS_BACK_S = 12;
 /** Within this of the punt's middle on its feet, {interact} has his signal's sheet again (m). */
 export const PUNT_REACH_M = 3;
-
-/** The rule of the guns. */
-export const GUNS = {
-  /** Every gun bears on a flying gull within this of her (m, from her middle line). */
-  range: 280,
-  /** Dead ahead: within this of her bow's line (rad) and under this height over the water (m), no gun bears. */
-  arc: (16 * Math.PI) / 180,
-  arcTop: 7,
-  /** Close under her stem the blind arc is never narrower than this to either side (m): the flare of her bows. */
-  arcFoot: 9,
-  /** Under her side: within this of her deck's edge (m) and this far below it (m), no gun bears. */
-  under: 7,
-  below: 0.3,
-  /** Seen this long (s), she fires; then every `reload`. With Gristle on the tub, near the ventilator, `layBlind`. */
-  lay: 1.5,
-  layBlind: 4.5,
-  blindWithin: 45,
-  reload: 1.3,
-  /** Out of sight this long (s) and the lay begins again. */
-  forget: 0.7,
-  /** A burst's flight (s), and its scatter (m): `scatter` at the first, less `tighten` for each second in sight, never under `least`. */
-  flight: 0.5,
-  scatter: 5.5,
-  tighten: 0.9,
-  least: 1.3,
-  /** Within this of the burst (m): chalked. Within this: shoved. */
-  chalk: 2.0,
-  whizz: 6.5,
-  knock: 7,
-  push: 3.2,
-} as const;
 
 /**
  * (seventh, X-1) After the hit the file's last words are said in turn, each as the one before it is read (within
@@ -244,22 +184,12 @@ export const VENT_PROMPT: Readonly<Record<VentKey, string>> = {
   now: '{poop} now.',
 };
 
-/** Where the gull is to her guns. */
-export type Sight = 'far' | 'sitting' | 'ahead' | 'under' | 'seen';
-
-export class Mission7 extends Mission {
+export class Mission7 extends GunLane {
   /** One has gone down the ventilator. */
   hit = false;
   hitAt = -1;
   /** The practice was fired (lost at eleven). */
   fired = false;
-  /** How the guns have the gull now, and for how long they have had it in sight (s). */
-  sight: Sight = 'far';
-  seenFor = 0;
-  private unseenFor = 9;
-  private nextBurst = 0;
-  /** Bursts on their way: when and where each goes off. */
-  private readonly bursts: { at: number; to: V3 }[] = [];
   readonly tally = { bursts: 0, chalked: 0, near: 0, lays: 0, swept: 0, deck: 0, passes: 0, missed: 0, cuffed: 0, cuffTumbles: 0 };
   /** The gull is on a pass down the lane, and has been past the ladder on it. */
   private onPass = false;
@@ -286,7 +216,6 @@ export class Mission7 extends Mission {
   private endN = 0;
   private ventTarget!: PoopTarget;
   steam!: Prop;
-  private readonly sailors: Npc[] = [];
   private talkT = 9;
   private talkN = 0;
   /** The lessons of the way in that have been said (not `lessons`: the coach reads that name off a mission). */
@@ -331,27 +260,9 @@ export class Mission7 extends Mission {
 
   // ------------------------------------------------------------------ places
 
-  /** A point of her frame (x to starboard, z aft, y over the water) in the world. */
-  at(x: number, z: number, y: number): V3 {
-    const p = cruiserAt(x, z);
-    return v3(p.e, p.n, this.world.waterLevel + y);
-  }
-
   /** The ventilator's mouth. */
   ventTop(): V3 {
     return this.at(GALLEY_VENT.x, GALLEY_VENT.z, GALLEY_VENT.top);
-  }
-
-  /** The mark off her bows where the way in begins, 4 m over the water; and her stem, on the port bow. */
-  gate(): V3 {
-    return this.at(0, -HALF_LENGTH - GATE_AHEAD_M, 4);
-  }
-  stem(): V3 {
-    return this.at(-3.5, -HALF_LENGTH + 4, 4);
-  }
-  /** The middle of the lane abreast the ladder, at a gull's height. */
-  ladderMark(): V3 {
-    return this.at(-(SIDE_X + LANE_M / 2), LADDER.z0, 3.4);
   }
 
   /** Where Gristle sits: on the tub's sights. */
@@ -375,104 +286,17 @@ export class Mission7 extends Mission {
     const H = CRUISER.heading;
 
     // The Dorothy May at anchor between the castles, dead ahead of the cruiser (M7.dorothy): the start, with Mother aboard.
-    const dm = M7.dorothy;
-    const deck = 0.95;
-    this.addProp({
-      id: 'dorothy',
-      kind: 'crabber',
-      pos: v3(dm.e, dm.n, wl),
-      yaw: dm.yaw,
-      float: 0,
-      data: { name: 'DOROTHY MAY', colour: 0x7a2424 },
-      solids: [
-        { solid: this.box(dm.e, dm.n, -dm.yaw, 1.7, 5, wl - 0.8, wl + deck), dh0: -0.8, dh1: deck },
-        { solid: this.box(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, -dm.yaw, 0.9, 1.0, wl + deck, wl + deck + 1.9), dh0: deck, dh1: deck + 1.9 },
-      ],
-    });
-    const aft = (d: number, side = 0) => v3(dm.e - Math.sin(dm.yaw) * d + Math.cos(dm.yaw) * side, dm.n - Math.cos(dm.yaw) * d - Math.sin(dm.yaw) * side, wl + deck);
-    this.addProp({ id: 'dorothy:pot', kind: 'lobster_pot', pos: aft(3.4, 0.6), yaw: dm.yaw, float: deck });
-    const house = v3(dm.e + Math.sin(dm.yaw) * 1.5, dm.n + Math.cos(dm.yaw) * 1.5, wl + deck + 1.9);
-    this.addPerch('dorothy:wheelhouse', house, P('dorothy:wheelhouse').name, P('dorothy:wheelhouse').hint, this.gate());
-    const toShip = Math.atan2(CRUISER.e - dm.e, CRUISER.n - dm.n);
+    const { house, aft, toShip } = this.layDorothy(P('dorothy:wheelhouse').name, P('dorothy:wheelhouse').hint);
     this.npcs.push({ id: 'mother', style: 'civilian', pos: aft(1.6, -0.7), yaw: toShip, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0, moving: false });
     this.npcs.push({ id: 'skipper', style: 'civilian', pos: aft(2.6, 0.8), yaw: toShip + 0.5, anim: 'idle', headYaw: 0, headPitch: 0, phase: 0.4, moving: false });
     this.spawnGull(v3(house.e, house.n, house.h + RADIUS + 0.03), toShip, M7_PROFILE);
     this.house = house;
     // Mr Tozer's chips, in a page of the tide table, on the wheelhouse roof at the gull's feet.
-    this.chips = this.addItem('chips', v3(house.e + Math.cos(dm.yaw) * 0.45, house.n - Math.sin(dm.yaw) * 0.45, house.h + 0.02), dm.yaw, 'Mr Tozer’s');
+    this.chips = this.addItem('chips', v3(house.e + Math.cos(M7.dorothy.yaw) * 0.45, house.n - Math.sin(M7.dorothy.yaw) * 0.45, house.h + 0.02), M7.dorothy.yaw, 'Mr Tozer’s');
     // The first sight: over the gull to the cruiser in the Range.
     this.gateView = { toward: { e: CRUISER.e, n: CRUISER.n }, dist: 6, up: 2.6, pitchDeg: -2, side: -1.4 };
 
-    // The three store lighters along her port side, each a hull and a stack of stores under a tarpaulin.
-    for (const [i, L] of LIGHTERS.entries()) {
-      const zc = (L.z0 + L.z1) / 2;
-      const xc = -(LIGHTER_IN + LIGHTER.beam / 2);
-      const c = cruiserAt(xc, zc);
-      const sz = (L.z0 + LIGHTER.stackFore + L.z1 - LIGHTER.stackAft) / 2;
-      const s = cruiserAt(xc, sz);
-      const hs = cruiserAt(xc, L.z1 - 3.4);
-      const solids: NonNullable<Prop['solids']> = [
-        { solid: this.box(c.e, c.n, -H, LIGHTER.beam / 2, (L.z1 - L.z0) / 2, wl - LIGHTER.draught, wl + LIGHTER.freeboard, 'lighter'), dh0: -LIGHTER.draught, dh1: LIGHTER.freeboard },
-        { solid: this.box(s.e, s.n, -H, LIGHTER.beam / 2 - LIGHTER.stackIn, (L.z1 - L.z0 - LIGHTER.stackFore - LIGHTER.stackAft) / 2, wl + LIGHTER.freeboard, wl + LIGHTER.stack, 'lighter'), dh0: LIGHTER.freeboard, dh1: LIGHTER.stack },
-        { solid: this.box(hs.e, hs.n, -H, 1.5, 1.4, wl + LIGHTER.freeboard, wl + LIGHTER.house, 'lighter'), dh0: LIGHTER.freeboard, dh1: LIGHTER.house },
-      ];
-      this.addProp({ id: L.id, kind: 'lighter', pos: v3(c.e, c.n, wl), yaw: H, float: 0, data: { n: i, length: L.z1 - L.z0 }, solids });
-    }
-    // The booms, the whaler and the painting stage: what is in the lane.
-    for (const b of BOOMS) {
-      const c = cruiserAt(-(SIDE_X + b.len / 2), b.z);
-      this.addProp({
-        id: b.id,
-        kind: 'boat_boom',
-        pos: v3(c.e, c.n, wl),
-        yaw: H,
-        float: 0,
-        data: { len: b.len, y: b.y, r: b.r, whaler: b.id === 'boom1' },
-        solids: [{ solid: this.box(c.e, c.n, -H, b.len / 2, b.r, wl + b.y - b.r, wl + b.y + b.r, 'boom'), dh0: b.y - b.r, dh1: b.y + b.r }],
-      });
-    }
-    {
-      const c = cruiserAt(-(WHALER.x0 + WHALER.x1) / 2, WHALER.z);
-      this.addProp({
-        id: 'whaler',
-        kind: 'whaler',
-        pos: v3(c.e, c.n, wl),
-        yaw: H,
-        float: 0,
-        solids: [{ solid: this.box(c.e, c.n, -H, (WHALER.x1 - WHALER.x0) / 2, WHALER.half, wl - 0.3, wl + WHALER.top, 'whaler'), dh0: -0.3, dh1: WHALER.top }],
-      });
-    }
-    {
-      const zc = (STAGE.z0 + STAGE.z1) / 2;
-      const c = cruiserAt(-(SIDE_X + STAGE.out / 2), zc);
-      this.addProp({
-        id: 'stage',
-        kind: 'paint_stage',
-        pos: v3(c.e, c.n, wl),
-        yaw: H,
-        float: 0,
-        data: { len: STAGE.z1 - STAGE.z0, y: STAGE.y, out: STAGE.out },
-        solids: [{ solid: this.box(c.e, c.n, -H, STAGE.out / 2, (STAGE.z1 - STAGE.z0) / 2, wl + STAGE.y - STAGE.thick, wl + STAGE.y, 'stage'), dh0: STAGE.y - STAGE.thick, dh1: STAGE.y }],
-      });
-      for (const [i, z] of [STAGE.z0 + 1, STAGE.z1 - 1].entries()) {
-        const q = cruiserAt(-(SIDE_X + STAGE.out / 2), z);
-        this.sailor(`painter${i}`, v3(q.e, q.n, wl + STAGE.y), H + Math.PI / 2, 'stir', i * 0.5);
-      }
-    }
-    {
-      // The ladder: its treads as four steps down aft, and the platform at its foot. A mark, and solid.
-      const zc = (LADDER.z0 + LADDER.z1) / 2;
-      const c = cruiserAt(-(SIDE_X + LADDER.out / 2), zc);
-      const solids: NonNullable<Prop['solids']> = [];
-      const top = deckAt(LADDER.z0);
-      for (let k = 0; k < 4; k++) {
-        const z = LADDER.z0 + ((k + 0.5) * (LADDER.z1 - LADDER.z0)) / 4;
-        const y1 = top - ((k + 0.5) * (top - LADDER.foot)) / 4;
-        const q = cruiserAt(-(SIDE_X + LADDER.out / 2), z);
-        solids.push({ solid: this.box(q.e, q.n, -H, LADDER.out / 2, (LADDER.z1 - LADDER.z0) / 8, wl + y1 - 0.9, wl + y1 + 0.9, 'ladder'), dh0: y1 - 0.9, dh1: y1 + 0.9 });
-      }
-      this.addProp({ id: 'ladder', kind: 'ship_ladder', pos: v3(c.e, c.n, wl), yaw: H, float: 0, data: { len: LADDER.z1 - LADDER.z0, top, foot: LADDER.foot, out: LADDER.out }, solids });
-    }
+    this.layLane();
     {
       // The painters' punt under her bows, and the gull on it. His own random stream: the guns' scatter is the mission's.
       const c = cruiserAt(PUNT.x, PUNT.z);
@@ -542,13 +366,6 @@ export class Mission7 extends Mission {
     // A few of the Range's own gulls over the lighters, for company.
     this.flock.addCircler(this.at(-40, -30, 34), 46, true);
     this.flock.addCircler(this.at(60, 40, 42), 60, false);
-  }
-
-  private sailor(id: string, pos: V3, yaw: number, anim: string, phase: number, style: Npc['style'] = 'sailor'): Npc {
-    const n: Npc = { id, style, pos, yaw, anim, headYaw: 0, headPitch: 0, phase, moving: false };
-    this.npcs.push(n);
-    this.sailors.push(n);
-    return n;
   }
 
   protected override onStart(): void {
@@ -662,158 +479,61 @@ export class Mission7 extends Mission {
 
   // ------------------------------------------------------------------ the guns
 
-  /** How her guns have a gull at `p` (in the air). */
-  sightOf(p: V3): Sight {
-    const { x, z } = inCruiser(p.e, p.n);
-    const y = p.h - this.world.waterLevel;
-    const beyond = Math.max(0, Math.abs(z) - HALF_LENGTH);
-    if (Math.hypot(x, beyond) > GUNS.range) return 'far';
-    if (Math.abs(z) <= HALF_LENGTH) {
-      const half = deckHalfAt(z);
-      const lane = x < 0 && z >= LIGHTERS[0]!.z0 - 1 && z <= LIGHTERS[LIGHTERS.length - 1]!.z1 + 1;
-      const reach = lane ? Math.max(LIGHTER_OUT + 0.5, half + GUNS.under) : half + GUNS.under;
-      if (Math.abs(x) < reach && y < deckAt(z) - GUNS.below) return 'under';
-    } else if (z < -HALF_LENGTH && y < GUNS.arcTop && Math.abs(x) < Math.max(GUNS.arcFoot, Math.tan(GUNS.arc) * (-HALF_LENGTH - z))) return 'ahead';
-    return 'seen';
-  }
-
   /** The lay now (s): the tub's, with Gristle on its sights, when the gull is near the ventilator. */
-  layNow(): number {
+  override layNow(): number {
     if (this.tubBlind <= 0) return GUNS.lay;
     const v = this.ventTop();
     const g = this.gull.pos;
     return Math.hypot(g.e - v.e, g.n - v.n) < GUNS.blindWithin ? GUNS.layBlind : GUNS.lay;
   }
 
-  /** The mount that fires at a gull at `p`: the nearest of her light guns on that side (the tub, near the ventilator). */
-  private mountFor(p: V3): V3 {
-    const { x, z } = inCruiser(p.e, p.n);
-    let best = MOUNTS_37[0]!;
-    let bd = Infinity;
-    for (const m of MOUNTS_37) {
-      if (m.x * x < 0) continue;
-      const d = Math.hypot(m.x - x, m.z - z);
-      if (d < bd) {
-        bd = d;
-        best = m;
-      }
-    }
-    return this.at(best.x, best.z, best.y + MOUNT37.tubH + 0.6);
+  protected override gunsDone(): boolean {
+    return this.hit || this.fired;
   }
-
-  private tickGuns(dt: number): void {
+  protected override puffIsNothing(): boolean {
+    return this.hit;
+  }
+  protected override onSeen(from: V3): void {
+    this.sayLineOnce('m7.seen', 'm7.seen');
+    super.onSeen(from);
+    this.aloud('sinitsyn', 'suspicious');
+  }
+  protected override onOpenFire(): void {
+    this.aloud('sinitsyn', 'alarmed');
+  }
+  protected override onCeased(): void {
+    this.aloud('sinitsyn', 'afterwards');
+  }
+  protected override onNear(): void {
+    if (this.tally.near % 3 === 1) this.toast(T('near'), 'warn');
+  }
+  protected override onChalked(): void {
+    // One incident, one rung (alert.ts), as an aircraft's strike: it stops short of the ladder's top.
+    const a = this.alert;
+    const add = a.level >= AlertLevel.Alarmed ? Math.min(HEAT.strike, ALERT_TOP - 1 - a.heat) : HEAT.strike;
+    if (add > 0) this.raiseAlert('strike', add);
+    this.toast(T('chalked'), 'bad');
+    this.sayLineOnce('m7.chalked', 'm7.chalked', 0, undefined, () => this.hit);
+    if (this.objectiveState('clean') === 'active') this.setObjective('clean', 'failed');
+    this.endPass();
+  }
+  protected override onSight(): void {
     const g = this.gull;
-    const m = this.elapsed;
-    const flying = g.mode === Mode.Air || g.mode === Mode.Snap;
-    const was = this.sight;
-    this.sight = this.hit || this.fired ? 'far' : !flying ? (this.sightOf(g.pos) === 'far' ? 'far' : 'sitting') : this.sightOf(g.pos);
-    if (this.sight === 'seen') {
-      if (this.seenFor === 0) {
-        this.sayLineOnce('m7.seen', 'm7.seen');
-        this.sfx('whistle', this.mountFor(g.pos), -5, 1.25);
-        this.aloud('sinitsyn', 'suspicious');
-      }
-      this.seenFor += dt;
-      this.unseenFor = 0;
-      const lay = this.layNow();
-      if (this.seenFor >= lay && m >= this.nextBurst) {
-        if (this.nextBurst < m - GUNS.reload * 2) {
-          this.tally.lays++;
-          this.stats.spotted++;
-          this.aloud('sinitsyn', 'alarmed');
-        }
-        this.fire(Math.max(0, this.seenFor - lay));
-        this.nextBurst = m + GUNS.reload;
-      }
-    } else {
-      this.unseenFor += dt;
-      if (this.unseenFor > GUNS.forget) {
-        if (this.seenFor >= GUNS.lay) this.aloud('sinitsyn', 'afterwards');
-        this.seenFor = 0;
-      }
-    }
-    void was;
     // The lessons of the way in, each once, and each dropped if the gull is past what it is about before the radio
     // has room for it (the lane is eight seconds long: what is said in it is said before it).
     if (this.sight === 'ahead') {
       this.lesson('m7.arc', () => this.sight === 'under' || this.pastLadder);
       if (this.read && inCruiser(g.pos.e, g.pos.n).z > -HALF_LENGTH - LANE_SAID_M) this.lesson('m7.lane', () => this.pastLadder || inCruiser(g.pos.e, g.pos.n).z > BOOMS[1]!.z);
     }
-    // The bursts in the air.
-    for (let i = this.bursts.length - 1; i >= 0; i--) {
-      const b = this.bursts[i]!;
-      if (m < b.at) continue;
-      this.bursts.splice(i, 1);
-      this.burst(b.to);
-    }
-    const shots = this.garrison.shots;
-    while (shots.length && m - shots[0]!.t > 5) shots.shift();
-  }
-
-  /** One burst, laid on where the gull will be when it gets there, with the scatter of a gun that has had `since` seconds. */
-  private fire(since: number): void {
-    const g = this.gull;
-    const from = this.mountFor(g.pos);
-    const r = Math.max(GUNS.least, GUNS.scatter - GUNS.tighten * since) * this.rng.next();
-    const a = this.rng.next() * Math.PI * 2;
-    const up = (this.rng.next() - 0.5) * r;
-    const to = v3(g.pos.e + g.vel.e * GUNS.flight + Math.cos(a) * r, g.pos.n + g.vel.n * GUNS.flight + Math.sin(a) * r, g.pos.h + g.vel.h * GUNS.flight + up);
-    const d = v3(to.e - from.e, to.n - from.n, to.h - from.h);
-    const l = Math.hypot(d.e, d.n, d.h) || 1;
-    this.garrison.shots.push({ t: this.elapsed, from, to, dir: v3(d.e / l, d.n / l, d.h / l), on: 'solid', flight: GUNS.flight });
-    this.bursts.push({ at: this.elapsed + GUNS.flight, to });
-    this.tally.bursts++;
-    this.sfx('tank_gun', from, -7, 1.7);
-  }
-
-  /** A burst goes off at `to`: chalk, and whatever is near it. */
-  private burst(to: V3): void {
-    const g = this.gull;
-    this.sfx('chalk_puff', to, 0);
-    if (this.hit || g.mode === Mode.Tumble) return;
-    const off = v3(g.pos.e - to.e, g.pos.n - to.n, g.pos.h - to.h);
-    const miss = Math.hypot(off.e, off.n, off.h);
-    const l = miss || 1;
-    const away = v3(off.e / l, off.n / l, off.h / l);
-    if (g.mode !== Mode.Air && g.mode !== Mode.Snap) return;
-    if (miss <= GUNS.chalk) {
-      this.tally.chalked++;
-      this.knockGull(to, away, GUNS.knock, false);
-      g.vel = v3(away.e * GUNS.knock, away.n * GUNS.knock, 2);
-      g.breath = 0;
-      this.jets.puffs.push({ at: { ...g.pos }, t: this.elapsed, dir: { ...away }, big: false });
-      this.sfx('feathers', g.pos, -2);
-      // One incident, one rung (alert.ts), as an aircraft's strike: it stops short of the ladder's top.
-      const a = this.alert;
-      const add = a.level >= AlertLevel.Alarmed ? Math.min(HEAT.strike, ALERT_TOP - 1 - a.heat) : HEAT.strike;
-      if (add > 0) this.raiseAlert('strike', add);
-      this.toast(T('chalked'), 'bad');
-      this.sayLineOnce('m7.chalked', 'm7.chalked', 0, undefined, () => this.hit);
-      if (this.objectiveState('clean') === 'active') this.setObjective('clean', 'failed');
-      this.endPass();
-    } else if (miss <= GUNS.whizz) {
-      this.tally.near++;
-      g.shove(v3(away.e * GUNS.push, away.n * GUNS.push, -0.6));
-      this.sfx('squawk', g.pos, -6, 1.3);
-      if (this.tally.near % 3 === 1) this.toast(T('near'), 'warn');
-    }
   }
 
   // ------------------------------------------------------------------ the pass, the Wing, the deck
-
-  /** In the lane: between her side and the lighters, below her deck (her frame). */
-  inLane(p: V3 = this.gull.pos): boolean {
-    const { x, z } = inCruiser(p.e, p.n);
-    const y = p.h - this.world.waterLevel;
-    return x < 0 && -x > deckHalfAt(Math.max(-HALF_LENGTH, Math.min(HALF_LENGTH, z))) - 0.5 && -x < LIGHTER_IN + 0.5 && z >= LIGHTERS[0]!.z0 && z <= LIGHTERS[2]!.z1 && y < deckAt(z);
-  }
 
   private tickPass(dt: number): void {
     const g = this.gull;
     const { x, z } = inCruiser(g.pos.e, g.pos.n);
     const flying = g.mode === Mode.Air || g.mode === Mode.Snap;
-    // The lee of her side: the breath comes back.
-    if (flying && this.sight === 'under') g.breath = Math.min(1, g.breath + dt / LEE_BREATH_S);
+    this.leeBreath(dt);
     // Under her side for the first time with the way in known: the way in over her bows is done, and the marker goes
     // on to the ladder.
     if (flying && this.sight === 'under' && x < 0 && this.read && !this.cameUnder) {
@@ -1076,7 +796,7 @@ export class Mission7 extends Mission {
     this.hitBlind = this.tubBlind > 0;
     this.onPass = false;
     this.steam.data = { on: true, since: this.elapsed };
-    this.bursts.length = 0;
+    this.callOffBursts();
     this.completeObjective('vent');
     for (const id of ['bows', 'side']) if (this.objectiveState(id) !== 'done') this.setObjective(id, 'done');
     // A lead who knew the way and left him tapping: those orders were not done. He comes over all the same.
@@ -1379,18 +1099,7 @@ export class Mission7 extends Mission {
     if (this.running && !this.completed && this.hit && this.chase === 'on')
       return this.reachable() ? { text: 'CHASED: her gulls. Get under seven metres', live: true } : { text: 'Her gulls, overhead: they will not come lower', live: false };
     if (!this.running || this.completed || this.hit || this.fired) return undefined;
-    switch (this.sight) {
-      case 'seen': {
-        const left = this.layNow() - this.seenFor;
-        return { text: left > 0 ? `SEEN: chalk in ${Math.max(1, Math.ceil(left))} s` : 'SEEN: under fire', live: true };
-      }
-      case 'ahead':
-        return { text: 'Unseen: dead ahead of her, low', live: false };
-      case 'under':
-        return { text: 'Unseen: under her side', live: false };
-      default:
-        return undefined;
-    }
+    return this.gunCue();
   }
 
   override prompt(): string {
@@ -1523,18 +1232,11 @@ export class Mission7 extends Mission {
   }
 }
 
-/** How far ahead of the cruiser's stem the Dorothy May lies (m), and how far to port of her line. */
-export const DOROTHY_AHEAD_M = 300;
-const DOROTHY_AT = cruiserAt(-20, -(HALF_LENGTH + DOROTHY_AHEAD_M));
-
 /**
  * File 7's fixed places. The Dorothy May has dropped down from File 6's buoy off the castle steps (from where the
- * castle's headland hides the Range) and lies at anchor between the castles, dead ahead of the cruiser and head to the
- * ebb as she is: the one bearing on which no gun bears, and beyond their range. Mr Tozer chose it.
+ * castle's headland hides the Range) to where no gun bears (gunlane.ts).
  */
-export const M7 = {
-  dorothy: { e: DOROTHY_AT.e, n: DOROTHY_AT.n, yaw: CRUISER.heading - 2 * Math.PI + 0.06 },
-} as const;
+export const M7 = { dorothy: LANE_DOROTHY } as const;
 
 /** A solid of the file's own, for tests: every one the lane holds. */
 export function laneSolids(m: Mission7): Solid[] {

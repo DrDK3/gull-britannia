@@ -33,6 +33,7 @@ import { PAL } from './palette';
 import { BASE_POSTS, ParadeDressing } from './paradeDressing'; // handoff: (parade2)
 import { M5_PROPS, buildM5Prop, syncM5Prop } from './m5props';
 import { M6_PROPS, buildM6Prop, syncM6Prop } from './m6props';
+import { examRaft } from './examRaft';
 import { M7_PROPS, buildM7Prop, syncM7Prop } from './m7props';
 import { M9Effects } from './m9effects';
 import { M9_PROPS, buildM9Prop, levelLighter, syncM9Prop } from './m9props';
@@ -326,6 +327,8 @@ function buildProp(p: Prop, roof?: (e: number, n: number) => number): THREE.Obje
   if (M6_PROPS.has(p.kind)) return buildM6Prop(p);
   // File 7's lighters, booms, ladder and steam (m7props.ts).
   if (M7_PROPS.has(p.kind)) return buildM7Prop(p);
+  // handoff: (qualify) The Examiner's chair on its raft, in the exercise after File 2 (examRaft.ts).
+  if (p.kind === 'exam_raft') return examRaft(p);
   // File 9's periscope, records lighter, dinghy, guard boats and searchlights (m9props.ts).
   if (M9_PROPS.has(p.kind)) return buildM9Prop(p);
   // (O-129) File 1's wet kerb, bucket, board, notice and colander (troubleProps.ts).

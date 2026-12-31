@@ -12,6 +12,9 @@ import { WEATHERS, WEATHER_IDS } from '../game/weather';
 import { useDialog } from './dialog';
 import { Credits } from './Credits';
 import { EndOfFile, Form7G } from './EndOfFile';
+import { ExerciseEnd } from './ExerciseEnd';
+import { EXERCISE_ID } from '../game/exercise';
+import { EXERCISE, QUALIFIED_AS } from '../game/story/exercise';
 import { Hud, Speaker } from './Hud';
 import { Thumbs, TurnCard } from './Thumbs';
 import { hasOrders, OrdersPage7, OrdersPaper, OrdersToCome } from './OrdersPaper';
@@ -96,7 +99,8 @@ export function App({ game }: { game: GullGame }) {
       )}
       {st.screen === 'title' && <Title game={game} st={st} />}
       {st.screen === 'briefing' && <BriefingCard key={st.operation} game={game} st={st} />}
-      {st.screen === 'results' && st.results && <EndOfFile key={`${st.results.missionId}:${st.results.time}`} game={game} st={st} />}
+      {st.screen === 'results' && st.results?.exercise && <ExerciseEnd key={`q1:${st.results.time}`} game={game} st={st} />}
+      {st.screen === 'results' && st.results && !st.results.exercise && <EndOfFile key={`${st.results.missionId}:${st.results.time}`} game={game} st={st} />}
       {st.screen === 'loading' && <Loading st={st} />}
       {st.screen === 'error' && <ErrorCard st={st} />}
     </main>
@@ -163,7 +167,8 @@ function ErrorCard({ st }: { st: GameState }) {
   );
 }
 
-function Title({ game, st }: { game: GullGame; st: GameState }) {
+/** (Exported for tests/gull/exerciseDesk.test.ts.) */
+export function Title({ game, st }: { game: GullGame; st: GameState }) {
   type View = 'menu' | 'weather' | 'settings' | 'controls' | 'credits' | 'personnel' | 'logbook' | 'medals' | 'book' | 'carbon';
   const [view, setViewNow] = useState<View>('menu');
   // (medals, O-64) The page the menu came back from: its button takes the focus again, not File 1's.
@@ -193,6 +198,8 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
   const unlocked = (j: number) => openAt(OPERATIONS.indexOf(ops[j]!)) && forThumb(ops[j]!.id);
   const surveyed = st.survey.fixed.length;
   // (landfall, O-130) A stranger is offered the files and the harbour; the papers come with File 1 done (app/papers.ts).
+  // (qualify) The exercise after File 2 is offered.
+  const exam = done.includes('m2') || st.settings.unlockAll;
   const papers = papersOffered({ ...recordsOf(st), personnel: st.personnel });
   // The file to play next is the one Enter opens: File 1 for a stranger, the postscript for whoever has just closed
   // File 6, and File 1 again when there is nothing left to do.
@@ -296,9 +303,27 @@ function Title({ game, st }: { game: GullGame; st: GameState }) {
                 {FORM_27G.titleLine}
               </p>
             )}
-            <button onClick={() => setView('weather')} data-autofocus={backTo('weather')}>
+            {/* (qualify) A folder with the files found after the campaign has no row to spare on a short screen: free flight and the exercise share one. */}
+            <button className={found.length && exam ? 'gb-half-lower' : undefined} onClick={() => setView('weather')} data-autofocus={backTo('weather')}>
               <b>Free flight</b> <span className="gb-fine">— the harbour in the weather you choose{papers.includes('survey') && ', and a survey of the town for those who want one'}</span>
             </button>
+            {/* (qualify) The exercise: beside the files and not among them, with File 2 done. It has no number. */}
+            {exam && (
+              <button data-exercise className={found.length ? 'gb-half-lower' : undefined} disabled={!forThumb(EXERCISE_ID)} onClick={() => game.showBriefing(EXERCISE_ID)}>
+                <b>
+                  {EXERCISE.row.split(':')[0]}
+                  <span className="gb-row-rest">:{EXERCISE.row.split(':')[1]}</span>
+                </b>{' '}
+                <span className="gb-fine">— {EXERCISE.blurb}</span>
+                {st.saved.qualified && (
+                  <span className="gb-best">
+                    <span className="gb-best-word">Best: </span>
+                    <span className="gb-best-grade">{QUALIFIED_AS[st.saved.qualified.grade]}, </span>
+                    {fmtTime(st.saved.qualified.time)}
+                  </span>
+                )}
+              </button>
+            )}
             {papers.includes('form7g') && (
               <button className="gb-half-short" onClick={() => { setByPaper(false); setView('personnel'); }} data-autofocus={byPaper ? undefined : backTo('personnel')}>
                 <b>Form 7G</b> <span className="gb-fine">— the operative’s personnel file and service record</span>
@@ -436,9 +461,13 @@ function BriefingCard({ game, st }: { game: GullGame; st: GameState }) {
             </li>
           ))}
         </ol>
-        <button className="gb-more" aria-expanded={full} onClick={() => setFull(!full)}>
-          {full ? 'Close full dossier' : 'Read full dossier'}
-        </button>
+        {/* handoff: (qualify) The exercise's memorandum is all on the card: signed, and nothing behind it. */}
+        {!b.full && <p className="gb-signed">{b.signed}</p>}
+        {b.full && (
+          <button className="gb-more" aria-expanded={full} onClick={() => setFull(!full)}>
+            {full ? 'Close full dossier' : 'Read full dossier'}
+          </button>
+        )}
         {full && (
           <div className="gb-brief-full">
             {paragraphs(b.full)}

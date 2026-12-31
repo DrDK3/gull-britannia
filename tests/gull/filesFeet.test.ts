@@ -64,7 +64,7 @@ describe('the files’ people stand on the drawn town', () => {
       // (File 7's people are all aboard the cruiser, in the Range's 2 m cells: her decks are the plan's solids, which
       // supportUnder reads whatever the cell's size.)
       // (And File 9's are the skipper on the Dorothy May and Pte Kulik, on a lighter and then in his dinghy.)
-      if (w.cellSizeAt(p.e, p.n) > 0.5 && id !== 'm7' && id !== 'm9') return;
+      if (w.cellSizeAt(p.e, p.n) > 0.5 && id !== 'm7' && id !== 'm9' && id !== 'q1') return; // handoff: (qualify) the exercise's are aboard her too
       const ground = under(w, p);
       if (!Number.isFinite(ground)) return;
       checked++;

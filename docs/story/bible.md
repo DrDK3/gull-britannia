@@ -147,6 +147,7 @@ BST. Tides are estimates from the moon (new 8 June; springs 9 to 11 June; spring
 | --- | --- | --- | --- | --- |
 | 1 | Sat 3 June | 13.20 | Sun 62°, due south; neaps | Lunch; the courier is back at 13.30 |
 | 2 | Wed 7 June | 18.30 | Low sun; near high water; cooler | Called for 10.55; the Marshal's launch waited for the tide |
+| Exercise | Thu 8 June | 09.40 | High sun; two hours into the ebb | The cruiser is in the Range for the day; the parade was last night |
 | 3 | Sat 10 June | 13.05 | Spring low water; the Boat Float dries | OTLIV begins while no boat can float away |
 | 4 | Sun 11 June | 21.10 | Sunset 21.29; high water about 20.30 | Stores go aboard by lamplight after the evening flood |
 | 5 | Tue 13 June | 06.40 | Low eastern sun; mist | The Higher Ferry's first crossing |
@@ -163,6 +164,7 @@ Decided with the owner, 1 December 2026. The wind is part of each level's charac
 | --- | --- | --- | --- |
 | 1 | 9 knots, south-west | Slight | Learning to fly; drift you barely notice |
 | 2 | 7 knots, west-south-west | Slight | Drops that must be accurate |
+| Exercise | 6 knots, west-south-west | Slight | File 7's lane, in File 7's sort of air |
 | 3 | 4 knots, hazy and nearly still | None to speak of | The tide is the hazard; a rest for the hands |
 | 4 | 16 to 18 knots, westerly, at dusk | Marked; lift on the College hill and a lee under it | The level that teaches kiting: hang over the quay and watch the hatch |
 | 5 | 6 to 8 knots in mist, swinging through the morning | Light, but the direction shifts | Mid-river on the ferry; a shift of wind is a beat |

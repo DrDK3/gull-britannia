@@ -18,6 +18,7 @@ import type { File7G, FileRecord } from '../game/awards';
 import { fmtTime } from '../game/mission';
 import { hasSecondSitting } from '../game/operations';
 import { FILE_IDS, PERSONNEL_FILE, STORY, secondOf, type PersonnelEntry } from '../game/story';
+import { EXERCISE_OFFERED } from '../game/story/exercise';
 import { STATIONS, rankFor } from '../game/survey';
 import { Credits } from './Credits';
 import { useDialog } from './dialog';
@@ -137,7 +138,7 @@ export function EndOfFile({ game, st, page = 1 }: { game: GullGame; st: GameStat
   const entries = !lost && rec ? rec.awarded : [];
   const added = st.addedPapers ?? [];
   const sittable = !lost && !again && hasSecondSitting(r.missionId);
-  const nothing = !lost && !medals.length && !species.length && !badges.length && !entries.length && !added.length;
+  const nothing = !lost && !st.addedExercise && !medals.length && !species.length && !badges.length && !entries.length && !added.length;
   return (
     <Sheet
       key="review"
@@ -260,6 +261,8 @@ export function EndOfFile({ game, st, page = 1 }: { game: GullGame; st: GameStat
             {sittable && (
               <p data-again-open>The garrison has read the report on this file. It can be sat again: “Second sitting”, beside it in the cabinet.</p>
             )}
+            {/* handoff: (qualify) File 2 done for the first time: there is an exercise. Said once, here. */}
+            {st.addedExercise && <p data-added-exercise>{EXERCISE_OFFERED}</p>}
             {added.length > 0 && <p data-added-papers={added.join(' ')}>{addedLine(added)}</p>}
           </section>
           {/* (orders, O-117) Any order of the day this run carried out. */}
