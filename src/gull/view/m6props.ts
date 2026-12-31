@@ -179,9 +179,7 @@ function makeMats() {
     window: M(0x2d3c46, 0.2, { emissive: 0xffc477, emissiveIntensity: 0 }),
     lights: new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }),
     halo: new THREE.MeshBasicMaterial({ map: soft, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
-    // Not tone mapped: the cone is four sheets of added light, and the exposure the eye is given at dusk (twice the day's)
-    // was applied to each, so that the shaft came out a solid white wedge with nothing seen through it.
-    beam: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false }),
+    beam: beamMaterial(),
     patch: new THREE.MeshBasicMaterial({ map: soft, color: 0xfff0cc, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     // (latefiles) The light on the ground at a gap in the trees: seen over what stands in it, as a flood of light is.
     wash: new THREE.MeshBasicMaterial({ map: soft, color: 0xfff0cc, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }),
@@ -629,25 +627,61 @@ function buildLaunch(g: THREE.Group, p: Prop): void {
 
 // ------------------------------------------------------------------ the searchlight
 
-/** Rays round the beam's edge, and round its brighter core. */
+/** Rays round the beam's edge. */
 const RAYS = 20;
+const BEAM_VERTS = RAYS * 3;
+/** The beam, for its shader: the tangents of its half angles across and up, how far it goes (m), its pitch (rad). */
+const BEAM = { uBeam: { value: new THREE.Vector4(0.035, 0.035, 260, 0) } };
+
 /**
- * The cone's layers, from its edge inwards: the scale of the beam's angles, and brightness. Nested, so that the shaft
- * is faint at its edge and strongest along its middle, as a lit volume is; faint enough to see the moorings and the far
- * bank through it. Where it points is read from its core and from the patch where it lands.
+ * (proof3) The shaft's light, worked in the pixel: how near the look through it passes to the beam's middle, as a share of
+ * the beam's width there. So it is strongest along its middle and comes to nothing at its edge, as a lit volume does. It
+ * was four cones one inside the other, an even sheet of light each, and stood in the sky as flat strips with ruled edges.
+ * One skin is drawn, the far one, so a lens inside the beam sees it too. Faint enough at a distance to see the far bank
+ * through. Not tone mapped: Smooth and Balanced add it to a picture already finished, so `lit` is a share of white as it is
+ * seen, and is turned to light at the end.
  */
-const LAYERS = [
-  [1, 0.012],
-  [0.72, 0.014],
-  [0.45, 0.02],
-  [0.2, 0.04],
-] as const;
-const BEAM_VERTS = RAYS * 3 * LAYERS.length;
+function beamMaterial(): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false, toneMapped: false });
+  m.name = 'searchlight-beam';
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, BEAM);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBeamAt;\nvarying vec3 vBeamEye;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBeamAt = position;\nvBeamEye = transpose( mat3( modelMatrix ) ) * ( cameraPosition - modelMatrix[ 3 ].xyz );');
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        /* glsl */ `#include <common>
+uniform vec4 uBeam;
+varying vec3 vBeamAt;
+varying vec3 vBeamEye;
+// In the beam's own frame: across and up it in half widths a metre out, and how far along it (m).
+vec3 beamFrame( vec3 p ) {
+	float c = cos( uBeam.w );
+	float s = sin( uBeam.w );
+	return vec3( p.x / uBeam.x, ( p.y * c + p.z * s ) / uBeam.y, p.y * s - p.z * c );
+}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        /* glsl */ `vec3 eye = beamFrame( vBeamEye );
+	vec3 look = beamFrame( vBeamAt ) - eye;
+	vec3 near = eye + look * clamp( - dot( eye.xy, look.xy ) / max( dot( look.xy, look.xy ), 1e-6 ), 0.0, 1.0 );
+	float q = length( near.xy ) / ( 0.97 * max( near.z, 0.3 ) );
+	float skirt = max( 1.0 - q * q, 0.0 );
+	float lit = 0.34 * skirt + 0.55 * skirt * exp( - 16.0 * q * q );
+	lit *= ( 1.0 - smoothstep( 0.6, 1.0, near.z / uBeam.z ) ) / ( 1.0 + near.z / 120.0 );
+	diffuseColor.rgb = vec3( 1.0, 0.96, 0.85 ) * pow( lit, 2.2 );`,
+      );
+  };
+  m.customProgramCacheKey = () => 'searchlight-beam';
+  return m;
+}
 
 /**
  * The searchlight: on a pedestal at the front of S-197's bridge, a finned drum on a yoke, its glass glowing when it is
- * on; a cone of light from it that stops where it meets the water (each ray is cut at the surface), brighter along its
- * core; and a soft lit patch where it lands. The prop's own frame turns with the beam's yaw (set by the view); the drum
+ * on; a cone of light from it that stops where it meets the water (each ray is cut at the surface); and a soft lit patch where it lands. The prop's own frame turns with the beam's yaw (set by the view); the drum
  * and the cone tilt with its pitch. Rewritten in place each frame: nothing allocated.
  */
 function buildBeam(g: THREE.Group): void {
@@ -676,10 +710,9 @@ function buildBeam(g: THREE.Group): void {
   face.name = 'face';
   drum.add(face);
   g.add(drum);
-  // The cone and its core: apex and rim vertices, rewritten each frame.
+  // The cone: apex and rim vertices, rewritten each frame.
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BEAM_VERTS * 3), 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(BEAM_VERTS * 3), 3));
   const cone = new THREE.Mesh(geo, T.beam);
   cone.name = 'cone';
   cone.frustumCulled = false;
@@ -705,15 +738,11 @@ function buildBeam(g: THREE.Group): void {
 }
 
 let BP: Float32Array = new Float32Array(0);
-let BC: Float32Array = new Float32Array(0);
 let BK = 0;
-function putBeam(x: number, y: number, z: number, r: number, g: number, b: number): void {
+function putBeam(x: number, y: number, z: number): void {
   BP[BK] = x;
   BP[BK + 1] = y;
   BP[BK + 2] = z;
-  BC[BK] = r;
-  BC[BK + 1] = g;
-  BC[BK + 2] = b;
   BK += 3;
 }
 const UPY = new THREE.Vector3(0, 1, 0);
@@ -771,50 +800,42 @@ function syncBeam(o: THREE.Object3D, d: Record<string, unknown>, camera: THREE.C
   // The lamp's height above the water: the prop sits at the lamp, and the water is at scene height 0.
   const lampY = Math.max(0.5, o.position.y);
   const pos = (cone.geometry.getAttribute('position') as THREE.BufferAttribute).array as Float32Array;
-  const col = (cone.geometry.getAttribute('color') as THREE.BufferAttribute).array as Float32Array;
   EUL.set(mid, 0, 0, 'YXZ');
   BP = pos;
-  BC = col;
   BK = 0;
   const put = putBeam;
   let hits = 0;
   let minZ = 0;
   let maxZ = -1e9;
   let maxX = 0;
-  for (const [scale, bright] of LAYERS) {
-    let px = 0;
-    let py = 0;
-    let pz = 0;
-    let pf = 1;
-    for (let i = 0; i <= RAYS; i++) {
-      const th = (i / RAYS) * Math.PI * 2;
-      DIR.set(Math.tan(half) * scale * Math.cos(th), Math.tan(vhalf) * scale * Math.sin(th), -1).normalize().applyEuler(EUL);
-      // Cut at the water.
-      let t = len;
-      if (DIR.y < -1e-3) t = Math.min(len, lampY / -DIR.y);
-      HIT.copy(DIR).multiplyScalar(t);
-      // Fainter where it reaches the water far off.
-      const f = Math.max(0.15, 1 - t / (len * 1.05));
-      if (scale === 1 && t < len) {
-        hits++;
-        minZ = Math.min(minZ, HIT.z);
-        maxZ = Math.max(maxZ, HIT.z);
-        maxX = Math.max(maxX, Math.abs(HIT.x));
-      }
-      if (i > 0 && BK + 9 <= pos.length) {
-        put(0, 0, 0, bright, bright * 0.95, bright * 0.8);
-        put(px, py, pz, bright * 0.25 * pf, bright * 0.24 * pf, bright * 0.2 * pf);
-        put(HIT.x, HIT.y, HIT.z, bright * 0.25 * f, bright * 0.24 * f, bright * 0.2 * f);
-      }
-      px = HIT.x;
-      py = HIT.y;
-      pz = HIT.z;
-      pf = f;
+  let px = 0;
+  let py = 0;
+  let pz = 0;
+  for (let i = 0; i <= RAYS; i++) {
+    const th = (i / RAYS) * Math.PI * 2;
+    DIR.set(Math.tan(half) * Math.cos(th), Math.tan(vhalf) * Math.sin(th), -1).normalize().applyEuler(EUL);
+    // Cut at the water.
+    let t = len;
+    if (DIR.y < -1e-3) t = Math.min(len, lampY / -DIR.y);
+    HIT.copy(DIR).multiplyScalar(t);
+    if (t < len) {
+      hits++;
+      minZ = Math.min(minZ, HIT.z);
+      maxZ = Math.max(maxZ, HIT.z);
+      maxX = Math.max(maxX, Math.abs(HIT.x));
     }
+    if (i > 0 && BK + 9 <= pos.length) {
+      put(0, 0, 0);
+      put(px, py, pz);
+      put(HIT.x, HIT.y, HIT.z);
+    }
+    px = HIT.x;
+    py = HIT.y;
+    pz = HIT.z;
   }
-  while (BK < pos.length) put(0, 0, 0, 0, 0, 0);
+  BEAM.uBeam.value.set(Math.tan(half), Math.tan(vhalf), 260, mid);
+  while (BK < pos.length) put(0, 0, 0);
   cone.geometry.getAttribute('position').needsUpdate = true;
-  cone.geometry.getAttribute('color').needsUpdate = true;
   // The patch: over the rays that reached the water, a little larger, brighter the nearer.
   if (hits > RAYS / 3) {
     patch.visible = true;
