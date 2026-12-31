@@ -3,6 +3,7 @@ import { Kit, place } from '../vessels';
 import { ensign, lettering } from '../traffic';
 import { shared } from '../dispose';
 import { cruiserGear } from './cruiserGear';
+import { WEAR, hullAttribute, hullPaint } from './cruiserWear';
 import { nearOnly } from './nearDetail';
 import {
   AFTER, BOATS, BREAKWATER, BREAK_Z, BRIDGE, CAPSTANS, CRANES, CRUISER, DECKHOUSE, DECK_EDGE, FOCSLE_Y, FUNNEL, FUNNELS, GALLEY_VENT, HALF_LENGTH, MAINMAST, MOUNT100, MOUNT37, MOUNTS_100,
@@ -25,8 +26,10 @@ import {
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** Navy grey paint, weathered: matt enough to take little of the sky's mirror (src/gull/view/finish.ts). */
-const PAINT = shared(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }));
+/** Navy grey paint, matt enough to take little of the sky's mirror (src/gull/view/finish.ts), with her plates and her wear in it (cruiserWear.ts). */
+const PAINT = shared(hullPaint({ roughness: 0.8, metalness: 0.05 }));
+/** (strakes) The far model's: the same grey, plain. */
+const FAR_PAINT = shared(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }));
 
 const C = {
   grey: 0x58636a,
@@ -127,8 +130,11 @@ function waterline(z: number): { half: number; z: number } {
 const BOOT_TOP = 0.5;
 const KEEL = -1.2;
 
-/** The shell from below the water to the deck edge, the decks and the bulkhead at the break. */
-function hullInto(kit: Kit, fine = true): void {
+/**
+ * The shell from below the water to the deck edge, the decks and the bulkhead at the break. Returns how many vertices are
+ * plating and how many the stem's and stern's faces: the first of the mesh, in that order (cruiserWear.ts `hullAttribute`).
+ */
+function hullInto(kit: Kit, fine = true): { shell: number; ends: number } {
   const side: number[] = [];
   const boot: number[] = [];
   const under: number[] = [];
@@ -160,21 +166,34 @@ function hullInto(kit: Kit, fine = true): void {
   };
   run(stations(-HALF_LENGTH, BREAK_Z, fine), (z) => deckAt(Math.min(z, BREAK_Z - 1e-6)));
   run(stations(BREAK_Z, HALF_LENGTH, fine), () => QUARTER_Y);
+  // (strakes) The stem's narrow face and the stern's, cut where the plating beside them is (at the keel, the water, the boot
+  // topping and the deck): one straight board from keel to deck stood clear of the shell, with the sky between the two.
+  const ends: number[] = [];
+  const toe: number[] = [];
+  for (const z of [-HALF_LENGTH, HALF_LENGTH]) {
+    const w = waterline(z);
+    const half = deckHalfAt(z);
+    const d = deckAt(z);
+    const out = V(0, 0, Math.sign(z));
+    const low = [V(-w.half * 0.96, KEEL, w.z), V(w.half * 0.96, KEEL, w.z)] as const;
+    const water = [V(-w.half, 0, w.z), V(w.half, 0, w.z)] as const;
+    const band = [at(w, half, z, d, BOOT_TOP, -1), at(w, half, z, d, BOOT_TOP, 1)] as const;
+    quad(under, low[0], low[1], water[1], water[0], out);
+    quad(toe, water[0], water[1], band[1], band[0], out);
+    quad(ends, band[0], band[1], V(half, d, z), V(-half, d, z), out);
+  }
   kit.add(geometryOf(side), PAINT, C.grey);
   kit.add(geometryOf(boot), PAINT, C.boot);
+  kit.add(geometryOf(ends), PAINT, C.grey);
+  kit.add(geometryOf(toe), PAINT, C.boot);
   kit.add(geometryOf(under), PAINT, C.under);
   kit.add(geometryOf(deck), PAINT, C.deck);
-  // The stem's narrow face, the stern's, and the bulkhead where the forecastle steps down to the quarterdeck.
-  const ends: number[] = [];
-  const stem = waterline(-HALF_LENGTH);
-  const h0 = deckHalfAt(-HALF_LENGTH);
-  quad(ends, V(-stem.half, KEEL, stem.z), V(stem.half, KEEL, stem.z), V(h0, deckAt(-HALF_LENGTH), -HALF_LENGTH), V(-h0, deckAt(-HALF_LENGTH), -HALF_LENGTH), V(0, 0, -1));
-  const stern = waterline(HALF_LENGTH);
-  const h1 = deckHalfAt(HALF_LENGTH);
-  quad(ends, V(-stern.half, KEEL, stern.z), V(stern.half, KEEL, stern.z), V(h1, QUARTER_Y, HALF_LENGTH), V(-h1, QUARTER_Y, HALF_LENGTH), V(0, 0, 1));
+  // The bulkhead where the forecastle steps down to the quarterdeck.
+  const bulkhead: number[] = [];
   const hb = deckHalfAt(BREAK_Z);
-  quad(ends, V(-hb, QUARTER_Y, BREAK_Z), V(hb, QUARTER_Y, BREAK_Z), V(hb, FOCSLE_Y, BREAK_Z), V(-hb, FOCSLE_Y, BREAK_Z), V(0, 0, 1));
-  kit.add(geometryOf(ends), PAINT, C.grey);
+  quad(bulkhead, V(-hb, QUARTER_Y, BREAK_Z), V(hb, QUARTER_Y, BREAK_Z), V(hb, FOCSLE_Y, BREAK_Z), V(-hb, FOCSLE_Y, BREAK_Z), V(0, 0, 1));
+  kit.add(geometryOf(bulkhead), PAINT, C.grey);
+  return { shell: (side.length + boot.length) / 3, ends: (ends.length + toe.length) / 3 };
 }
 
 /** A point on the shell's outside at (z, height y), one side (+1 starboard), and the way the shell faces there. */
@@ -364,7 +383,12 @@ function farModel(): THREE.Object3D {
   }
   // The funnels' black tops.
   for (const f of FUNNELS) box(kit, -FUNNEL.x + 0.05, FUNNEL.x - 0.05, f.z - FUNNEL.half + FUNNEL.rake - 0.05, f.z + FUNNEL.half + FUNNEL.rake + 0.05, f.top - FUNNEL.cap, f.top + 0.02, C.black);
-  return kit.build('cruiser-far');
+  // (strakes) Too far to see a plate: plain paint, and what it cost before (D701).
+  const far = kit.build('cruiser-far');
+  far.traverse((o) => {
+    if (o instanceof THREE.Mesh && o.material === PAINT) o.material = FAR_PAINT;
+  });
+  return far;
 }
 
 /**
@@ -377,7 +401,7 @@ export function cruiser1967(): THREE.Group {
   const kit = new Kit();
   // (airnavy) What her gear is painted with (cruiserGear.ts): her own grey, so that it goes in her one mesh.
   kit.paint = PAINT;
-  hullInto(kit);
+  const hull = hullInto(kit);
   const D = FOCSLE_Y;
 
   // ---- the superstructure
@@ -525,26 +549,12 @@ export function cruiser1967(): THREE.Group {
   // The anchor cables along the forecastle, the anchors in their hawse pipes and the stem's star.
   for (const s of [-1, 1]) {
     rod(kit, V(s * 2.2, deckAt(-89) + 0.15, -89), V(s * 2.6, deckAt(-98) + 0.15, -98), 0.11, C.black, 5);
-    const h = shell(-97, deckAt(-97) - 2.3, s);
+    const h = shell(WEAR.hawse, deckAt(WEAR.hawse) - 2.3, s);
     kit.add(new THREE.BoxGeometry(1.3, 1.5, 0.35), PAINT, C.black, place(h.p.x + s * 0.12, h.p.y, h.p.z, h.yaw));
     const st = shell(-100.5, deckAt(-100.5) - 1.4, s);
     kit.add(star(0.85), PAINT, C.red, place(st.p.x + s * 0.05, st.p.y, st.p.z, st.yaw, st.tilt));
   }
-  // The scuttles: two rows along the forecastle's side, one along the quarterdeck's.
-  for (const s of [-1, 1]) {
-    for (let z = -88; z <= 100; z += 3.2) {
-      const rows = z < BREAK_Z ? [2.3, 4.5] : [2.2];
-      for (const y of rows) {
-        const h = shell(z, y, s);
-        kit.add(new THREE.CircleGeometry(0.17, 6), PAINT, C.glass, place(h.p.x + s * 0.04, h.p.y, h.p.z, h.yaw, h.tilt));
-      }
-    }
-    // Rust weeping from the hawse and the scuppers.
-    for (const z of [-97, -60, -18, 22, 70]) {
-      const h = shell(z, 1.9, s);
-      kit.add(new THREE.PlaneGeometry(0.35, 2.6), PAINT, C.rust, place(h.p.x + s * 0.05, h.p.y, h.p.z, h.yaw, h.tilt));
-    }
-  }
+  // (strakes) Her scuttles, her scuppers and the rust under them are in her paint (cruiserWear.ts).
   // The guard rails round both decks, and down the break's ladders.
   for (const s of [-1, 1]) {
     const fo: THREE.Vector3[] = [];
@@ -595,7 +605,11 @@ export function cruiser1967(): THREE.Group {
   // (airnavy) Her fine gear, drawing only, near to only.
   kit.flat = true;
   kit.drawing(() => cruiserGear(kit, shell));
-  near.add(nearOnly(kit.build('cruiser'), CRUISER_GEAR_M));
+  const built = kit.build('cruiser');
+  built.traverse((o) => {
+    if (o instanceof THREE.Mesh && o.material === PAINT) hullAttribute(o.geometry as THREE.BufferGeometry, hull.shell, hull.ends);
+  });
+  near.add(nearOnly(built, CRUISER_GEAR_M));
 
   // ---- her number on her bows, her name on her quarters (no canvas, in tests: nothing drawn)
   for (const s of [-1, 1]) {

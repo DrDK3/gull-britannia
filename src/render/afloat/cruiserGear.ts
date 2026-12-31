@@ -9,8 +9,7 @@ import {
 
 /**
  * Gull Britannia: (airnavy) what is seen of the cruiser from her own deck, a bridge wing or the air close by, and no
- * further (cruiser1967.ts puts it in `Kit.drawing` and draws it within CRUISER_GEAR_M of her middle): the plating of
- * her side with rims to her scuttles, anchors, draught marks, bitts and fairleads, the turrets' hatches, sights, rungs
+ * further (cruiser1967.ts puts it in `Kit.drawing` and draws it within CRUISER_GEAR_M of her middle): her anchors, draught marks, bitts and fairleads, the turrets' hatches, sights, rungs
  * and pleated blast bags, the lighter guns' doors, shields and sights, windows round the pilot house, rails round
  * every platform, the radars as lattices and dishes with ribs, the funnels' cages and rungs, the boats' gunwales and
  * lashings, floats on the deckhouse, signal halyards. Nothing of it is solid, and nothing of it stands in a way that
@@ -19,7 +18,6 @@ import {
 type ShellAt = (z: number, y: number, s: number) => { p: THREE.Vector3; yaw: number; tilt: number };
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const LINE = 0x4d575e;
 const LIGHT = 0x6c777e;
 const DARK = 0x363e43;
 const IRON = 0x1c1e20;
@@ -27,41 +25,9 @@ const CANVAS = 0x8a8872;
 const FLOAT = 0x9a4a2e;
 const WHITE = 0xdedcd2;
 
-/** The way the shell faces at a point of it. */
-const facing = (h: { yaw: number; tilt: number }): THREE.Vector3 => V(0, 0, 1).applyEuler(new THREE.Euler(h.tilt, h.yaw, 0, 'YXZ'));
-
-/** Her side: strakes and butts a hand wide, rims to the scuttles, the anchors, the marks at stem and stern. */
+/** Her side: the anchors, and the marks at stem and stern. (Her plates and her scuttles are in her paint: cruiserWear.ts.) */
 function side(kit: Kit, shell: ShellAt): void {
-  const pos: number[] = [];
-  const at = (z: number, y: number, s: number) => {
-    const h = shell(z, y, s);
-    return h.p.addScaledVector(facing(h), 0.03);
-  };
-  const strip = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, s: number) => {
-    const q = s > 0 ? [a, c, b, a, d, c] : [a, b, c, a, c, d];
-    for (const p of q) pos.push(p.x, p.y, p.z);
-  };
-  const w = 0.022;
   for (const s of [-1, 1]) {
-    for (const y of [1.5, 3.1, 5.1]) for (let z = -100; z < 102; z += 6) {
-      if (z + 6 > BREAK_Z && y > QUARTER_Y - 0.3) continue;
-      strip(at(z, y - w, s), at(z + 6, y - w, s), at(z + 6, y + w, s), at(z, y + w, s), s);
-    }
-    for (let k = 0, z = -98; z < 102; z += 4, k++) {
-      const top = z < BREAK_Z ? deckAt(z) - 0.2 : QUARTER_Y - 0.2;
-      const [y0, y1] = k % 2 ? [0.6, 3.1] : [1.5, Math.min(top, 5.1)];
-      strip(at(z - w, y0, s), at(z + w, y0, s), at(z + w, y1, s), at(z - w, y1, s), s);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  kit.add(g, VMAT.paint, LINE);
-  for (const s of [-1, 1]) {
-    for (let z = -88; z <= 100; z += 3.2) for (const y of z < BREAK_Z ? [2.3, 4.5] : [2.2]) {
-      const h = shell(z, y, s);
-      kit.add(new THREE.RingGeometry(0.17, 0.25, 8), VMAT.paint, LIGHT, place(h.p.x + s * 0.05, h.p.y, h.p.z, h.yaw, h.tilt));
-    }
     // The anchor in its recess: a ring to the hawse, shank, crown, flukes.
     const h = shell(-97, deckAt(-97) - 2.3, s);
     const m = place(h.p.x + s * 0.32, h.p.y, h.p.z, h.yaw, h.tilt);
