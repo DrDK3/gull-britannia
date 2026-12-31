@@ -178,25 +178,31 @@ vec2 hullBump = vec2(0.0); // along her, and up
     c *= 1.0 + grey * (0.13 * tone + 0.22 * (broad.r - 0.5));
     // Touched up: part of a plate in another mixing of the grey, rolled on, its ends ragged.
     float t1 = hullChance(i * 3.0 + 1.0, k * 5.0 + s1);
+    if (t1 > 0.58 && grey > 0.0) {
     float t2 = fract(t1 * 9.0);
     float mid = ${f(W.plate)} * (0.25 + 0.5 * t2);
     float wide = 0.7 + 1.9 * fract(t1 * 23.0);
     float rag = 0.12 * (runs.r - 0.5) + 0.05 * (broad.a - 0.5);
-    float patchy = step(0.58, t1) * smoothstep(-0.03 - wz, 0.03 + wz, wide - abs(g - mid) + rag)
+    float patchy = smoothstep(-0.03 - wz, 0.03 + wz, wide - abs(g - mid) + rag)
       * smoothstep(-0.02, 0.05 + wy, h - 0.1 * t2 + rag) * smoothstep(-0.02, 0.05 + wy, ${f(W.strake)} * (0.55 + 0.6 * t2) - h + rag);
     c = mix(c, c * (t2 > 0.45 ? vec3(1.24, 1.27, 1.30) : vec3(0.76, 0.79, 0.84)), patchy * grey * 0.85);
+    }
     // The lap: a hair of dark at the edge, its shade on the plate below, the light it takes above.
+    if (abs(up) < 0.3 + wy) {
     float lap = hullLine(up, 0.009, wy);
     float near = clamp(1.0 - wy / 0.09, 0.0, 1.0);
     c *= 1.0 - grey * (0.5 * lap + near * (up < 0.0 ? 0.24 * exp(up / 0.055) : -0.13 * exp(-up / 0.04)));
     hullBump.y += grey * near * (up < 0.0 ? -0.10 * exp(up / 0.05) : 0.16 * exp(-up / 0.03));
-    // The butts' welds, a bead proud of the plate; rivets along the lap, near to only.
+    // Rivets along it, near to only.
+    if (wz < 0.03 && wy < 0.03) {
+      float rr = length(vec2((fract(along / 0.11) - 0.5) * 0.11, up - 0.055));
+      float seen = (1.0 - wz / 0.03) * (1.0 - wy / 0.03);
+      c *= 1.0 + grey * seen * smoothstep(0.018 + wy, 0.012, rr) * (0.35 * clamp((up - 0.055) / 0.014, -1.0, 1.0) - 0.06);
+    }
+    }
+    // The butts' welds, a bead proud of the plate.
     float gb = g < ${f(W.plate / 2)} ? g : g - ${f(W.plate)};
     c *= 1.0 - grey * (0.30 * hullLine(gb, 0.011, wz) - 0.10 * hullLine(gb - 0.024, 0.011, wz));
-    float rv = (fract(along / 0.11) - 0.5) * 0.11;
-    float rr = length(vec2(rv, up - 0.055));
-    float seen = clamp(1.0 - wz / 0.03, 0.0, 1.0) * clamp(1.0 - wy / 0.03, 0.0, 1.0);
-    c *= 1.0 + grey * seen * smoothstep(0.018 + wy, 0.012, rr) * (0.35 * clamp((up - 0.055) / 0.014, -1.0, 1.0) - 0.06);
     // Plating drawn in between her frames: the light finds it when it is low.
     float fr = along * ${f((Math.PI * 2) / W.frame)};
     float seenF = clamp(1.0 - wz / ${f(W.frame * 0.4)}, 0.0, 1.0) * (0.4 + broad.g);
@@ -212,14 +218,17 @@ vec2 hullBump = vec2(0.0); // along her, and up
     float c1 = hullChance(bay, s1 * 3.0);
     float d1 = fract(bay * ${f(G3)} + s1 * 0.29);
     float sx = along - (bay + 0.2 + 0.6 * c1) * ${f(W.bay)} + 0.05 * (broad.g - 0.5) * under;
+    float rust = 0.0;
+    if (abs(sx) < 1.6 + wz) {
     float force = max(0.0, d1 - 0.22) / 0.78;
     float down = (under - ${f(W.scupper)}) / (1.1 + 4.2 * fract(c1 * 7.0 + d1));
     float girth = (0.06 + 0.13 * fract(d1 * 5.0 + c1)) * (0.45 + 0.9 * clamp(down, 0.0, 1.0)) + 0.5 * wz;
     float run = exp(-sx * sx / (girth * girth)) * step(0.0, down) * (1.0 - smoothstep(0.15, 1.0, down));
     float wide2 = girth * 3.2;
     float stain = exp(-sx * sx / (wide2 * wide2)) * step(0.0, down) * (1.0 - smoothstep(0.3, 1.25, down));
-    float rust = force * run * (0.45 + 0.75 * runs.g);
+    rust = force * run * (0.45 + 0.75 * runs.g);
     c *= 1.0 - 0.34 * stain * (0.35 + 0.65 * runs.r);
+    }
     // ---- her scuttles: glass in a rim, an eyebrow over it, one in six with its deadlight down, and each its weep
     float sn = floor((along - ${f(W.scuttle0)}) / ${f(W.scuttleEvery)} + 0.5);
     float inRow = step(-0.5, sn) * step(sn, ${f(Math.round((W.scuttle1 - W.scuttle0) / W.scuttleEvery))});
@@ -230,25 +239,36 @@ vec2 hullBump = vec2(0.0); // along her, and up
     float dy = y - r0;
     float r = length(vec2(dz, dy));
     float wr = max(wz, wy);
-    float disc = inRow * (1.0 - smoothstep(${f(W.rim)} - 0.5 * wr, ${f(W.rim)} + 0.5 * wr, r));
-    float pane = inRow * (1.0 - smoothstep(${f(W.glass)} - 0.5 * wr, ${f(W.glass)} + 0.5 * wr, r));
-    float lid = step(fract(sn * ${f(G3)} + rowN * 0.41 + s1 * 0.23), ${f(W.shut)});
-    float weep = inRow * exp(-dz * dz / (0.006 + 0.25 * wz * wz)) * step(dy, -0.18) * exp((dy + 0.2) / 0.8);
+    float disc = 0.0;
+    float pane = 0.0;
+    float rim = 0.0;
+    float lid = 0.0;
+    float lit = 0.0;
+    if (inRow > 0.5 && abs(dz) < 0.34 + 2.0 * wz) {
+    disc = (1.0 - smoothstep(${f(W.rim)} - 0.5 * wr, ${f(W.rim)} + 0.5 * wr, r));
+    pane = (1.0 - smoothstep(${f(W.glass)} - 0.5 * wr, ${f(W.glass)} + 0.5 * wr, r));
+    lid = step(fract(sn * ${f(G3)} + rowN * 0.41 + s1 * 0.23), ${f(W.shut)});
+    float weep = exp(-dz * dz / (0.006 + 0.25 * wz * wz)) * step(dy, -0.18) * exp((dy + 0.2) / 0.8);
     float wet1 = fract(sn * ${f(G1)} + rowN * 0.33 + s1 * 0.5);
     rust = max(rust, weep * wet1 * wet1 * (0.25 + 0.7 * runs.g));
     c *= 1.0 - 0.3 * weep * runs.r;
-    float brow = inRow * hullLine(r - 0.285, 0.014, wr) * smoothstep(0.02, 0.12, dy);
-    float lit = clamp(dy / ${f(W.rim)}, -1.0, 1.0);
-    c *= 1.0 - 0.34 * brow - 0.3 * inRow * (1.0 - disc) * exp(-max(0.0, r - ${f(W.rim)}) / 0.04) * smoothstep(0.1, -0.15, dy);
+    float brow = hullLine(r - 0.285, 0.014, wr) * smoothstep(0.02, 0.12, dy);
+    lit = clamp(dy / ${f(W.rim)}, -1.0, 1.0);
+    c *= 1.0 - 0.34 * brow - 0.3 * (1.0 - disc) * exp(-max(0.0, r - ${f(W.rim)}) / 0.04) * smoothstep(0.1, -0.15, dy);
+    rim = hullLine(r - ${f(W.glass)}, 0.010, wr);
+    }
     // ---- the hawse pipe: where the cable has rubbed her bright, and what has come down from it
     float hx = along - ${f(W.hawse)} - 0.16 * (under - ${f(W.hawseUnder)});
     float hy = under - ${f(W.hawseUnder)};
+    if (hy > 0.2 && abs(hx) < 2.6) {
     float hawse = exp(-hx * hx / (0.22 + 0.10 * max(hy, 0.0))) * smoothstep(0.2, 1.6, hy) * (0.55 + 0.45 * smoothstep(9.0, 2.0, hy));
     rust = max(rust, hawse * smoothstep(0.25, 0.8, runs.g * 0.75 + broad.g * 0.35) * 0.95);
+    }
     // Rust breaks out along a lap here and there, and at the topping's edge.
-    float edgeRust = (hullLine(up + 0.02, 0.03, wy) + 0.7 * hullLine(y - ${f(W.boot + 0.04)}, 0.05, wy)) * smoothstep(0.80, 1.0, broad.g + 0.35 * (runs.r - 0.5));
-    rust = clamp(max(rust, 0.55 * edgeRust), 0.0, 1.0);
-    c = mix(c, mix(vec3(0.165, 0.068, 0.028), vec3(0.075, 0.031, 0.016), runs.a * 0.7 + 0.3 * rust), 0.86 * rust * mix(0.4, 1.0, grey));
+    float broken = smoothstep(0.80, 1.0, broad.g + 0.35 * (runs.r - 0.5));
+    if (broken > 0.0) rust = max(rust, 0.55 * broken * min(1.0, hullLine(up + 0.02, 0.03, wy) + 0.7 * hullLine(y - ${f(W.boot + 0.04)}, 0.05, wy)));
+    rust = clamp(rust, 0.0, 1.0);
+    if (rust > 0.0) c = mix(c, mix(vec3(0.165, 0.068, 0.028), vec3(0.075, 0.031, 0.016), runs.a * 0.7 + 0.3 * rust), 0.86 * rust * mix(0.4, 1.0, grey));
     hullRough += 0.12 * rust;
     // The hole itself, and the scuttle over all that runs behind it.
     c = mix(c, vec3(0.012), hullLine(length(vec2(sx * 0.6, under - ${f(W.scupper)})), 0.055, wr) * grey);
@@ -256,7 +276,7 @@ vec2 hullBump = vec2(0.0); // along her, and up
     vec3 glassC = mix(rimC * 0.9, vec3(0.010, 0.014, 0.018) * (1.0 + 1.6 * (0.5 - 0.5 * lit)), 1.0 - lid);
     c = mix(c, rimC, disc);
     c = mix(c, glassC, pane);
-    c *= 1.0 - 0.55 * inRow * hullLine(r - ${f(W.glass)}, 0.010, wr);
+    c *= 1.0 - 0.55 * rim;
     hullRough -= 0.55 * pane * (1.0 - lid);
     hullBump += disc * (1.0 - pane) * vec2(dz, dy) * 1.6;
   } else {
@@ -306,6 +326,6 @@ export function hullPaint(opts: THREE.MeshStandardMaterialParameters): THREE.Mes
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp( roughnessFactor + hullRough, 0.12, 1.0 );')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize( normal + vAft * hullBump.x + ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz * hullBump.y );');
   };
-  m.customProgramCacheKey = () => 'cruiser-wear-v1';
+  m.customProgramCacheKey = () => 'cruiser-wear-v2';
   return m;
 }
