@@ -545,6 +545,9 @@ export function shipLadder(p: Prop): THREE.Group {
   // The davit over its foot, from her deck edge, and the fall to a bridle on the grating's frame.
   const dz = z1 + 0.3;
   line(q, [[out / 2 + 0.3, top - 0.55, dz], [out / 2 + 0.02, top - 0.3, dz], [out / 2 - 0.02, top + 1.3, dz], [out / 2 - 0.25, top + 1.75, dz], [0, top + 1.9, dz]], 0.05, WHITE, 7);
+  // Its socket, bolted to her side under the deck's edge, and a stay to the edge itself.
+  q.box(0.3, 0.6, 0.34, out / 2 + 0.08, top - 0.42, dz, GREY).box(0.16, 0.07, 0.2, out / 2, top - 0.1, dz, IRON).box(0.16, 0.07, 0.2, out / 2, top - 0.66, dz, IRON);
+  line(q, [[out / 2 - 0.02, top + 1.0, dz], [out / 2 + 0.1, top + 0.02, dz + 0.7]], 0.02, WHITE, 5);
   line(q, [[0, top + 1.88, dz], [0, foot + 1.5, dz]], 0.014, 0x55585a, 4);
   for (const s of [-1, 1]) line(q, [[0, foot + 1.5, dz], [s * (out / 2 - 0.03), foot - 0.02, dz]], 0.014, 0x55585a, 4);
   q.box(0.07, 0.18, 0.09, 0, top + 1.72, dz, 0x5a4a32).box(0.07, 0.18, 0.09, 0, foot + 1.55, dz, 0x5a4a32);
