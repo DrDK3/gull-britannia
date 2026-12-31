@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import { Pile, lettering, mix, speck, sweep, type P3 } from '../../render/period/smallShapes';
+import { craftAttribute, hullPaint } from '../../render/afloat/cruiserWear';
 import { RAFT } from '../game/exercise';
 import type { Prop } from '../game/mission';
 
@@ -21,7 +22,7 @@ const LEATHER = 0x7e2a24;
 const BRASS = 0xb08a42;
 const RED = 0xb3261e;
 
-const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0 });
+const material = hullPaint({ roughness: 0.88, metalness: 0 }); // (strakes) the cruiser's program: weather, weed, wet
 const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
 
 /** A square leg from the deck to the seat, turned in two places. */
@@ -103,7 +104,7 @@ export function examRaft(p: Prop): THREE.Group {
   }), () => 0.018, 5), ROPE);
 
   const g = new THREE.Group();
-  const m = new THREE.Mesh(q.build(), material);
+  const m = new THREE.Mesh(craftAttribute(q.build(), 5), material);
   m.castShadow = m.receiveShadow = true;
   g.add(m, flag(Number(p.data?.flagTo ?? 0)));
   return g;

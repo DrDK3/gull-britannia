@@ -47,7 +47,7 @@ export const WEAR = {
 } as const;
 
 /** What a vertex of her paint belongs to (`aHull.x`). */
-export const HULL_KIND = { other: 0, port: 1, starboard: 2, funnel: 3 } as const;
+export const HULL_KIND = { other: 0, port: 1, starboard: 2, funnel: 3, craft: 4 } as const;
 
 const G1 = 0.75487767;
 const G2 = 0.56984029;
@@ -101,7 +101,7 @@ export function hullAttribute(g: THREE.BufferGeometry, shell: number, ends: numb
       if (mid < 0) under = deckAt(z) - y;
     } else if (i < shell + ends) {
       kind = HULL_KIND.port;
-      along = z < 0 ? -HALF_LENGTH - 0.5 + x : HALF_LENGTH + 12 + x;
+      along = z < 0 ? -HALF_LENGTH - 3 + x : HALF_LENGTH + 12 + x;
       under = deckAt(z < 0 ? -HALF_LENGTH : HALF_LENGTH) - y;
     } else if (y > FUNNEL.casingTop - 0.01 && Math.abs(x) < FUNNEL.x + 0.1) {
       const f = FUNNELS.find((q) => Math.abs(z - q.z - FUNNEL.rake / 2) < FUNNEL.half + 0.6 && y < q.top + 0.01);
@@ -113,6 +113,19 @@ export function hullAttribute(g: THREE.BufferGeometry, shell: number, ends: numb
     a.set([kind, along, under, n.getY(i)], i * 4);
   }
   g.setAttribute('aHull', new THREE.BufferAttribute(a, 4));
+}
+
+/**
+ * The craft and the gear in her lane (src/gull/view/m7craft.ts, m7props.ts, examRaft.ts) are painted with the same program:
+ * weather on wood and canvas, and weed and a wet line where they float. `off` sets two of a kind apart (m).
+ */
+export function craftAttribute(g: THREE.BufferGeometry, off = 0): THREE.BufferGeometry {
+  const p = g.getAttribute('position');
+  const n = g.getAttribute('normal');
+  const a = new Float32Array(p.count * 4);
+  for (let i = 0; i < p.count; i++) a.set([HULL_KIND.craft, p.getZ(i) + p.getX(i) + off, 0, n.getY(i)], i * 4);
+  g.setAttribute('aHull', new THREE.BufferAttribute(a, 4));
+  return g;
 }
 
 const f = (x: number) => x.toFixed(5);
@@ -162,7 +175,7 @@ vec2 hullBump = vec2(0.0); // along her, and up
     float g = (len - i) * ${f(W.plate)};
     float tone = hullChance(i, k + s1 * 11.0) * 2.0 - 1.0;
     float grey = smoothstep(${f(W.boot - 0.01)}, ${f(W.boot + 0.01)}, y);
-    c *= 1.0 + grey * (0.085 * tone + 0.26 * (broad.r - 0.5));
+    c *= 1.0 + grey * (0.13 * tone + 0.22 * (broad.r - 0.5));
     // Touched up: part of a plate in another mixing of the grey, rolled on, its ends ragged.
     float t1 = hullChance(i * 3.0 + 1.0, k * 5.0 + s1);
     float t2 = fract(t1 * 9.0);
@@ -187,11 +200,11 @@ vec2 hullBump = vec2(0.0); // along her, and up
     // Plating drawn in between her frames: the light finds it when it is low.
     float fr = along * ${f((Math.PI * 2) / W.frame)};
     float seenF = clamp(1.0 - wz / ${f(W.frame * 0.4)}, 0.0, 1.0) * (0.4 + broad.g);
-    hullBump.x += grey * seenF * 0.045 * sin(fr);
+    hullBump.x += grey * seenF * 0.085 * sin(fr);
     hullBump.y += grey * 0.05 * (h / ${f(W.strake)} - 0.5);
     c *= 1.0 + grey * seenF * 0.035 * cos(fr);
     // ---- dirt from the deck's edge down, and salt on her bows
-    c *= 1.0 - grey * 0.42 * dirt * (0.35 + 0.65 * exp(-under / 1.6)) * (0.4 + 1.2 * broad.g);
+    c *= 1.0 - grey * 0.34 * dirt * (0.12 + 0.88 * exp(-under / 1.1)) * (0.4 + 1.2 * broad.g);
     float salt = smoothstep(-52.0, -100.0, along) * smoothstep(5.5, 0.6, y) * smoothstep(0.35, 0.9, runs.r * 0.6 + broad.g * 0.5);
     c = mix(c, vec3(0.30, 0.32, 0.32), 0.42 * salt * grey);
     // ---- the scuppers, and what has run from them
@@ -233,9 +246,9 @@ vec2 hullBump = vec2(0.0); // along her, and up
     float hawse = exp(-hx * hx / (0.22 + 0.10 * max(hy, 0.0))) * smoothstep(0.2, 1.6, hy) * (0.55 + 0.45 * smoothstep(9.0, 2.0, hy));
     rust = max(rust, hawse * smoothstep(0.25, 0.8, runs.g * 0.75 + broad.g * 0.35) * 0.95);
     // Rust breaks out along a lap here and there, and at the topping's edge.
-    float edgeRust = (hullLine(up + 0.02, 0.03, wy) + 0.7 * hullLine(y - ${f(W.boot + 0.04)}, 0.05, wy)) * smoothstep(0.72, 0.95, broad.g + 0.25 * (runs.r - 0.5));
-    rust = clamp(max(rust, 0.75 * edgeRust), 0.0, 1.0);
-    c = mix(c, mix(vec3(0.20, 0.068, 0.022), vec3(0.085, 0.030, 0.014), runs.a * 0.7 + 0.3 * rust), 0.86 * rust * mix(0.4, 1.0, grey));
+    float edgeRust = (hullLine(up + 0.02, 0.03, wy) + 0.7 * hullLine(y - ${f(W.boot + 0.04)}, 0.05, wy)) * smoothstep(0.80, 1.0, broad.g + 0.35 * (runs.r - 0.5));
+    rust = clamp(max(rust, 0.55 * edgeRust), 0.0, 1.0);
+    c = mix(c, mix(vec3(0.165, 0.068, 0.028), vec3(0.075, 0.031, 0.016), runs.a * 0.7 + 0.3 * rust), 0.86 * rust * mix(0.4, 1.0, grey));
     hullRough += 0.12 * rust;
     // The hole itself, and the scuttle over all that runs behind it.
     c = mix(c, vec3(0.012), hullLine(length(vec2(sx * 0.6, under - ${f(W.scupper)})), 0.055, wr) * grey);
@@ -246,29 +259,35 @@ vec2 hullBump = vec2(0.0); // along her, and up
     c *= 1.0 - 0.55 * inRow * hullLine(r - ${f(W.glass)}, 0.010, wr);
     hullRough -= 0.55 * pane * (1.0 - lid);
     hullBump += disc * (1.0 - pane) * vec2(dz, dy) * 1.6;
+  } else {
+    // Everything over her decks: the same grey, less looked at. A funnel is burnt brown under its cap.
+    c *= 1.0 + 0.24 * (broad.r - 0.5) - 0.30 * dirt * (0.3 + broad.g);
+    float spot = step(vHull.x, 3.5) * upright * smoothstep(0.86, 0.97, runs.g) * smoothstep(0.55, 0.8, broad.g);
+    c = mix(c, vec3(0.13, 0.055, 0.025), 0.45 * spot);
+    if (vHull.x > 3.5) {
+      // Wood, rope and canvas in the lane: bleached on top, creased and stained down the sides.
+      c *= 1.0 + 0.5 * (runs.a - 0.5) * clamp(1.0 - wz / 0.02, 0.0, 1.0) + 0.17 * (broad.g - 0.5);
+      hullBump += upright * vec2(runs.r - 0.5, broad.g - 0.5) * 0.3;
+    } else if (vHull.x > 2.5) {
+      float below = under - ${f(FUNNEL.cap)};
+      float heat = step(0.0, below) * exp(-below / 1.3) * (0.55 + 0.7 * runs.r);
+      c = mix(c, vec3(0.055, 0.042, 0.033), clamp(0.8 * heat, 0.0, 0.9));
+      c *= 1.0 - 0.35 * smoothstep(0.45, 0.9, runs.g) * exp(-max(below, 0.0) / 4.0);
+    }
+  }
+  if (vHull.x > 0.5 && vHull.x != 3.0 && y < 1.3 && upright > 0.02) {
     // ---- the water: scum where it has stood, weed, and the wet
     float swell = broad.r * 0.6 + runs.r * 0.4;
     float wetTop = ${f(W.wetLow)} + ${f(W.wetHigh - W.wetLow)} * swell;
     float scum = smoothstep(1.25, 0.5, y) * (1.0 - smoothstep(0.0, 0.05, 0.5 - y)) * (0.35 + 0.65 * runs.r);
     c = mix(c, vec3(0.060, 0.062, 0.046), 0.5 * scum);
-    float topping = 1.0 - grey;
+    float topping = 1.0 - smoothstep(${f(W.boot - 0.01)}, ${f(W.boot + 0.01)}, y);
     c = mix(c, vec3(0.075, 0.075, 0.066), topping * 0.55 * smoothstep(0.35, 0.8, broad.g) * smoothstep(wetTop, wetTop + 0.12, y));
     float weed = topping * smoothstep(wetTop + 0.05 + 0.14 * runs.g, wetTop - 0.10, y);
     c = mix(c, mix(vec3(0.030, 0.052, 0.012), vec3(0.062, 0.078, 0.018), runs.a), weed * (0.45 + 0.5 * smoothstep(0.3, 0.7, broad.g)));
     float wet = smoothstep(wetTop + 0.02 + wy, wetTop - 0.02, y);
     c *= 1.0 - 0.42 * wet;
     hullRough -= 0.5 * wet;
-  } else {
-    // Everything over her decks: the same grey, less looked at. A funnel is burnt brown under its cap.
-    c *= 1.0 + 0.24 * (broad.r - 0.5) - 0.30 * dirt * (0.3 + broad.g);
-    float spot = upright * smoothstep(0.86, 0.97, runs.g) * smoothstep(0.55, 0.8, broad.g);
-    c = mix(c, vec3(0.13, 0.055, 0.025), 0.45 * spot);
-    if (vHull.x > 2.5) {
-      float below = under - ${f(FUNNEL.cap)};
-      float heat = step(0.0, below) * exp(-below / 1.3) * (0.55 + 0.7 * runs.r);
-      c = mix(c, vec3(0.055, 0.042, 0.033), clamp(0.8 * heat, 0.0, 0.9));
-      c *= 1.0 - 0.35 * smoothstep(0.45, 0.9, runs.g) * exp(-max(below, 0.0) / 4.0);
-    }
   }
   diffuseColor.rgb = max(c, vec3(0.0));
 }

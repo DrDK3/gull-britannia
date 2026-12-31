@@ -550,7 +550,8 @@ export function cruiser1967(): THREE.Group {
   for (const s of [-1, 1]) {
     rod(kit, V(s * 2.2, deckAt(-89) + 0.15, -89), V(s * 2.6, deckAt(-98) + 0.15, -98), 0.11, C.black, 5);
     const h = shell(WEAR.hawse, deckAt(WEAR.hawse) - 2.3, s);
-    kit.add(new THREE.BoxGeometry(1.3, 1.5, 0.35), PAINT, C.black, place(h.p.x + s * 0.12, h.p.y, h.p.z, h.yaw));
+    // (strakes) The pipe's mouth; its bolster and the anchor in it are her gear's (cruiserGear.ts).
+    kit.add(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 16).rotateX(Math.PI / 2), PAINT, C.black, place(h.p.x, h.p.y, h.p.z, h.yaw, h.tilt).multiply(place(0, 0.6, 0.02)));
     const st = shell(-100.5, deckAt(-100.5) - 1.4, s);
     kit.add(star(0.85), PAINT, C.red, place(st.p.x + s * 0.05, st.p.y, st.p.z, st.yaw, st.tilt));
   }

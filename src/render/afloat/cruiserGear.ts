@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { VMAT, place, type Kit } from '../vessels';
+import { WEAR } from './cruiserWear';
 import { bitts, coil, fairlead } from './deckGear';
 import { door, drum, halyard, hatch, latticeAerial, lifeFloat, locker, scuttle, signalLamp, wire } from './warGear';
 import {
@@ -21,6 +22,8 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const LIGHT = 0x6c777e;
 const DARK = 0x363e43;
 const IRON = 0x1c1e20;
+/** An anchor: painted once, landed on often. */
+const CAST = 0x3b3d3c;
 const CANVAS = 0x8a8872;
 const FLOAT = 0x9a4a2e;
 const WHITE = 0xdedcd2;
@@ -28,14 +31,20 @@ const WHITE = 0xdedcd2;
 /** Her side: the anchors, and the marks at stem and stern. (Her plates and her scuttles are in her paint: cruiserWear.ts.) */
 function side(kit: Kit, shell: ShellAt): void {
   for (const s of [-1, 1]) {
-    // The anchor in its recess: a ring to the hawse, shank, crown, flukes.
-    const h = shell(-97, deckAt(-97) - 2.3, s);
-    const m = place(h.p.x + s * 0.32, h.p.y, h.p.z, h.yaw, h.tilt);
+    // The anchor hove up: a cast bolster round the pipe's mouth, the shank up it, the crown and the two broad flukes
+    // hard against a bed plate, scraped and rusted where they land (the rust that runs from it is in her paint).
+    const h = shell(WEAR.hawse, deckAt(WEAR.hawse) - 2.3, s);
+    const m = place(h.p.x, h.p.y, h.p.z, h.yaw, h.tilt);
     const put = (q: THREE.BufferGeometry, c: number) => kit.add(q, VMAT.paint, c, m);
-    put(new THREE.TorusGeometry(0.34, 0.09, 6, 16).translate(0, 0.62, 0), LIGHT);
-    put(new THREE.BoxGeometry(0.2, 1.2, 0.16).translate(0, 0, 0.06), 0x30373b);
-    put(new THREE.BoxGeometry(1.25, 0.26, 0.28).translate(0, -0.66, 0.08), 0x30373b);
-    for (const e of [-1, 1]) put(new THREE.ConeGeometry(0.19, 0.85, 4).translate(e * 0.5, -0.2, 0.12), 0x30373b);
+    put(new THREE.TorusGeometry(0.52, 0.15, 8, 24).scale(1, 1, 0.8).translate(0, 0.6, 0.03), LIGHT);
+    put(new THREE.BoxGeometry(1.75, 0.85, 0.05).translate(0, -0.55, 0.01), 0x47433f);
+    put(new THREE.CylinderGeometry(0.1, 0.13, 1.35, 8).rotateX(-0.12).translate(0, 0.05, 0.2), CAST);
+    put(new THREE.BoxGeometry(1.5, 0.3, 0.34).translate(0, -0.78, 0.2), CAST);
+    put(new THREE.CylinderGeometry(0.2, 0.2, 0.5, 10).rotateZ(Math.PI / 2).translate(0, -0.68, 0.24), CAST);
+    for (const e of [-1, 1]) {
+      const fluke = new THREE.CylinderGeometry(0.05, 0.27, 1.05, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.42);
+      put(fluke.rotateZ(e * -0.1).translate(e * 0.52, -0.18, 0.2), CAST);
+    }
     // Decimetre marks up the stem and the stern, white.
     for (const z of [-99, 99]) for (let k = 0; k < 9; k++) {
       const q = shell(z, 0.7 + k * 0.28, s);
