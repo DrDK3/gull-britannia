@@ -163,3 +163,104 @@ and prompts take about half the screen.
 18. **The canopy on Smooth** beyond 12 m (n08). 2nd list's 14. *Remedy:* the platform's paving asks whether the roof's plan stands between it and the sun; one test on the paving's pixels only (E). Drawing only.
 19. **Black ground between lamps** (19, x3), and two hard discs of lamplight on the ferry's stage. 2nd list's 15.
 20. Small: door's step (n02, solid: a bake if its shape goes); two butchers face to face (06); confetti at the tide line (09, D616); the leaded oriel's specks (d15); station valance (12); parquet and tread plate twice life's size (e05, e01); the prints (section 5); the full stop.
+21. **Light through the fort's wall** (d09 from above, Balanced and Ultra; found while mending item 12, and there before it): two or three thin lines of sun run along the foot of
+    the wall inside its shade. The wall's stretches meet with a gap the finer shadow maps see through. *Remedy:* close the wall's top or foot for the shadow map, or a caster a hand wider. None. Drawing only.
+
+## 7. What the whole costs, and where the time goes
+
+Software renderer, 960×540, both builds in one browser turn about, medians of four. "Old" is `main` at 1fccec5, "today" is `lead/b10` at fa40ef8,
+before any mend of mine. A second agent worked on the machine from 06.47 UTC.
+
+| Frames | Preset | Old, ms in all | Today | **Cost of the sittings** | Least, most | Taken | Others had |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| The twenty | Smooth | 25,975 | 26,070 | **+1.4%** | 0.74, 1.15 | before 06.47 | 1% (quiet) |
+| The twenty | Balanced | 39,744 | 39,726 | **+2.4%** | 0.87, 1.14 | after | 28% |
+| The twelve near | Smooth | 16,057 | 15,946 | **+0.3%** | 0.83, 1.06 | after | 47% |
+| The twelve near | Balanced | 25,447 | 25,518 | **−0.2%** | 0.91, 1.10 | after | 52% |
+
+The per cent is the middle of the frames' own ratios. All that work costs a fiftieth of a frame. Moved most: Smooth 01 (0.74), 20 (0.92), then
+04 (1.15), 17 (1.13), 06 (1.12), 14 (1.09); Balanced 01 (0.87), 19 (0.89), then 06 (1.14), 07 and 14 (1.10), 11 (1.09). 06 is the shop windows; 04, 14 and 17 are sky.
+
+**Where it goes** (`parts.js`, 02, 05, 09, 12, 15; a part's share is what the frame saves without it; both after 06.47, others at 45 to 49%):
+
+| Part | Smooth | 29 Dec | Balanced | 29 Dec |
+| --- | --- | --- | --- | --- |
+| Water | **28%** | 22% | **20%** | 18% |
+| Ground and roads | 20% | 29% | 15% | 25% |
+| Woods | 19% | 13% | 15% | 19% |
+| Shadow maps drawn | 0% | 4% | 10% | 16% |
+| River's mirror | (none; reads 5%) | 4% | 4% | 3% |
+| People | 5% | 2% | nothing | 0 to 1% |
+| Sky | 5% | nothing | nothing | 3% |
+| Clouds' shade | 1% | 11% | nothing | 11% |
+| Houses, roofs | nothing | 8% | nothing | 9% |
+
+Read nothing under 5 to 10%. **Over a tenth for less than it shows: the water**, 27% of a frame in Duke Street, where none is to be seen. See section 9, the first row.
+
+## 8. The start, and memory
+
+- **Load to the title**, Smooth, one run of each turn about: old 21.3, 20.8, 21.1, 23.8, 21.4 s (middle **21.3**); today 26.5, 20.7, 27.2, 24.2, 27.8, 22.5 s (middle **25.4**).
+  The two builds' best are the same (20.8 and 20.7) and today's readings scatter by a third, so I took the second three as asked: still about 4 s. It is spread over every step in proportion (buildings 6.8 to 7.9 s,
+  roads, street, ferries), with no one step to blame. No plain cause, so nothing mended.
+- **Heap kept at the title**: old 486 MB (Smooth), 432 MB (Balanced); today **162 and 163 MB**. A minute into File 1: 494 and 443, today 170 on Smooth. Nothing given back since `docs/perf/memory.md`.
+- **Made at the title**, Smooth: 1,357 things, 7,553,393 vertices, 53 programs; caps 1,726, 7,730,000 and 56.
+
+## 9. What I mended
+
+Each a commit. "Before" for the first row is fa40ef8's build; for the rest, the build with the first row in it.
+
+| What | Files | Seen in | Cost, Smooth | Balanced | Ultra |
+| --- | --- | --- | --- | --- | --- |
+| **The river under the town is no longer worked out** | `water.ts`, `dryGround.ts` (new), `gullScene.ts` | the same picture: 11 frames on Balanced and 11 on Ultra compared pixel by pixel, at most 0.011% of pixels changed by more than 24 of 255 | **−19%** (five of five frames cheaper, quiet) | **−19%** (five of five, quiet) | not timed |
+| Item 1, rays | `skyDome.ts` | `mend_sky` | all of these together: −10% (four of five, quiet; I would not lean on it) | all together: 0% | all together: +1% (three frames) |
+| Item 2, the gull in the glitter | `post.ts` | `mend_glow_ultra`: before, a cap (not enough), what is kept | none | none | in the +1% as first built; the last form not timed: one division a pixel |
+| Item 7, the searchlight | `m6props.ts` | `mend_searchlight` | File 6 only: one skin for eight; not timed | the same | the same |
+| Item 12, the fort's floor | `bayards.ts` | `mend_yard_smoke` | in the above | | |
+| Item 10, smoke | `townAir.ts` | `mend_yard_smoke`, and d01, d21 | in the above | | |
+
+1. **The river.** Its program had one `discard`, for low ground inland. With one in a program this renderer works out every pixel before it asks whether it is hidden, so the river's sheet was
+   worked out behind every street and hill. Dry ground is now let through at the end instead. Where such ground lies under the tide (Victoria Road, the market) the sheet's depth would then have covered what is drawn there later
+   (glass, shadows, chalk), so a flat plate over those cells marks them in the stencil first, by the means an open hatch already uses: one draw, one more program (54 of 56), about 9,000 vertices.
+   **What a real card gains I cannot say.** Most desktop cards ask first whether or no; the ones in telephones and small laptops are said to be the ones that a `discard` hurts. It is certain only for a machine with no card, and for CI.
+2. **The rays.** Short locks, each bent by its own reading, and none under 7°. One texture reading more where a lock is. The river's shimmer after it (`steps.cjs day`): 1.28, 0.35, 0.49 (before 1.29, 0.35, 0.49).
+3. **The gull in the glitter.** First a cap on what one pixel may give the glow: she was a faint line still, so it was taken out. Now the glow levels off (`BLOOM_MOST`): she is seen at once, paler than on the other presets. Lamps and windows by night glow as before (19, x2 on Ultra).
+4. **The searchlight.** One skin; the light is worked in the pixel from how near the look passes to the beam's middle. Where the beam points, its patch and the game's own test are untouched. It is whiter in the middle on Ultra than on the others, as it was.
+5. **The smoke** wanders, widens and is lost by 30 m. **The fort's floor** has the kit's trodden ground; its damp spots are a little round.
+
+Ultra looked at: near (d09), hazy evening (x4, 16, d05), night (19, x2, File 6's three stops). Balanced and Smooth: every frame named above.
+
+**Tried and taken out:** the cap on the glow's input; four other shapes of mares' tail (broad curls; two that came out marbled; one whose middle was too solid overhead).
+
+## 10. Decisions, open
+
+- **D687** The fair sky's high cloud: short bent locks and none low down, against long streaks. *Built.*
+- **D688** On Ultra the glow over a low sun's glitter levels off, so the gull is seen and the glitter floods less. *Built.*
+- **D689** File 6's searchlight as one soft shaft: dimmer at its edge than the old outer strip, so the edge of danger is less of a line. *Built;* if players are caught at the edge, raise the 0.34 in `beamMaterial`.
+- **D690** Chimney smoke gone by 30 m. *Built.*
+- **D691** The river drawn with a plate over dry ground in place of `discard`. *Built;* worth a reading on a real card and on a telephone.
+- **D692** The next sittings, in this order: the open ground (3), the cruiser's side with the blank things of 16 (4), the gull's wings and her back over roofs (5 and 2b). *Recommended.*
+
+**Handoffs:** none marked. `src/render/water.ts` and `src/gull/view/gullScene.ts` are outside Part 3's files; the change in each is Part 2's, small and marked `(proof3)`.
+**Commands refused:** none. One script of mine (`two.sh`, pictures) was stopped by its two-hour limit and carried on in another.
+
+## 11. Tests and suites
+
+Run here, each alone, all exit 0: `dryGround` 3 (new), `finish` 11, `clouds` 8, `cloudShade` 6, `skylight` 8, `night6sky` 3, `setPiecesView` 10, `m6` 32, `townAir` 5, `bayards` 9,
+`tideMask` 6, `waterTone` 7, `farSea` 3, `waterSkyline` 12, `filesFeet` 11, `signsFit` 12: **146 tests in 16 files**. Type check, lint and build: exit 0. The full suite ran on CI.
+
+| Suite | Before (`lead/b10` 592e79d on CI) | After, first run (7b14712) |
+| --- | --- | --- |
+| `budget` | passed (1,015 s); here on fa40ef8 51 of 51 | passed, 51 of 51 |
+| `gate` | passed; here 1,357 made, 7,553,393 vertices, 53 programs | passed: 1,359, 7,619,413, 54 (then the plate was cut to a seventh) |
+| `settings` | passed (456 s) | passed (948 s: CI's machines differ by twice; watch it) |
+| `launch` | passed (532 s) | passed (577 s) |
+| `a11y` | passed (480 s) | passed (604 s) |
+
+The whole of that run was green, unit tests in eight parts with it. The run on this branch's last commit is in the hand-back.
+
+**Load to the title** before my mends and after, turn about: 22.8, 22.6, 22.0 s against 20.7, 23.6, 22.5 s. No change.
+
+## 12. For CLAUDE.md
+
+> - **The river's program has no `discard`, and must not get one.** With a `discard` anywhere in a program a renderer may work out every pixel before it asks whether it is hidden, and the river lies under the whole town: it cost a fifth of a frame in streets with no water in sight. Dry ground is let through at the end of the program instead (`dry`, `src/render/water.ts`), and low ground inland that no tide reaches is marked beforehand by a flat plate in the stencil (`dryGroundGeometry`, `src/render/dryGround.ts`; laid by `GullScene.layDryPlate`), or the river's depth would hide the glass, the shadows and the chalk drawn there after it. The same holds for any other thing as large as the ground or the sky. `tests/gull/dryGround.test.ts`.
+> - **Nothing in the sky is long and straight.** Parallel lines overhead run together at the horizon and read as rays from a hidden sun: high cloud is in short locks, each bent its own way, and none under 7° (`src/gull/view/skyDome.ts`). The glow on Ultra levels off (`BLOOM_MOST`, `src/render/post.ts`): a low sun's glitter once hid the gull in front of it.
