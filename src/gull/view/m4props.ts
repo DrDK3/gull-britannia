@@ -24,7 +24,7 @@ import type { Prop } from '../game/mission';
 import { BRIDGE, CEIL, COMPARTMENTS, DECK, FITTINGS, FLOOR, HATCH, INSIDE, M4_WATER, PIPES, RAMP, SHAFT, SPOT, TOWER } from '../game/m4boat';
 import { Mesher } from './props';
 import { Atlas, handwheel, hash, lampLitMaterial, letter, meshOf, paintedMaterial, quad, sagging, steps, waterMask, whiteTexel } from './art4';
-import { glowGlass, hangLamps, layShell, leaveThings, lightBelow, paintBelow } from './s197Below';
+import { glowGlass, hangLamps, layShell, leaveThings, lightBelow, LOCKERS, lockerDoorOf, paintBelow } from './s197Below';
 import { roomMaterial, type Box } from './roomlight';
 import { RIG_LAMP, setMenLight } from './rig';
 import { Cast, LOOKS, type FigureLook } from './figures';
@@ -1252,10 +1252,11 @@ function buildInside(m: Mesher, ia: Atlas): void {
   }
   // (oddments, item 16) The lockers have doors now: a picture each, a lever that turns, and what would not go in them.
   const lx = w - 0.17;
-  for (let k = 0; k < 12; k++) {
+  for (let k = 0; k < LOCKERS; k++) {
     const z = -(4.7 + k * 0.6);
     m.box(0x5f6a5c, 0.16, 0.95, 0.58, w - 0.09, fy + 0.475, z);
-    m.add(ia.mapInto(new THREE.PlaneGeometry(0.58, 0.95), `locker${(k * 3 + (k >> 2)) % 4}`).rotateY(-Math.PI / 2).translate(lx - 0.002, fy + 0.475, z), 0xffffff, undefined, { uv: 'own' });
+    m.add(ia.mapInto(new THREE.PlaneGeometry(0.58, 0.95), `locker${lockerDoorOf(k)}`).rotateY(-Math.PI / 2).translate(lx - 0.002, fy + 0.475, z), 0xffffff, undefined, { uv: 'own' });
+    m.add(ia.mapInto(new THREE.PlaneGeometry(0.066, 0.043), 'lockerNos', k / LOCKERS, 0, (k + 1) / LOCKERS, 1).rotateY(-Math.PI / 2).translate(lx - 0.005, fy + 0.712, z - 0.13), 0xffffff, undefined, { uv: 'own' });
     const hz = z + 0.19;
     m.box(C.iron, 0.014, 0.1, 0.03, lx - 0.009, fy + 0.69, hz);
     m.rod(C.steel, 0.007, [lx - 0.02, fy + 0.7, hz], [lx - 0.026, fy + 0.7 - 0.07 * (k % 5 === 2 ? 0.2 : 1), hz - (k % 5 === 2 ? 0.07 : 0.012)], 4);

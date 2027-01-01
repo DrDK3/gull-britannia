@@ -27,8 +27,11 @@ const w = INSIDE;
 const fy = Y(FLOOR);
 const cy = Y(CEIL);
 const high = CEIL - FLOOR;
-/** (oddments) The numbers on the lockers' doors: four pictures for twelve lockers, no two alike side by side. */
-export const LOCKER_DOORS = [7, 12, 4, 19] as const;
+/** (oddments) The lockers along the crew space (m4props.ts), and how many pictures of a door they share. */
+export const LOCKERS = 12;
+export const LOCKER_DOORS = 4;
+/** Which door's picture the k-th locker has: no two alike side by side. */
+export const lockerDoorOf = (k: number): number => (k * 3 + (k >> 2) * 2) % LOCKER_DOORS;
 /** A paint tile along her: two frames. */
 const TILE = 2.4;
 type P3 = readonly [number, number, number];
@@ -48,7 +51,22 @@ export function paintBelow(a: Atlas): void {
   a.region('lagged', 1024, 556, 512, 683, lagging(TILE, 2 * w));
   a.region('chequer', 1536, 556, 512, 683, chequerPlate(TILE, 2 * w, undefined, 0.03));
   // (oddments) Four lockers' doors, dealt along the crew space (m4props.ts LOCKERS).
-  for (const [i, n] of LOCKER_DOORS.entries()) a.region(`locker${i}`, 1032 + i * 172, 1250, 160, 262, lockerDoor(n));
+  for (let i = 0; i < LOCKER_DOORS; i++) a.region(`locker${i}`, 1032 + i * 172, 1250, 160, 262, lockerDoor([7, 12, 4, 19][i]!));
+  // Each has a number of its own, on a plate: enamel, chipped round its two screws.
+  a.region('lockerNos', 1032, 1520, LOCKERS * 40, 26, (c, W, H) => {
+    c.fillStyle = '#d8d0b6';
+    c.fillRect(0, 0, W, H);
+    c.textAlign = 'center';
+    for (let k = 0; k < LOCKERS; k++) {
+      c.fillStyle = '#25282a';
+      c.font = 'bold 21px "Arial Narrow", Arial, sans-serif';
+      c.fillText(String(k + 1), k * 40 + 20, 20.5);
+      c.fillStyle = '#6a4028';
+      for (const x of [3, 36]) c.fillRect(k * 40 + x, 11, 2.5, 3.5);
+      c.strokeStyle = '#4a4438';
+      c.strokeRect(k * 40 + 0.5, 0.5, 39, H - 1);
+    }
+  });
   const bulk = (paint: RGB, dado: RGB) => steelWall({ paint, dado, long: 2 * w, high, dadoAt: 0.92, seams: [0.06, 2 * w - 0.06], ups: [2.05] });
   a.region('bulkC', 0, 1024, 512, 416, bulk(CREAM, rgb(0x5f6a62)));
   a.region('bulkG', 512, 1024, 512, 416, bulk(GREEN, rgb(0x4a5a50)));

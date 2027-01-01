@@ -182,16 +182,19 @@ function cheekIron(c: CanvasRenderingContext2D, w: number, h: number): void {
 /** The cheek's picture is this long and high (m). */
 const CHEEK = [0.96, 0.72] as const;
 
-/** Tarred canvas: a close weave, stiff creases gone pale, a hem. */
+/** Tarred canvas: a close weave, soft folds along it, tar worn off where it was creased, a hem with its stitches. */
 function tarredCanvas(c: CanvasRenderingContext2D, w: number, h: number): void {
   pixels(c, w, h, (u, v, x, y) => {
-    const fold = 1 - Math.abs(noise(u * 5, v * 3, 5, 3, 81) - 0.5) * 2;
-    const broad = noise(u * 4 + 2, v * 4, 4, 4, 82);
-    const t = 0.74 + 0.3 * broad + 0.08 * ((x + y) % 2) + 0.1 * (noise(u * 70, v * 60, 70, 60, 83) - 0.5);
-    let q: RGB = [112 * t, 104 * t, 82 * t];
-    q = mixRgb(q, [196, 188, 160], 0.5 * near(0.86, 0.98, fold));
-    q = mixRgb(q, [36, 32, 25], 0.4 * near(0.55, 0.85, broad));
-    if (Math.abs(Math.min(v, 1 - v) - 0.06) < 0.012) q = mixRgb(q, [34, 30, 24], 0.55);
+    const broad = noise(u * 3 + 2, v * 3, 3, 3, 82);
+    // The folds run one way, and a little out of true.
+    const roll = Math.sin((v * 5 + 0.5 * noise(u * 3, v * 4, 3, 4, 81)) * Math.PI * 2);
+    const weave = ((x + y) % 2 ? 0.05 : -0.05) + 0.14 * (noise(u * 65, v * 50, 65, 50, 83) - 0.5);
+    const t = 0.82 + 0.1 * broad + 0.1 * roll + weave;
+    let q: RGB = [84 * t, 78 * t, 56 * t];
+    const crease = Math.min(Math.abs(u - 0.5), Math.abs(v - 0.34));
+    q = mixRgb(q, [138, 128, 98], 0.4 * near(0.018, 0.004, crease) * (0.4 + broad));
+    const hem = Math.min(v, 1 - v);
+    if (Math.abs(hem - 0.075) < 0.008) q = mixRgb(q, x % 5 < 3 ? [150, 140, 108] : [34, 30, 22], 0.5);
     return q;
   });
 }
@@ -290,7 +293,7 @@ function paintJobs(a: Atlas): (() => void)[] {
   };
   // (oddments) The gun's own paint: its barrel unrolled, its cheeks, a tarred canvas, a rope's lay.
   at('barrel', 0, 854, 512, 168, barrelIron);
-  at('cheek', 516, 850, 168, 120, cheekIron);
+  at('cheek', 834, 902, 168, 118, cheekIron);
   at('canvas', 690, 918, 130, 100, tarredCanvas);
   at('rope', 776, 444, 200, 24, ropeLay);
   at('exhibit', 516, 492, 248, 160, (c, w, h) => {
@@ -622,7 +625,9 @@ function gun64(still: Mesher, gun: Mesher, a: Atlas): void {
     const p = barrel.getAttribute('position');
     const t = barrel.getAttribute('uv');
     for (let k = 0; k < t.count; k++) {
-      const [x, y] = a.uv('barrel', (p.getZ(k) - G.breech) / (G.muzzle - G.breech), t.getX(k));
+      // (The breech's face takes a patch of the tube's side: by its place along the barrel all of it is one line of the picture, drawn out from the button in rays.)
+      const face = p.getZ(k) < G.breech + 0.001;
+      const [x, y] = face ? a.uv('barrel', 0.03 + 0.35 * Math.hypot(p.getX(k), p.getY(k)), 0.3 + 0.16 * Math.abs(2 * t.getX(k) - 1)) : a.uv('barrel', (p.getZ(k) - G.breech) / (G.muzzle - G.breech), t.getX(k));
       t.setXY(k, x, y);
     }
   }

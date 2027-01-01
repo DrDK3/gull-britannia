@@ -221,8 +221,8 @@ export function chequerPlate(long: number, wide: number, even?: number, bar = 0.
 }
 
 /**
- * Gull Britannia: (oddments, item 16) a steel locker's door, 0.58 by 0.95 m, number `n`: a pressed panel, three slots to
- * let the boots breathe, two hinges, its number in stencil, a card with a name that has been crossed out; paint gone at the
+ * Gull Britannia: (oddments, item 16) a steel locker's door, 0.58 by 0.95 m, the `n`th: a pressed panel, three slots to
+ * let the boots breathe, two hinges, a card with a name that has been crossed out; paint gone at the
  * edges, where it is kicked and about the handle (towards the right, 0.7 of the way up).
  */
 export function lockerDoor(n: number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
@@ -268,10 +268,6 @@ export function lockerDoor(n: number): (c: CanvasRenderingContext2D, w: number, 
       return q;
     });
     const px = w / W;
-    c.textAlign = 'center';
-    c.fillStyle = 'rgba(228,222,198,0.88)';
-    c.font = `bold ${Math.round(0.07 * px)}px "Arial Narrow", Arial, sans-serif`;
-    c.fillText(String(n), 0.16 * px, h - 0.69 * px);
     // The card: the name of whoever had it, ruled out, and whoever has it.
     c.fillStyle = '#d9d0b0';
     c.fillRect(0.235 * px, h - 0.735 * px, 0.15 * px, 0.055 * px);
