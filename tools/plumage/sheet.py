@@ -15,7 +15,7 @@ else:
     out, cols, scale = args[:3]
     items = []
     for a in args[3:]:
-        label, p = a.split('=', 1)
+        label, p = a.split('=', 1); label = label.replace(':', ' ')
         p, _, js = p.partition(':')
         d = os.path.dirname(p)
         js = os.path.join(d, js) if js else next(os.path.join(d, f) for f in ('balanced.json', 'performance.json', 'ultra.json') if os.path.exists(os.path.join(d, f)))

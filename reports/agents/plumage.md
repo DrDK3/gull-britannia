@@ -74,14 +74,50 @@ darker than she was, by the darker grey, 18 to 20 over the river and the trees.
 Before → after, each the built game at 960×540 (`tools/plumage/see.cjs`; columns as in part 1, and `rough`: how much her own pixels jump
 from one to the next).
 
-TABLE
+**Balanced**
+
+| Place | hers, L* | behind | apart | outline lost | dash | rough |
+| --- | --- | --- | --- | --- | --- | --- |
+| g1_white_fronts | 76 → 74 | 54 | 23 → 22 | 18% → 21% | 3 → 1.3% | 6.1 → 5 |
+| g2_quay_setts | 77 → 75 | 48 | 29 → 27 | 7% → 8% | 1 → 0.7% | 2.9 → 2.1 |
+| g3_glare | 76 → 74 | 58 | 18 → 16 | 26% → 28% | 0.3 → 1.5% | 2.8 → 3.9 |
+| g4_roofs | 76 → 74 | 50 | 26 → 24 | 6% → 7% | 0.7 → 0.9% | 2.9 → 2.6 |
+| g5_sky | 66 → 65 | 64 | 6 → 6 | 29% → 32% | 3.2 → 0.6% | 5.4 → 3.2 |
+| g6_embankment | 76 → 74 | 44 | 33 → 32 | 10% → 10% | 1 → 1.6% | 3 → 3.5 |
+| g7_station | 74 → 73 | 41 | 34 → 33 | 7% → 7% | 1.9 → 3.3% | 4.8 → 6.5 |
+| g8_fort | 74 → 72 | 36 | 38 → 36 | 21% → 21% | 3 → 3% | 6.7 → 6.9 |
+| r1_roofs_45 | 77 → 74 | 51 | 25 → 24 | 7% → 7% | 1.4 → 0.7% | 3.9 → 1.9 |
+| r2_roofs_low | 76 → 73 | 31 | 45 → 43 | 9% → 8% | 2.1 → 0.7% | 4.8 → 2.3 |
+| r3_roofs_high | 74 → 73 | 55 | 20 → 19 | 6% → 4% | 1.9 → 0.8% | 6 → 2 |
+| r4_far_town | 75 → 74 | 45 | 32 → 30 | 3% → 8% | 1.3 → 0.8% | 3.1 → 2.3 |
+| r5_pale_wall | 73 → 71 | 32 | 39 → 40 | 8% → 12% | 1.4 → 0.5% | 4 → 2.3 |
+| r6_cloud | 56 → 53 | 81 | 25 → 28 | 16% → 10% | 3.6 → 4.7% | 8 → 8 |
+| r7_river | 76 → 74 | 40 | 37 → 35 | 4% → 8% | 2.2 → 1.8% | 5 → 2.8 |
+| v1_roofs_evening | 58 → 55 | 32 | 28 → 25 | 13% → 13% | 2.5 → 1.6% | 4.9 → 3 |
+| v2_river_low_sun | 63 → 61 | 88 | 28 → 30 | 8% → 6% | 0.7 → 0.5% | 1.9 → 1.7 |
+| v3_embankment_evening | 57 → 54 | 28 | 30 → 26 | 9% → 9% | 2.8 → 1.5% | 6.9 → 5.2 |
+| o1_roofs_overcast | 57 → 54 | 31 | 26 → 24 | 9% → 7% | 2.3 → 1.3% | 6.5 → 4.1 |
+| k1_close | 64 → 63 | 42 | 22 → 21 | 4% → 4% | 0.7 → 0.7% | 1.9 → 1.9 |
+| k2_wing_close | 76 → 74 | 46 | 31 → 30 | 3% → 2% | 1.2 → 1.4% | 3.6 → 3.4 |
+
+Through the beat and the bank (ten frames each, Balanced): evening, dash 2.1 → 1.7% and rough 5.7 → 4.3; File 6 by night, 2.1 → 0.8% and 5.8 → 2.7.
 
 `dash` counts any light speck, so it cannot fall to nothing: on a wing seen edge on, one or two pixels deep, it counts the steps of the wing's
 own outline (places 3, 6, 7, 8, and the far gull of File 6's end, where it did not improve).
 
 ## 4. Cost
 
-COST
+Two builds turn about (`tools/proof/times.cjs`, the build I began from and this one; ms of a software renderer):
+
+| | Smooth | Balanced |
+| --- | --- | --- |
+| the 23 frames (two readings each): the middle ratio | 1.004 (0.88 to 1.24) | 1.022 (0.70 to 1.11) |
+| their sum, before → now | 25,627 → 26,542 | 37,221 → 37,033 |
+| frames 14, 18 and x2, where she is largest (eight readings) | 1.015 (0.99 to 1.02) | 0.988 (0.96 to 1.00) |
+
+No dearer than the readings' own spread; if anything is there it is 1 per cent of a Smooth frame with her large in it. The steps were not
+timed apart: they are one shader. Ultra was not timed. The last shader line (the coverts' hind lip) came after these readings. To the title, three runs each: 21.8 s before, 21.8 s now (an earlier sitting read
+21.1 and 23.2, with the town's untouched parts slower by as much). At the title: 1,359 made, 54 programs, 7,541,605 vertices (1,296 fewer), 347.6 MB.
 
 ## 5. Pictures (`docs/screenshots/plumage/`)
 
@@ -102,7 +138,12 @@ wingbeat and a bank, ten frames a twelfth of a second apart, before over after; 
 
 ## 7. Checks
 
-CHECKS
+Type check and lint: 0. Each alone, exit 0: `plumage` 12 (4 new), `gullView` 8, `closeup` 4, `camera` 27 (unedited), `propsView` 8, `figuresView` 10,
+`faunaView` 4, `finish` 12, `skylight` 8, `nearlens1` 14, `nearlens2` 5, `nearlens3` 5, `nearlensflight` 2. CI run 53132131238 (the wings, the grey and the lamp) was green
+in every job: `gate` 31 of 31 (programs 54 of 56, vertices 7.54 of 7.73 million), `budget` 51 of 51, `settings`, `launch` and the five accessibility suites
+passed. `gate` and `budget` were not run by me before the first change; the figures at the title before it are from the load measure. The built
+game was pictured on all three presets; the Ultra and Smooth sheets, the close pair and the interface's frames were taken one commit before the last
+shader line, the rest of Balanced and the strips after it.
 
 ## 8. Next
 
