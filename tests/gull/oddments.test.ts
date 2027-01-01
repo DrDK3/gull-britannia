@@ -5,6 +5,9 @@ import { ROOF_ENDS, roofShade } from '../../src/render/landmarks';
 import { kingswearPlatform } from '../../src/render/landmarks67/kingswear';
 import { setRoofPlan } from '../../src/render/landmarks67/kingswearPlatform';
 import { CANOPY, CANOPY_FORM, SHED, platformLevel, trainShedSolids } from '../../src/render/railway';
+import { Atlas } from '../../src/gull/view/art4';
+import { paintJobs } from '../../src/gull/view/batteryInside';
+import { LOCKERS, lockerDoorOf, paintBelow } from '../../src/gull/view/s197Below';
 import { M1 } from '../../src/gull/game/m1';
 import { LEADED_GABLES, SLATED_BLOCKS } from '../../src/render/layout67/plan';
 import { buildTown } from '../fabric/facadeAudit';
@@ -93,5 +96,27 @@ describe("File 1's first frame (item 13)", () => {
     // The gable of 3114 over 3118's two slopes is lead: there is some, and it is darker than any painted wall about it.
     expect(near.some((x) => !x.roof && Math.abs(x.c[0] - 0.135) < 1e-3)).toBe(true);
     for (const num of LEADED_GABLES) expect(SLATED_BLOCKS.has(num)).toBe(false);
+  });
+});
+
+describe('the blank things (item 16)', () => {
+  it.each([
+    ['the battery', 1024, (a: Atlas) => void paintJobs(a)],
+    ['S-197 below', 2048, paintBelow],
+  ] as const)('%s has every picture in a place of its own on its sheet', (_, size, lay) => {
+    const a = new Atlas(size, size);
+    lay(a);
+    const all = [...a.regions];
+    expect(all.length).toBeGreaterThan(15);
+    const over: string[] = [];
+    for (const [i, [name, p]] of all.entries()) {
+      if (p.x < 0 || p.y < 0 || p.x + p.w > size || p.y + p.h > size) over.push(name);
+      for (const [other, q] of all.slice(i + 1)) if (p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h) over.push(`${name} on ${other}`);
+    }
+    expect(over).toEqual([]);
+  });
+
+  it('deals the lockers their doors with no two alike side by side', () => {
+    for (let k = 1; k < LOCKERS; k++) expect(lockerDoorOf(k)).not.toBe(lockerDoorOf(k - 1));
   });
 });

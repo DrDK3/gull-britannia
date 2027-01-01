@@ -189,12 +189,12 @@ function tarredCanvas(c: CanvasRenderingContext2D, w: number, h: number): void {
     // The folds run one way, and a little out of true.
     const roll = Math.sin((v * 5 + 0.5 * noise(u * 3, v * 4, 3, 4, 81)) * Math.PI * 2);
     const weave = ((x + y) % 2 ? 0.05 : -0.05) + 0.14 * (noise(u * 65, v * 50, 65, 50, 83) - 0.5);
-    const t = 0.82 + 0.1 * broad + 0.1 * roll + weave;
-    let q: RGB = [84 * t, 78 * t, 56 * t];
+    const t = 0.86 + 0.12 * broad + 0.05 * roll + weave;
+    let q: RGB = [126 * t, 121 * t, 94 * t];
     const crease = Math.min(Math.abs(u - 0.5), Math.abs(v - 0.34));
-    q = mixRgb(q, [138, 128, 98], 0.4 * near(0.018, 0.004, crease) * (0.4 + broad));
+    q = mixRgb(q, [172, 164, 134], 0.3 * near(0.018, 0.004, crease) * (0.4 + broad));
     const hem = Math.min(v, 1 - v);
-    if (Math.abs(hem - 0.075) < 0.008) q = mixRgb(q, x % 5 < 3 ? [150, 140, 108] : [34, 30, 22], 0.5);
+    if (Math.abs(hem - 0.075) < 0.008) q = mixRgb(q, x % 5 < 3 ? [166, 158, 128] : [84, 78, 58], 0.35);
     return q;
   });
 }
@@ -210,7 +210,7 @@ function ropeLay(c: CanvasRenderingContext2D, w: number, h: number): void {
 }
 
 /** The paint, a picture at a time: each is one job for whoever has the time (roomlight.ts DayRoom). */
-function paintJobs(a: Atlas): (() => void)[] {
+export function paintJobs(a: Atlas): (() => void)[] {
   const jobs: (() => void)[] = [];
   const at = (name: string, x: number, y: number, w: number, h: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void) => {
     a.region(name, x, y, w, h);
@@ -625,9 +625,11 @@ function gun64(still: Mesher, gun: Mesher, a: Atlas): void {
     const p = barrel.getAttribute('position');
     const t = barrel.getAttribute('uv');
     for (let k = 0; k < t.count; k++) {
-      // (The breech's face takes a patch of the tube's side: by its place along the barrel all of it is one line of the picture, drawn out from the button in rays.)
+      // (The breech's face is laid flat on a patch of the tube's side, dark below and shining above: by its place along
+      // the barrel all of it is one line of the picture, drawn out from the button in rays.)
       const face = p.getZ(k) < G.breech + 0.001;
-      const [x, y] = face ? a.uv('barrel', 0.03 + 0.35 * Math.hypot(p.getX(k), p.getY(k)), 0.3 + 0.16 * Math.abs(2 * t.getX(k) - 1)) : a.uv('barrel', (p.getZ(k) - G.breech) / (G.muzzle - G.breech), t.getX(k));
+      const along = face ? p.getX(k) - 0.07 : p.getZ(k);
+      const [x, y] = a.uv('barrel', (along - G.breech) / (G.muzzle - G.breech), face ? 0.19 + p.getY(k) / 1.5 : t.getX(k));
       t.setXY(k, x, y);
     }
   }
