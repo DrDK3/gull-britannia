@@ -100,11 +100,18 @@ const LIGHT_FAR = 4000;
 /** What casts from more than this (m, along the sunlight) throws a soft edge, and how wide in the nearest map's texels. */
 const SOFT_FROM_M = 2.5;
 const SOFT_TEXELS = 2.4;
+/** (oddments) How many times the share of wide readings that see the sun at all the light may be. */
+const SOFT_DEEP = 2.5;
 
 /**
  * Gull Britannia (cinema): a shadow is sharp where the thing stands and soft where it comes from a height. Where a map's
  * radius is over 1.5 (the cascades' nearest alone) two shadows are read: that of whatever stands more than SOFT_FROM_M off
  * towards the sun, wide; and that of what is nearer than that, tight. Nine readings for five, in the first 45 m only.
+ *
+ * (oddments, item 21) A wall is both: near at its foot and far over SOFT_FROM_M, and where the one turned into the other the wide
+ * readings that met its near part counted as sun: a thin line of light ran along inside the shade of every tall wall, which the
+ * third review saw in the fort's yard. So where the answer is neither sun nor shade, the wide readings are asked again
+ * for whatever stands in the way, near or far: none of them lit is deep shade, and two of five are enough for an edge.
  */
 export function softHeads(chunk: string): string {
   const from = 'shadow = (';
@@ -120,6 +127,7 @@ export function softHeads(chunk: string): string {
 					float farLit = ( ${[0, 1, 2, 3, 4].map((i) => tap(i, 5, 'radius', 'farZ')).join(' + ')} ) * 0.2;
 					float nearDark = max( ( ${[0, 1].map((i) => `${tap(i, 2, 'tight', 'farZ')} - ${tap(i, 2, 'tight', 'shadowCoord.z')}`).join(' + ')} ) * 0.5, 0.0 );
 					shadow = max( farLit - nearDark, 0.0 );
+					if ( shadow > 0.0 && shadow < 1.0 ) shadow = min( shadow, ( ${[0, 1, 2, 3, 4].map((i) => tap(i, 5, 'radius', 'shadowCoord.z')).join(' + ')} ) * ${(0.2 * SOFT_DEEP).toFixed(2)} );
 				} else ${own}`);
 }
 {

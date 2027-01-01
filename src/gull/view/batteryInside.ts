@@ -19,7 +19,7 @@ import { ARCHIVE_PILE, EMBRASURES, PASSAGES as S, PASSAGE_DOORS, PASSAGE_PROPS, 
 import { Atlas, hash, letter, paintedBox, quad, sagging, whiteTexel } from './art4';
 import { Mesher } from './props';
 import { DayRoom, RoomLight, Shell, cutFine, type Box, type Lamp, type V } from './roomlight';
-import { boards, flagstones, inStrip, limewash, rgb, washedBrick } from './roomPaint';
+import { boards, flagstones, inStrip, limewash, mixRgb, noise, pixels, rgb, washedBrick, type RGB } from './roomPaint';
 import { MEN_LIGHT, RIG_LAMP } from './rig';
 
 /** A casemate's vault springs this far above its floor (m; E: the crown is the plan's ceiling). */
@@ -84,8 +84,133 @@ const SIGNS = {
 const PIC = 'Georgia, "Times New Roman", serif';
 const STENCIL = 'bold 40px "Arial Narrow", Arial, sans-serif';
 
+const near = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Gull Britannia: (oddments, item 16) the barrel, unrolled: along it from the breech (left) to the muzzle, and round it, its
+ * top in the middle. Blacking laid on with a brush over pitted iron: it shines along the shoulders, where the port's
+ * light and the lamp's lie (the rooms' paint has no gleam of its own: roomlight.ts), is rubbed to the metal on the rings
+ * and wherever a visitor's hand goes, and has rusted from underneath, where nobody blacks it.
+ */
+function barrelIron(c: CanvasRenderingContext2D, w: number, h: number): void {
+  const G = GUN_64;
+  const long = G.muzzle - G.breech;
+  pixels(c, w, h, (u, v) => {
+    const z = G.breech + u * long;
+    const round = Math.abs(v - 0.5) * 2; // 0 the top, 1 underneath
+    const broad = noise(u * 9, v * 5, 9, 5, 61);
+    const fine = noise(u * 150, v * 110, 150, 110, 62);
+    const pit = noise(u * 64, v * 48, 64, 48, 63);
+    const brush = noise(u * 14, v * 90, 14, 90, 64);
+    let q: RGB = [74, 78, 80];
+    const tone = 0.76 + 0.3 * broad + 0.16 * (fine - 0.5) + 0.2 * (brush - 0.5);
+    q = [q[0] * tone, q[1] * tone, q[2] * tone];
+    // The gleam of the blacking: a band along each shoulder, broken where the iron is pitted, and a thin one on the crown.
+    const gleam = near(0.17, 0, Math.abs(round - 0.24)) * (0.45 + 0.75 * broad) * (pit > 0.72 ? 0.35 : 1);
+    q = mixRgb(q, [206, 212, 212], 0.62 * gleam);
+    q = mixRgb(q, [18, 19, 20], 0.5 * near(0.5, 0.95, round));
+    // Rubbed to the metal on the rings' edges and, by the breech, where hands go.
+    const ring = Math.min(...RINGS.map((r) => Math.abs(z - r)));
+    const hand = near(0.5, 0.2, round) * near(0.34, 0.1, Math.abs(z + 0.66));
+    const worn = Math.max(0.95 * near(0.022, 0.004, ring), 0.6 * hand) * (1 - 0.7 * near(0.5, 0.9, round));
+    if (fine * 0.5 + broad * 0.5 > 0.78 - 0.5 * worn) q = mixRgb(q, [168, 162, 148], 0.75 * worn);
+    // The step at each ring, in shadow on the low side.
+    for (const r of [-0.345, 0.235]) q = mixRgb(q, [20, 20, 20], 0.5 * near(0.03, 0.006, Math.abs(z - r - 0.02)));
+    // Rust: pinholes all over, and a bloom from underneath.
+    const rust = noise(u * 34, v * 26, 34, 26, 65) * 0.6 + pit * 0.4;
+    q = mixRgb(q, [124, 70, 38], 0.62 * near(0.66 - 0.2 * near(0.45, 0.9, round), 0.86, rust));
+    return q;
+  });
+  // What the founders cut in the breech coil, filled with white by the Ministry: the broad arrow, the number, the weight.
+  c.save();
+  c.translate(w * ((-0.64 - G.breech) / long), h * 0.5);
+  c.rotate(-Math.PI / 2);
+  c.textAlign = 'center';
+  c.strokeStyle = c.fillStyle = 'rgba(226,220,200,0.86)';
+  c.lineWidth = 1.6;
+  c.beginPath();
+  for (const d of [-4, 0, 4]) {
+    c.moveTo(0, -13);
+    c.lineTo(d, -3);
+  }
+  c.stroke();
+  c.font = 'bold 9px Georgia, serif';
+  c.fillText('64 Pr', 0, 8);
+  c.fillText('1863', 0, 18);
+  c.restore();
+}
+/** Where the barrel's rings have their edges (z, m). */
+const RINGS = [-0.96, -0.36, 0.2, 0.9, 0.985] as const;
+
+/** A cheek's iron plate: the garrison's green over the Ministry's black, chipped along its edges, rivets down two rows. */
+function cheekIron(c: CanvasRenderingContext2D, w: number, h: number): void {
+  const [long, high] = CHEEK;
+  const rivets: [number, number][] = [];
+  for (let x = 0.06; x < long; x += 0.11) rivets.push([x, 0.05]);
+  for (let y = 0.05; y < high; y += 0.11) rivets.push([0.06, y], [0.44, y], [0.72, y]);
+  pixels(c, w, h, (u, v) => {
+    const x = u * long;
+    const y = (1 - v) * high;
+    const broad = noise(u * 5, v * 4, 5, 4, 71);
+    const fine = noise(u * 110, v * 80, 110, 80, 72);
+    const t = 0.78 + 0.32 * broad + 0.14 * (fine - 0.5);
+    let q: RGB = [86 * t, 98 * t, 78 * t];
+    q = mixRgb(q, [150, 158, 136], 0.3 * near(0.2, high, y) * broad);
+    let d = 1;
+    let over = 0;
+    for (const [a, b] of rivets) {
+      const r = Math.hypot(x - a, y - b);
+      if (r < d) {
+        d = r;
+        over = y - b;
+      }
+    }
+    if (d < 0.013) q = mixRgb(q, over > -0.002 ? [196, 200, 180] : [34, 38, 32], 0.5);
+    else if (d < 0.02) q = mixRgb(q, [30, 32, 26], 0.5);
+    const chip = noise(u * 30, v * 24, 30, 24, 73) * 0.65 + noise(u * 90, v * 70, 90, 70, 74) * 0.35;
+    const edge = Math.max(near(0.14, 0, y), 0.8 * near(0.03, 0, d), 0.7 * near(0.35, 0.6, y) * broad);
+    const at = 0.86 - 0.2 * edge;
+    if (chip > at) q = mixRgb([38, 40, 40], [118, 66, 36], noise(u * 50, v * 40, 50, 40, 75));
+    else if (chip > at - 0.016) q = mixRgb(q, [206, 208, 186], 0.35);
+    const run = noise(u * 26, v * 1.5, 26, 9, 76);
+    return mixRgb(q, [112, 66, 36], 0.45 * near(0.66, 0.9, run) * near(0.55, 0.1, y));
+  });
+}
+/** The cheek's picture is this long and high (m). */
+const CHEEK = [0.96, 0.72] as const;
+
+/** Tarred canvas: a close weave, soft folds along it, tar worn off where it was creased, a hem with its stitches. */
+function tarredCanvas(c: CanvasRenderingContext2D, w: number, h: number): void {
+  pixels(c, w, h, (u, v, x, y) => {
+    const broad = noise(u * 3 + 2, v * 3, 3, 3, 82);
+    // The folds run one way, and a little out of true.
+    const roll = Math.sin((v * 5 + 0.5 * noise(u * 3, v * 4, 3, 4, 81)) * Math.PI * 2);
+    const weave = ((x + y) % 2 ? 0.05 : -0.05) + 0.14 * (noise(u * 65, v * 50, 65, 50, 83) - 0.5);
+    const t = 0.86 + 0.12 * broad + 0.05 * roll + weave;
+    let q: RGB = [126 * t, 121 * t, 94 * t];
+    const crease = Math.min(Math.abs(u - 0.5), Math.abs(v - 0.34));
+    q = mixRgb(q, [172, 164, 134], 0.3 * near(0.018, 0.004, crease) * (0.4 + broad));
+    const hem = Math.min(v, 1 - v);
+    if (Math.abs(hem - 0.075) < 0.008) q = mixRgb(q, x % 5 < 3 ? [166, 158, 128] : [84, 78, 58], 0.35);
+    return q;
+  });
+}
+
+/** Three-strand rope: along the picture, the strands running across it. */
+function ropeLay(c: CanvasRenderingContext2D, w: number, h: number): void {
+  pixels(c, w, h, (u, v) => {
+    const s = (((u * 20 + v * 2) % 1) + 1) % 1;
+    const k = Math.sin(s * Math.PI);
+    const t = 0.34 + 0.72 * Math.sqrt(k) + 0.14 * (noise(u * 120, v * 12, 120, 12, 91) - 0.5);
+    return [176 * t, 148 * t, 102 * t];
+  });
+}
+
 /** The paint, a picture at a time: each is one job for whoever has the time (roomlight.ts DayRoom). */
-function paintJobs(a: Atlas): (() => void)[] {
+export function paintJobs(a: Atlas): (() => void)[] {
   const jobs: (() => void)[] = [];
   const at = (name: string, x: number, y: number, w: number, h: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void) => {
     a.region(name, x, y, w, h);
@@ -166,6 +291,11 @@ function paintJobs(a: Atlas): (() => void)[] {
       y += tall * h;
     }
   };
+  // (oddments) The gun's own paint: its barrel unrolled, its cheeks, a tarred canvas, a rope's lay.
+  at('barrel', 0, 854, 512, 168, barrelIron);
+  at('cheek', 834, 902, 168, 118, cheekIron);
+  at('canvas', 690, 918, 130, 100, tarredCanvas);
+  at('rope', 776, 444, 200, 24, ropeLay);
   at('exhibit', 516, 492, 248, 160, (c, w, h) => {
     sheet(c, w, h, 3);
     c.strokeStyle = '#3a352c';
@@ -447,11 +577,19 @@ function sky(): Lamp[] {
 }
 
 /** What stands in the light's way: the plan's own boxes (walls, vaults, furniture), and the pile on his table. */
-function boxesOf(): Box[] {
+/**
+ * (oddments) `gun`: for the gun's own light. Its tube is rounder than the plan's box, so its skin lay inside what stands in
+ * the light's way and was black from the trunnions to the muzzle; a core well inside the tube stands for it there.
+ */
+function boxesOf(gun = false): Box[] {
   const { baked, plan } = passageBoxes();
   const f = S.floor;
   const box = (b: { u0: number; u1: number; i0: number; i1: number; h0: number; h1: number }): Box => ({ x0: b.u0, x1: b.u1, y0: b.h0 - f, y1: b.h1 - f, z0: -b.i1, z1: -b.i0 });
-  const out = [...baked.filter((b) => b.what !== 'step'), ...plan.filter((b) => b.h0 < S.top - 0.1)].map(box);
+  const out = [...baked.filter((b) => b.what !== 'step'), ...plan.filter((b) => b.h0 < S.top - 0.1 && !(gun && b.what === 'barrel'))].map(box);
+  if (gun) {
+    const G = GUN_64;
+    out.push({ x0: G.u - 0.08, x1: G.u + 0.08, y0: G.axis - 0.08, y1: G.axis + 0.08, z0: -G.i + G.breech + 0.06, z1: -G.i + G.muzzle - 0.06 });
+  }
   const p = ARCHIVE_PILE;
   out.push(box({ u0: p.u - p.w / 2, u1: p.u + p.w / 2, i0: p.i - p.d / 2, i1: p.i + p.d / 2, h0: f + 0.75, h1: p.top }));
   // His table is a top on legs: the light goes under it. (It is baked as a block.)
@@ -473,12 +611,29 @@ function gun64(still: Mesher, gun: Mesher, a: Atlas): void {
   const G = GUN_64;
   const at = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => M(G.u + x, y, -G.i + z, rx, ry, rz);
   // The barrel: a profile of (radius, place along the axis) turned about the axis; blacking worn to iron on its rings.
+  // (oddments) Its rings have round edges, its long runs are cut so that the room's light falls along them, and its iron
+  // is a picture (barrelIron): it was one flat grey, sixteen rings of fourteen sides, and read as a black pipe.
   const prof: [number, number][] = [
-    [0.0, G.breech - 0.16], [0.05, G.breech - 0.15], [0.07, G.breech - 0.11], [0.05, G.breech - 0.06], [0.045, G.breech - 0.02],
-    [0.2, G.breech], [0.235, G.breech + 0.04], [0.235, -0.36], [0.205, -0.33], [0.205, 0.22], [0.18, 0.25],
-    [0.145, G.muzzle - 0.14], [0.168, G.muzzle - 0.1], [0.168, G.muzzle - 0.015], [0.15, G.muzzle], [0.1, G.muzzle],
+    [0.0, G.breech - 0.16], [0.05, G.breech - 0.143], [0.066, G.breech - 0.11], [0.05, G.breech - 0.065], [0.05, G.breech - 0.03],
+    [0.2, G.breech], [0.235, G.breech + 0.03], [0.235, -0.66], [0.235, -0.37], [0.205, -0.34],
+    [0.205, -0.06], [0.205, 0.21], [0.18, 0.232], [0.162, 0.55],
+    [0.146, G.muzzle - 0.14], [0.168, G.muzzle - 0.1], [0.168, G.muzzle - 0.015], [0.158, G.muzzle], [0.1, G.muzzle],
   ];
-  gun.add(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 14).rotateX(quarter), 0x666b68, at(0, G.axis, 0));
+  const barrel = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 16).rotateX(quarter);
+  // (The lathe's seam is underneath.)
+  {
+    const p = barrel.getAttribute('position');
+    const t = barrel.getAttribute('uv');
+    for (let k = 0; k < t.count; k++) {
+      // (The breech's face is laid flat on a patch of the tube's side, dark below and shining above: by its place along
+      // the barrel all of it is one line of the picture, drawn out from the button in rays.)
+      const face = p.getZ(k) < G.breech + 0.001;
+      const along = face ? p.getX(k) - 0.07 : p.getZ(k);
+      const [x, y] = a.uv('barrel', (along - G.breech) / (G.muzzle - G.breech), face ? 0.19 + p.getY(k) / 1.5 : t.getX(k));
+      t.setXY(k, x, y);
+    }
+  }
+  gun.add(barrel, 0xffffff, at(0, G.axis, 0), { uv: 'own' });
   // The vent is polished: he does it on Fridays.
   gun.add(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 8), BRASS, at(0, G.axis + 0.24, -0.86));
   gun.add(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 12).rotateX(quarter), TIMBER, at(0, G.axis, G.muzzle + 0.005));
@@ -488,21 +643,52 @@ function gun64(still: Mesher, gun: Mesher, a: Atlas): void {
   const cheek = new THREE.Shape([[-0.45, 0.15], [0.5, 0.15], [0.5, 0.34], [0.4, 0.34], [0.4, 0.56], [0.18, 0.56], [0.18, 0.72], [-0.02, 0.86], [-0.3, 0.86], [-0.45, 0.6]].map(([p, q]) => new THREE.Vector2(p, q)));
   for (const sd of [-1, 1]) {
     // (The shape's first figure is the way to the breech, −z; turned so that its depth is across.)
-    gun.add(new THREE.ExtrudeGeometry(cheek, { depth: 0.07, bevelEnabled: false }).rotateY(quarter), 0x4a5346, at(sd > 0 ? 0.41 : -0.48, 0, 0), { flat: true });
+    const on = (_x: number, y: number, z: number): [number, number] => a.uv('cheek', (0.48 - (z + G.i)) / CHEEK[0], (y - 0.15) / CHEEK[1]);
+    gun.add(new THREE.ExtrudeGeometry(cheek, { depth: 0.07, bevelEnabled: false }).rotateY(quarter), 0xffffff, at(sd > 0 ? 0.41 : -0.48, 0, 0), { flat: true, uv: on });
+    // (oddments) The trunnion's end in its bearing, and the ring bolt that the breeching is made fast to.
+    gun.add(new THREE.CylinderGeometry(0.062, 0.062, 0.02, 9).rotateZ(quarter), 0x8b8d88, at(sd * 0.488, G.axis - 0.03, 0.1));
+    gun.add(new THREE.TorusGeometry(0.035, 0.009, 3, 7).rotateY(quarter), 0x6c6a62, at(sd * 0.497, 0.47, -0.3));
     gun.add(new THREE.BoxGeometry(0.09, 0.03, 0.2), DARK, at(sd * 0.445, G.axis + 0.1, 0.1));
-    for (const z of [0.03, 0.17]) gun.add(new THREE.CylinderGeometry(0.018, 0.018, 0.05, 6), 0x7a7a72, at(sd * 0.445, G.axis + 0.125, z));
+    for (const z of [0.03, 0.17]) gun.add(new THREE.BoxGeometry(0.032, 0.05, 0.032), 0x7a7a72, at(sd * 0.445, G.axis + 0.125, z));
   }
   // The slide: two beams outside the cheeks, a transom at each end, the stops at the front.
   for (const sd of [-1, 1]) paintedBox(gun, a, 'boards', 0xffffff, 0.14, 0.14, 1.2, [G.u + sd * 0.62, 0.22, -G.i + 0.1]);
   for (const z of [0.65, -0.45]) gun.add(new THREE.BoxGeometry(1.5, 0.1, 0.1), DARK, at(0, 0.2, z));
   for (const sd of [-1, 1]) gun.add(new THREE.BoxGeometry(0.1, 0.16, 0.08), DARK, at(sd * 0.62, 0.37, 0.66));
+  // (oddments) The breeching: a rope from one cheek's ring round the cascabel to the other's, slack; its tail is left over
+  // on the south-west side, hanging to the platform. And on the other beam a tarred canvas, folded, for when it is wet.
+  const line = (pts: readonly V[], r: number) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+    const long = curve.getLength();
+    const n = Math.max(4, Math.round(long / 0.13));
+    const g = new THREE.TubeGeometry(curve, n, r, 4);
+    const t = g.getAttribute('uv');
+    // (The picture is 0.9 m of rope: gone along to its end and back, or a triangle would straddle it.)
+    for (let k = 0; k < t.count; k++) {
+      const s = (Math.round(t.getX(k) * n) * long) / n / 0.9;
+      const [x, y] = a.uv('rope', Math.abs(((s + 1) % 2) - 1), t.getY(k));
+      t.setXY(k, x, y);
+    }
+    gun.add(g, 0xffffff, at(0, 0, 0), { uv: 'own' });
+  };
+  const neck = G.breech - 0.06;
+  line([[-0.52, 0.45, -0.3], [-0.53, 0.4, -0.5], [-0.4, 0.5, -0.82], [-0.17, 0.66, neck - 0.01], [0, 0.72, neck - 0.045], [0.17, 0.66, neck - 0.01], [0.4, 0.5, -0.82], [0.53, 0.4, -0.5], [0.52, 0.45, -0.3]], 0.017);
+  line([[-0.515, 0.45, -0.3], [-0.55, 0.36, -0.27], [-0.72, 0.31, -0.24], [-0.79, 0.21, -0.2], [-0.8, 0.185, -0.1], [-0.76, 0.18, 0.02], [-0.72, 0.18, -0.08]], 0.015);
+  {
+    // Folded in four and thrown over the beam: three thicknesses on it, one hanging down its outer side.
+    const fold = (w: number, h: number, d: number, x: number, y: number, z: number, ry: number) => paintedBox(gun, a, 'canvas', 0xffffff, w, h, d, [G.u + x, y, -G.i + z], ry);
+    fold(0.2, 0.022, 0.46, 0.62, 0.302, 0.2, 0.03);
+    fold(0.19, 0.02, 0.43, 0.615, 0.322, 0.19, -0.05);
+    fold(0.17, 0.018, 0.4, 0.62, 0.34, 0.2, 0.08);
+    fold(0.014, 0.13, 0.42, 0.714, 0.25, 0.2, 0.03);
+  }
   // The quoin under the breech on its bed, between the cheeks.
   gun.add(new THREE.BoxGeometry(0.82, 0.07, 0.3), 0x4a5346, at(0, 0.415, -0.36));
   const quoin = new THREE.Shape([[-0.14, 0], [0.14, 0], [0.14, 0.085], [-0.14, 0.03]].map(([p, q]) => new THREE.Vector2(p, q)));
   gun.add(new THREE.ExtrudeGeometry(quoin, { depth: 0.16, bevelEnabled: false }).rotateY(quarter), TIMBER, at(-0.08, 0.45, -0.36), { flat: true });
   for (const sd of [-1, 1])
     for (const z of [0.6, -0.4]) {
-      gun.add(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 12).rotateZ(quarter), 0x55534e, at(sd * 1.05, 0.11, z));
+      gun.add(new THREE.CylinderGeometry(0.11, 0.11, 0.07, 10).rotateZ(quarter), 0x55534e, at(sd * 1.05, 0.11, z));
       gun.add(new THREE.BoxGeometry(0.12, 0.05, 0.08), DARK, at(sd * 1.01, 0.12, z));
     }
   // Everything baked of it has its skin: the platform's block and the carriage's.
@@ -510,7 +696,7 @@ function gun64(still: Mesher, gun: Mesher, a: Atlas): void {
     const b = PASSAGE_PROPS.find((p) => p.what === what)!;
     const h0 = b.h0 - S.floor;
     const h1 = b.h1 - S.floor;
-    still.box(what === 'racer' ? 0x2e3231 : 0x4a5346, b.u1 - b.u0 + g, h1 - h0, b.i1 - b.i0 + g, (b.u0 + b.u1) / 2, (h0 + h1) / 2 + g / 2, -(b.i0 + b.i1) / 2);
+paintedBox(still, a, what === 'racer' ? 'boards' : 'cheek', what === 'racer' ? 0x8f918a : 0xc8ccc0, b.u1 - b.u0 + g, h1 - h0, b.i1 - b.i0 + g, [(b.u0 + b.u1) / 2, (h0 + h1) / 2 + g / 2, -(b.i0 + b.i1) / 2]);
   }
   // The racers: two arcs of iron let into the flags, bright where the trucks run, and the pivot's plate.
   for (const [r, deg] of [[G.racers[0], 56], [G.racers[1], 36]] as const) {
@@ -678,7 +864,7 @@ function dress(m: Mesher, glass: Mesher, a: Atlas): void {
       const h = SILL + 0.2 + 0.14 * hash(k * 5 + 2);
       m.add(new THREE.SphereGeometry(0.05, 5, 3).scale(1, 0.4, 1), k % 2 ? 0x4c7a3c : 0x3c6632, M(5.36 + Math.cos(w) * r1, h, -0.95 + Math.sin(w) * r1, 0.3, w));
     }
-    for (const [x, h, z] of [[0.02, 0.38, 0.01], [-0.06, 0.34, 0.04], [0.06, 0.33, -0.05]] as const) m.add(new THREE.SphereGeometry(0.032, 6, 4), 0xc23a34, M(5.36 + x, SILL + h, -0.95 + z));
+    for (const [x, h, z] of [[0.02, 0.38, 0.01], [-0.06, 0.34, 0.04], [0.06, 0.33, -0.05]] as const) m.add(new THREE.SphereGeometry(0.032, 5, 3), 0xc23a34, M(5.36 + x, SILL + h, -0.95 + z));
   }
 
   // ---- 3. the north-east casemate: forms not yet filled in, and a game that wants somebody.
@@ -811,6 +997,69 @@ export interface BatteryInside {
   triangles: number;
 }
 
+/**
+ * (oddments) A geometry without the faces nobody can see: what stands flat on the floor, what is flat against a wall of
+ * its room, turned to it, and what is inside a plain box of the same geometry (a shelf's end in its upright). The gun's new parts are paid for with them (`tests/gull/passages.test.ts` caps the inside).
+ */
+function withoutHidden(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const NAMES = ['position', 'normal', 'color', 'uv'] as const;
+  const P = g.getAttribute('position');
+  const N = g.getAttribute('normal');
+  const p = P.array;
+  const q = N.array;
+  // The plain boxes: twelve triangles in a row whose every corner is at a corner of their own bounds.
+  const boxes: number[][] = [];
+  for (let k = 0; k + 36 <= P.count; k += 3) {
+    const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (let j = k; j < k + 36; j++) for (let c = 0; c < 3; c++) {
+      b[c] = Math.min(b[c]!, p[j * 3 + c]!);
+      b[c + 3] = Math.max(b[c + 3]!, p[j * 3 + c]!);
+    }
+    let whole = true;
+    for (let j = k; j < k + 36 && whole; j++) {
+      // (A box of BoxGeometry's has its faces two triangles at a time: right, left, top, bottom, front, back.)
+      const f = Math.floor((j - k) / 6);
+      const c = f >> 1;
+      whole = q[j * 3 + c]! === (f % 2 ? -1 : 1);
+      for (let d = 0; d < 3 && whole; d++) whole = p[j * 3 + d] === b[d] || p[j * 3 + d] === b[d + 3];
+    }
+    if (whole) {
+      boxes.push(b);
+      k += 33;
+    }
+  }
+  const keep: number[] = [];
+  for (let k = 0; k < P.count; k += 3) {
+    // (Two millimetres out, or a finger's breadth: what stands on a shelf has nothing to show underneath.)
+    const inBox = (out: number) => {
+      const at = [0, 1, 2].map((c) => [0, 1, 2].map((j) => p[(k + j) * 3 + c]! + out * q[(k + j) * 3 + c]!));
+      return boxes.some((b) => at.every((v, c) => v.every((x) => x > b[c]! - 1e-6 && x < b[c + 3]! + 1e-6)));
+    };
+    if (inBox(0.002) || inBox(0.012)) continue;
+    const all = (f: (j: number) => boolean) => f(k) && f(k + 1) && f(k + 2);
+    const on = (at: (j: number) => number, wall: number, facing: number) => facing > 0.95 && all((j) => Math.abs(at(j) - wall) < 0.016);
+    let hidden = N.getY(k) < -0.95 && all((j) => P.getY(j) < 0.03);
+    for (const r of PASSAGE_ROOMS) {
+      if (hidden) break;
+      if (!all((j) => P.getX(j) > r.u0 - 0.03 && P.getX(j) < r.u1 + 0.03 && -P.getZ(j) > r.i0 - 0.03 && -P.getZ(j) < r.i1 + 0.03)) continue;
+      hidden = on((j) => P.getX(j), r.u0, -N.getX(k)) || on((j) => P.getX(j), r.u1, N.getX(k)) || on((j) => -P.getZ(j), r.i0, N.getZ(k)) || on((j) => -P.getZ(j), r.i1, -N.getZ(k));
+    }
+    if (!hidden) keep.push(k, k + 1, k + 2);
+  }
+  const out = new THREE.BufferGeometry();
+  for (const n of NAMES) {
+    const was = g.getAttribute(n);
+    const size = was.itemSize;
+    const to = new Float32Array(keep.length * size);
+    keep.forEach((j, q) => {
+      for (let c = 0; c < size; c++) to[q * size + c] = was.array[j * size + c]!;
+    });
+    out.setAttribute(n, new THREE.BufferAttribute(to, size));
+  }
+  g.dispose();
+  return out;
+}
+
 export function buildBatteryInside(origin: readonly [number, number]): BatteryInside {
   const a = new Atlas(1024, 1024);
   const paint = paintJobs(a);
@@ -821,10 +1070,10 @@ export function buildBatteryInside(origin: readonly [number, number]): BatteryIn
   dress(still, small, a);
   const boxes = boxesOf();
   const no = () => false;
-  const lampLight = new RoomLight({ lamps: lamps(), boxes, walls: no, ambient: () => [0.075, 0.066, 0.055] });
-  const dayLight = new RoomLight({
+  const lampsIn = (b: Box[]) => new RoomLight({ lamps: lamps(), boxes: b, walls: no, ambient: () => [0.075, 0.066, 0.055] });
+  const dayIn = (b: Box[]) => new RoomLight({
     lamps: sky(),
-    boxes,
+    boxes: b,
     walls: no,
     ambient: (x, _y, z) => {
       const i = -z;
@@ -833,8 +1082,10 @@ export function buildBatteryInside(origin: readonly [number, number]): BatteryIn
       return [k, k, k];
     },
   });
+  const lampLight = lampsIn(boxes);
+  const dayLight = dayIn(boxes);
   // (The lamps' glass is coloured over 1 and is left as it is: DayRoom.)
-  const things = cutFine(still.build(), 2.2);
+  const things = cutFine(withoutHidden(still.build()), 2.2);
   const glass = small.build();
   const all = new Mesher();
   for (const x of [things, glass]) all.add(x, null, undefined, { uv: 'own' });
@@ -843,7 +1094,7 @@ export function buildBatteryInside(origin: readonly [number, number]): BatteryIn
   mesh.name = 'passages-inside';
   mesh.castShadow = false;
   mesh.receiveShadow = false;
-  const gunGeo = room.part(gun.build());
+  const gunGeo = room.part(withoutHidden(gun.build()), { lamps: lampsIn(boxesOf(true)), sky: dayIn(boxesOf(true)) });
   const [gx, gz] = [GUN_64.u, -(GUN_64.i - GUN_64.pivot)];
   gunGeo.translate(-gx, 0, -gz);
   const gunMesh = new THREE.Mesh(gunGeo, room.material);

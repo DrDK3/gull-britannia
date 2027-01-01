@@ -266,10 +266,17 @@ export function bargeboards(K: Kit, F: Front, u: number, eaves: number, half: nu
 export function cresting(K: Kit, p: readonly [number, number], q: readonly [number, number], y: number, hex: number): void {
   const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
   const brg = (Math.atan2(q[0] - p[0], q[1] - p[1]) * 180) / Math.PI;
-  K.box((p[0] + q[0]) / 2, y - 0.02, (p[1] + q[1]) / 2, 0.16, 0.1, L, brg, hex);
+  // Gull Britannia: (oddments, item 13) fired clay that has stood in a coal town since about 1880: sooted, and no two tiles alike.
+  // As new, two ridges of it were a red comb across File 1's first frame.
+  const aged = (k: number) => {
+    const t = 0.62 + 0.16 * (Math.abs(Math.sin(k * 12.9898 + L) * 43758.5453) % 1);
+    const soot = [0x46, 0x41, 0x3a];
+    return [16, 8, 0].reduce((v, b, i) => v | (Math.round(soot[i]! * t + ((hex >> b) & 255) * (1 - t)) << b), 0);
+  };
+  K.box((p[0] + q[0]) / 2, y - 0.02, (p[1] + q[1]) / 2, 0.16, 0.1, L, brg, aged(-1));
   for (let k = 0, n = Math.max(1, Math.round(L / 0.45)); k < n; k++) {
     const f = (k + 0.5) / n;
-    K.box(p[0] + (q[0] - p[0]) * f, y + 0.07, p[1] + (q[1] - p[1]) * f, 0.05, 0.17, 0.27, brg, hex);
+    K.box(p[0] + (q[0] - p[0]) * f, y + 0.07, p[1] + (q[1] - p[1]) * f, 0.05, 0.17, 0.27, brg, aged(k));
   }
 }
 

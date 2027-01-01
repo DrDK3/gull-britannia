@@ -64,6 +64,18 @@ export function levelledBloomShader(fragment: string): string {
   return fragment.replace(BLOOM_LAST_LINE, `${BLOOM_LEVEL}\n\t\t\t\t\t${BLOOM_LAST_LINE}`);
 }
 
+/** The last pass's last line, and (oddments, item 17) the noise put after it. */
+export const OUTPUT_LAST_LINE = 'gl_FragColor = sRGBTransferOETF( gl_FragColor );';
+/**
+ * Gull Britannia: (oddments, item 17) half a step of the screen's own scale either way, still, as the sky's own last line has where
+ * it writes to the screen itself (src/gull/view/skyDome.ts). With finishing on the sky is written to a deep buffer and comes to
+ * eight bits only here, and a plain sky came out in bands a hundred pixels wide.
+ */
+export const OUTPUT_NOISE = 'gl_FragColor.rgb += ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) - 0.5 ) / 255.0;';
+export function noisedOutputShader(fragment: string): string {
+  return fragment.replace(OUTPUT_LAST_LINE, `${OUTPUT_LAST_LINE}\n\t\t\t\t${OUTPUT_NOISE}`);
+}
+
 /**
  * Finishing effects (review, 11 Nov 2026, step 2): ambient occlusion, the soft darkening where surfaces meet (under
  * eaves, between houses, round the crew in the cockpit, a hull at the water), from three.js's GTAO pass (ground-truth
@@ -156,7 +168,10 @@ export class PostPipeline {
     this.bloom.compositeMaterial.fragmentShader = levelledBloomShader(this.bloom.compositeMaterial.fragmentShader);
     this.bloom.compositeMaterial.needsUpdate = true;
     this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
+    const last = new OutputPass();
+    last.material.fragmentShader = noisedOutputShader(last.material.fragmentShader);
+    last.material.needsUpdate = true;
+    this.composer.addPass(last);
     this.resize();
   }
 

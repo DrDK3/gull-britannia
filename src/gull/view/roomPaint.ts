@@ -178,10 +178,13 @@ export function steelWall(L: SteelLook): (c: CanvasRenderingContext2D, w: number
   };
 }
 
-/** Chequered steel plates, `long` along (across the picture) by `wide`: painted grey at the sides, worn bright down the middle (or, with `even`, by so much all over). */
-export function chequerPlate(long: number, wide: number, even?: number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+/**
+ * Chequered steel plates, `long` along (across the picture) by `wide`: painted grey at the sides, worn bright down the
+ * middle (or, with `even`, by so much all over). `bar` is the pattern's square (m; the picture holds an even number):
+ * (oddments) rolled plate has its bars some 30 mm apart, and S-197's were at 50.
+ */
+export function chequerPlate(long: number, wide: number, even?: number, bar = 0.05): (c: CanvasRenderingContext2D, w: number, h: number) => void {
   return (c, w, h) => {
-    const bar = 0.05;
     pixels(c, w, h, (u, v) => {
       const s = u * long;
       const t = (v - 0.5) * wide;
@@ -214,6 +217,72 @@ export function chequerPlate(long: number, wide: number, even?: number): (c: Can
       else if (joint < 0.016) q = mixRgb(q, [205, 200, 188], 0.35);
       return q;
     });
+  };
+}
+
+/**
+ * Gull Britannia: (oddments, item 16) a steel locker's door, 0.58 by 0.95 m, the `n`th: a pressed panel, three slots to
+ * let the boots breathe, two hinges, a card with a name that has been crossed out; paint gone at the
+ * edges, where it is kicked and about the handle (towards the right, 0.7 of the way up).
+ */
+export function lockerDoor(n: number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+  const [W, H] = [0.58, 0.95];
+  return (c, w, h) => {
+    const [dx, dy, dent] = [0.14 + 0.2 * hash(n * 3.1), 0.2 + 0.35 * hash(n * 7.7), 0.05 + 0.04 * hash(n * 1.9)];
+    pixels(c, w, h, (u, v) => {
+      const x = u * W;
+      const y = (1 - v) * H;
+      const broad = noise(u * 4, v * 6, 4, 6, 200 + n);
+      const fine = noise(u * 80, v * 130, 80, 130, 201);
+      const t = 0.84 + 0.2 * broad + 0.1 * (fine - 0.5) + 0.06 * (hash(n * 5.3) - 0.5);
+      let q: RGB = [112 * t, 125 * t, 108 * t];
+      const e = Math.min(x, W - x, y, H - y);
+      // The door in its frame, and the panel pressed in it: lit under, dark over.
+      if (Math.abs(e - 0.02) < 0.0035) q = [22, 24, 22];
+      const p = Math.min(x - 0.075, W - 0.075 - x, y - 0.09, H - 0.19 - y);
+      if (Math.abs(p) < 0.009) {
+        const low = y < H * 0.45 ? y - 0.09 < 0.02 : x > W / 2 && W - 0.075 - x < 0.02;
+        q = mixRgb(q, low ? [214, 220, 200] : [30, 34, 30], low ? 0.3 : 0.42);
+      }
+      // A dent, where something was persuaded to fit.
+      const d = Math.hypot(x - dx - 0.1, (y - dy) * 1.3) / dent;
+      if (d < 1) q = mixRgb(q, y - dy > (x - dx - 0.1) * 0.5 ? [40, 46, 40] : [206, 214, 196], 0.26 * (1 - d) * d * 4);
+      // Slots.
+      for (const k of [0, 1, 2]) {
+        const s = H - 0.075 - k * 0.032 - y;
+        if (Math.abs(x - W / 2) < 0.12 && Math.abs(s) < 0.0075) q = s < -0.003 ? mixRgb(q, [216, 222, 204], 0.35) : [14, 16, 14];
+      }
+      // Hinges down the left side.
+      for (const hy of [0.2, 0.74]) if (x > 0.004 && x < 0.034 && Math.abs(y - hy) < 0.035) q = mixRgb([74 * t, 80 * t, 72 * t], [20, 20, 18], Math.abs(y - hy) % 0.018 < 0.003 ? 0.7 : 0);
+      // Grease about the handle, boots at the foot.
+      q = mixRgb(q, [46, 42, 34], 0.5 * smooth(0.11, 0.02, Math.hypot(x - 0.48, (y - 0.69) * 0.7)) * (0.5 + fine * 0.6));
+      q = mixRgb(q, [44, 40, 34], 0.55 * smooth(0.2, 0, y) * (0.35 + 0.9 * noise(u * 9, v * 30, 9, 30, 203 + n)));
+      const scuff = noise(u * 7, v * 70, 7, 70, 204 + n);
+      if (y < 0.3 && scuff > 0.8) q = mixRgb(q, [26, 26, 24], 0.5);
+      const chip = noise(u * 24, v * 40, 24, 40, 205 + n) * 0.6 + noise(u * 75, v * 125, 75, 125, 206) * 0.4;
+      const at = 0.9 - 0.22 * Math.max(smooth(0.035, 0.012, e), 0.8 * smooth(0.16, 0.02, y), 0.6 * smooth(0.014, 0, Math.abs(p)));
+      if (chip > at + 0.02) q = mixRgb(BARE, RUST, noise(u * 40, v * 60, 40, 60, 207));
+      else if (chip > at) q = LEAD;
+      const run = noise(u * 22, 0.5, 22, 9, 208 + n);
+      for (const ry of [0.165, H - 0.15]) if (y < ry) q = mixRgb(q, RUST, 0.4 * smooth(0.72, 0.95, run) * smooth(0.22, 0, ry - y));
+      return q;
+    });
+    const px = w / W;
+    // The card: the name of whoever had it, ruled out, and whoever has it.
+    c.fillStyle = '#d9d0b0';
+    c.fillRect(0.235 * px, h - 0.735 * px, 0.15 * px, 0.055 * px);
+    c.strokeStyle = '#2c3a6a';
+    c.lineWidth = 1;
+    for (const [row, o] of [[0.718, 0], [0.698, 3]] as const) {
+      c.beginPath();
+      for (let k = 0; k < 9; k++) c.lineTo((0.245 + k * 0.0145) * px, h - (row + 0.006 * (hash(k + n * 9 + o) - 0.5) * 2) * px);
+      c.stroke();
+    }
+    c.strokeStyle = '#8a2a20';
+    c.beginPath();
+    c.moveTo(0.243 * px, h - 0.717 * px);
+    c.lineTo(0.376 * px, h - 0.721 * px);
+    c.stroke();
   };
 }
 
@@ -290,10 +359,12 @@ export function oilcloth(a: RGB, b: RGB): (c: CanvasRenderingContext2D, w: numbe
   };
 }
 
-/** Oak blocks laid herringbone, a tile `side` m square: waxed, and each block its own. */
-export function herringbone(base: RGB, seed: number): (c: CanvasRenderingContext2D, w: number, h: number) => void {
-  // Blocks four long by one wide on a grid of sixteen: a column steps one across for each one up.
-  const N = 16;
+/**
+ * Oak blocks laid herringbone: waxed, and each block its own. `N` blocks' widths to the picture (a multiple of eight):
+ * (oddments) on a tile 2 m square sixteen made each block 0.5 m by 125 mm, and a parquet's are about half that.
+ */
+export function herringbone(base: RGB, seed: number, N = 16): (c: CanvasRenderingContext2D, w: number, h: number) => void {
+  // Blocks four long by one wide: a column steps one across for each one up.
   return (c, w, h) =>
     pixels(c, w, h, (u, v) => {
       const x = u * N;
