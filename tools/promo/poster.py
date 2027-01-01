@@ -30,7 +30,7 @@ def main():
         layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
         fn, fs, fu = font('bold', 108), font('type', 38), font('bold', 38)
-        name, what, free, where = 'GULL BRITANNIA', 'A seagull stealth comedy. Dartmouth, June 1967.', 'Free, in your browser.', 'drdk3.github.io/gull-britannia'
+        name, what, free, where = 'GULL BRITANNIA', 'A seagull stealth comedy. Dartmouth, June 1967.', 'Free, in your browser.', 'gull-britannia.pages.dev'
         tn = 5
         w = int(max(text_w(name, fn, tn), text_w(what, fs, 1), text_w(free, fs, 1) + 34 + text_w(where, fu, 1))) + 2 * 40
         h = 28 + 138 + 54 + 52 + 26

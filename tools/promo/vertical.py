@@ -63,7 +63,7 @@ def panel():
     s = 'A gift to the people of Dartmouth.'
     fh = fit('hand', s, 76, VW - 120)
     d.text(((VW - fh.getlength(s)) / 2, yb + 130), s, font=fh, fill=(38, 44, 84))
-    url = 'drdk3.github.io/gull-britannia'
+    url = 'gull-britannia.pages.dev'
     fu = fit('bold', url, 54, VW - 200, 2)
     uw = film.text_w(url, fu, 2)
     yu = yb + 262

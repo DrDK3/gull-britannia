@@ -29,7 +29,7 @@ itch.io embeds it: a 960×600 frame on another origin, with `allowfullscreen` (b
 6. Cover image 630 × 500: cut it from `docs/screenshots/launch/og_base.jpg` (the
    link preview without its title), the sentry and the gull in it. Screenshots: the eight in `press/`
    (`shots/`), 960 × 540.
-7. Link back to the home page, https://drdk3.github.io/gull-britannia/, and to the source code.
+7. Link back to the home page, https://gull-britannia.pages.dev/, and to the source code.
 
 ## Short text for the page
 

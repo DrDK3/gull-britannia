@@ -195,7 +195,7 @@ def card_end(t, o):
         im.paste(layer, (0, 0), layer)
     # Where: an ink plate, as the game's own.
     fu = font('bold', 58)
-    url = o.get('url', 'drdk3.github.io/gull-britannia')
+    url = o.get('url', 'gull-britannia.pages.dev')
     a = ease((t - 3.9) / 0.4)
     if a > 0:
         uw = text_w(url, fu, 2)

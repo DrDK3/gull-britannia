@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://drdk3.github.io/gull-britannia/sitemap.xml
+Sitemap: https://gull-britannia.pages.dev/sitemap.xml

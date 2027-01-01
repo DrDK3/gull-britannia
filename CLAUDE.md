@@ -1,6 +1,6 @@
 # Gull Britannia: guide for anyone (or any agent) working in this repository
 
-A free, single-player seagull stealth comedy that runs in the browser. You are Operative SCRUMPY, a herring gull of the Resistance's Section G, over a real, solid Dartmouth in an alternate June 1967 under a slapstick Soviet occupation. Live at https://drdk3.github.io/gull-britannia/ (every push to `main` deploys there).
+A free, single-player seagull stealth comedy that runs in the browser. You are Operative SCRUMPY, a herring gull of the Resistance's Section G, over a real, solid Dartmouth in an alternate June 1967 under a slapstick Soviet occupation. Live at https://gull-britannia.pages.dev/ (every push to `main` deploys there).
 
 **Where it is going.** The owner wants a best-in-class, extended, multi-level game, as a showcase of what can be built this way. Testers criticised the graphics, the gameplay and flight feel, the lack of story in play, the onboarding and the thin characters. The premise and the writing voice are liked. Judge every change by: would a stranger notice it, enjoy it, and finish the level?
 

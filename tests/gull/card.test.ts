@@ -6,7 +6,7 @@ import type { Results } from '../../src/gull/game/mission';
 import { APPROACHES } from '../../src/gull/game/scoring';
 import { FILE_IDS, FOUND_FILES, STORY } from '../../src/gull/game/story';
 
-const URL_ = 'https://drdk3.github.io/gull-britannia/';
+const URL_ = 'https://gull-britannia.pages.dev/';
 
 /** Courier is 0.6 em a character; a fallback typewriter face can be wider. The hand is narrower, but not always. */
 const courier: Measure = (t, f) => t.length * f.size * (f.family === 'hand' ? 0.5 : 0.6);
@@ -111,7 +111,7 @@ describe('the result cards', () => {
             .join(' ');
           expect(all).toContain(s.grade);
           expect(all).toContain(`File ${STORY[id].number}`);
-          expect(all).toContain('drdk3.github.io/gull-britannia');
+          expect(all).toContain('gull-britannia.pages.dev');
           if (o === 'complete') {
             expect(all).toContain('Approach: Saboteur');
             expect(all, `${id}: at least two citations on the card`).toContain(s.citations[0]!.title);
