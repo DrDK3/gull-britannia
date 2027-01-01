@@ -1250,9 +1250,38 @@ function buildInside(m: Mesher, ia: Atlas): void {
       m.rod(0x24304a, 0.035, [cc - 0.2, Y(f.top) + 0.15, -(f.a0 + 0.9)], [cc - 0.35, Y(f.top) - 0.25, -(f.a0 + 1.0)], 6);
     }
   }
-  for (let a = 4.4; a < 11.6; a += 0.6) {
-    m.box(0x5f6a5c, 0.16, 0.95, 0.58, w - 0.09, fy + 0.475, -(a + 0.3));
-    m.box(C.iron, 0.02, 0.06, 0.05, w - 0.18, fy + 0.7, -(a + 0.48));
+  // (oddments, item 16) The lockers have doors now: a picture each, a lever that turns, and what would not go in them.
+  const lx = w - 0.17;
+  for (let k = 0; k < 12; k++) {
+    const z = -(4.7 + k * 0.6);
+    m.box(0x5f6a5c, 0.16, 0.95, 0.58, w - 0.09, fy + 0.475, z);
+    m.add(ia.mapInto(new THREE.PlaneGeometry(0.58, 0.95), `locker${(k * 3 + (k >> 2)) % 4}`).rotateY(-Math.PI / 2).translate(lx - 0.002, fy + 0.475, z), 0xffffff, undefined, { uv: 'own' });
+    const hz = z + 0.19;
+    m.box(C.iron, 0.014, 0.1, 0.03, lx - 0.009, fy + 0.69, hz);
+    m.rod(C.steel, 0.007, [lx - 0.02, fy + 0.7, hz], [lx - 0.026, fy + 0.7 - 0.07 * (k % 5 === 2 ? 0.2 : 1), hz - (k % 5 === 2 ? 0.07 : 0.012)], 4);
+    if (k % 4 === 1) {
+      // A padlock on its hasp, for a man with something to hide.
+      m.add(new THREE.TorusGeometry(0.014, 0.0035, 3, 7, Math.PI).rotateY(Math.PI / 2).translate(lx - 0.022, fy + 0.625, hz), C.steel);
+      m.box(C.brass, 0.014, 0.034, 0.036, lx - 0.022, fy + 0.607, hz);
+    }
+  }
+  {
+    // A kit bag hung by its lanyard, a rope's end over the corner of a door, a folded blanket and a pair of boots on top.
+    const at = (k: number, along: number) => -(4.7 + k * 0.6) + along;
+    const bag = new THREE.SphereGeometry(0.12, 9, 7).scale(0.5, 1.45, 0.95);
+    m.add(ia.mapInto(bag, 'canvas').translate(lx - 0.062, fy + 0.5, at(3, -0.05)), C.white, undefined, { uv: 'own' });
+    m.add(new THREE.TorusGeometry(0.03, 0.008, 4, 8).rotateX(Math.PI / 2).translate(lx - 0.05, fy + 0.685, at(3, -0.05)), C.rope);
+    m.rod(C.rope, 0.006, [lx - 0.05, fy + 0.69, at(3, -0.05)], [lx - 0.01, fy + 0.955, at(3, -0.03)], 4);
+    const rope: P3[] = [[w - 0.1, fy + 0.965, at(8, 0.1)], [lx + 0.01, fy + 0.968, at(8, 0.06)], [lx - 0.016, fy + 0.93, at(8, 0.04)], [lx - 0.014, fy + 0.62, at(8, 0.05)], [lx - 0.02, fy + 0.42, at(8, 0.03)]];
+    for (let i = 0; i + 1 < rope.length; i++) m.rod(C.rope, 0.011, rope[i]!, rope[i + 1]!, 5);
+    m.rod(0x8a2a20, 0.0135, [lx - 0.0195, fy + 0.45, at(8, 0.032)], [lx - 0.0185, fy + 0.475, at(8, 0.034)], 6);
+    m.box(0x6b6d70, 0.14, 0.05, 0.36, w - 0.1, fy + 0.977, at(6, 0.02), 0, 0.06);
+    m.box(0x77797a, 0.13, 0.035, 0.34, w - 0.1, fy + 1.02, at(6, 0.01), 0, -0.05);
+    m.box(0x9a3a2c, 0.142, 0.053, 0.03, w - 0.1, fy + 0.978, at(6, 0.1), 0, 0.06);
+    for (const d of [0, 0.13]) {
+      m.box(0x1c1a18, 0.05 + 0.1, 0.05, 0.085, w - 0.1, fy + 0.977, at(1, d));
+      m.add(new THREE.CylinderGeometry(0.045, 0.042, 0.17, 8).translate(w - 0.06, fy + 1.07, at(1, d)), 0x1c1a18);
+    }
   }
   const mt = FITTINGS.find((f) => f.id === 'messTable')!;
   const mtc = (mt.c0 + mt.c1) / 2;

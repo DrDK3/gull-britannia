@@ -18,7 +18,7 @@ import { Front } from './landmarks67/front'; // Gull Britannia: (kingswear7)
 import { ROW, YORK_HOUSE } from './landmarks67/embankmentPlan'; // Gull Britannia: (fronts)
 import { closeBayFace, cottageHospitalFront } from './landmarks67/fronts';
 import { fourEmbankmentFront, oneTheQuayFront, raleighFront, threeEmbankmentFront, twoEmbankmentFront, yorkHouseFront } from './landmarks67/embankment'; // Gull Britannia: (fronts)
-import { DRESS, DRESS_GLSL, DRESS_PARS, DRESSED, KIT_NIGHT, copingColour, isPane, leadFlatColour, paneColour, panelColour } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
+import { COPING_ENDS_X, DRESS, DRESS_GLSL, DRESS_PARS, DRESSED, KIT_NIGHT, copingColour, isPane, leadFlatColour, paneColour, panelColour } from './landmarks67/surfaces'; // Gull Britannia: (fronts)
 import { flatRelief } from './fabric/leadFlat'; // Gull Britannia: (leads)
 import { BUMP_GLSL } from './bump';
 import { GOODS_SHEET, goodsPlace } from './fabric/goods'; // Gull Britannia: (vitrine)
@@ -1090,6 +1090,8 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
         ${rubbleGlsl('kHash', 'kNoise')}
         ${PATINA_PARS_GLSL}
         ${DRESS_PARS}
+        uniform vec4 uRoofLine;
+        uniform vec4 uRoofEdge;
         vec2 kGx;
         vec2 kGy;
         ${BUMP_GLSL}
@@ -1258,7 +1260,10 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = mix(min(roughnessFactor, kitRough), 0.13, kitGloss);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += kitLit * 1.5 * uKitNight + kitPane;')
       // Gull Britannia: (patina) a pane has its own image (paneLight), so not the sky's blurred one over it.
-      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectSpecular *= 1.0 - kitPaned;');
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectSpecular *= 1.0 - kitPaned;')
+      .replace('#include <lights_fragment_begin>', ROOF_SHADE_GLSL); // Gull Britannia: (oddments)
+    shader.uniforms.uRoofLine = ROOF_PLAN.line;
+    shader.uniforms.uRoofEdge = ROOF_PLAN.edge;
     shader.uniforms.uKitNight = KIT_NIGHT;
     shader.uniforms.uGoods = GOODS_SHEET; // Gull Britannia: (vitrine)
     patinaUniforms(shader);
@@ -1267,6 +1272,42 @@ function kitFaces(mat: THREE.MeshStandardMaterial, close = false): void {
   // Every kit with named surfaces is one program.
   mat.customProgramCacheKey = () => (close ? 'kit-faces-close' : 'kit-faces');
 }
+
+/**
+ * Gull Britannia: (oddments, item 18) a surface under Kingswear's canopy or its train shed is its own face and this much more. On
+ * Smooth the one shadow map reaches some 12 m, and beyond it the platform's slabs lay in full sun under a roof: so there, and
+ * on these faces alone, the shader asks whether the roof's plan stands between the place and the sun (`roofShade` is the same sum).
+ */
+export const UNDER_ROOF = 0.25;
+/** The roof's plan (landmarks67/kingswearPlatform.ts sets it): its line's start (e, n) and way, then the far edge's distance from the line at the shed's end and at the canopy's, the edge's level (m ODN), and which side of the line it lies. */
+export const ROOF_PLAN = { line: { value: new THREE.Vector4(1e6, 1e6, 1, 0) }, edge: { value: new THREE.Vector4(0, 0, 0, 1) } };
+/** Where along its line the shed ends and the canopy does, and the canopy's near edge (m): railway.ts SHED, CANOPY, CANOPY_FORM (held by tests/gull/oddments.test.ts). */
+export const ROOF_ENDS = { shed: 31, canopy: 100, near: 1.2 } as const;
+/** What is left of the sun at (e, n, h), 0 or 1, `sun` the way to it (east, up, north). */
+export function roofShade(at: readonly [number, number, number], sun: readonly [number, number, number]): number {
+  const { line: { value: a }, edge: { value: b } } = ROOF_PLAN;
+  const t = (b.z - at[2]) / Math.max(sun[1], 0.02);
+  const e = at[0] + sun[0] * t - a.x;
+  const n = at[1] + sun[2] * t - a.y;
+  const s = e * a.z + n * a.w;
+  const w = (e * a.w - n * a.z) * b.w;
+  const far = b.x + ((b.y - b.x) * (s - ROOF_ENDS.shed)) / (ROOF_ENDS.canopy - ROOF_ENDS.shed);
+  return s > -1 && s < ROOF_ENDS.canopy && w < far && (w > ROOF_ENDS.near || s < ROOF_ENDS.shed) ? 0 : 1;
+}
+const ROOF_SHADE_GLSL = /* glsl */ `#include <lights_fragment_begin>
+	#if !defined( USE_CSM ) && NUM_DIR_LIGHTS > 0
+	if ( abs( fract( vFaceK ) - ${UNDER_ROOF} ) < 0.05 ) {
+		vec3 rSun = inverseTransformDirection( directionalLights[ 0 ].direction, viewMatrix );
+		vec2 rq = vec2( vKitP.x, - vKitP.z ) + vec2( rSun.x, - rSun.z ) * ( uRoofEdge.z - vKitP.y ) / max( rSun.y, 0.02 ) - uRoofLine.xy;
+		float rs = dot( rq, uRoofLine.zw );
+		float rw = ( rq.x * uRoofLine.w - rq.y * uRoofLine.z ) * uRoofEdge.w;
+		float rf = mix( uRoofEdge.x, uRoofEdge.y, ( rs - ${ROOF_ENDS.shed}.0 ) / ${ROOF_ENDS.canopy - ROOF_ENDS.shed}.0 );
+		float under = smoothstep( -1.1, -0.9, rs ) * ( 1.0 - smoothstep( ${ROOF_ENDS.canopy}.0 - 0.1, ${ROOF_ENDS.canopy}.0 + 0.1, rs ) ) * ( 1.0 - smoothstep( rf - 0.08, rf + 0.08, rw ) )
+			* max( smoothstep( ${ROOF_ENDS.near} - 0.08, ${ROOF_ENDS.near} + 0.08, rw ), 1.0 - smoothstep( ${ROOF_ENDS.shed}.0 - 0.1, ${ROOF_ENDS.shed}.0 + 0.1, rs ) );
+		reflectedLight.directDiffuse *= 1.0 - under;
+		reflectedLight.directSpecular *= 1.0 - under;
+	}
+	#endif`;
 
 /** Gull Britannia: (fronts) where the near level is drawn from, and in w how far (landmarks67/close.ts). */
 export const KIT_CLOSE_EYE = { value: new THREE.Vector4(0, 0, 0, 0) };
@@ -1414,7 +1455,7 @@ function tint(hex: number, k: number): number {
 
 // handoff: (passages) `edgeKit` gives an edge's boxes to another kit (the Old Battery's seaward edge, over its
 // embrasures, goes to the fine kit and is solid by a plan); without it nothing changes.
-export function battlements(kit0: Kit, ring: readonly (readonly [number, number])[], top: number, hex: number, corbelled = false, coping?: number, edgeKit?: (i: number) => Kit): void {
+export function battlements(kit0: Kit, ring: readonly (readonly [number, number])[], top: number, hex: number, corbelled = false, coping?: number, edgeKit?: (i: number) => Kit, cement = false): void {
   const out = corbelled ? 0.3 : 0;
   for (let i = 0; i < ring.length; i++) {
     const kit = edgeKit ? edgeKit(i) : kit0;
@@ -1440,7 +1481,13 @@ export function battlements(kit0: Kit, ring: readonly (readonly [number, number]
       const pe = a[0] + (b[0] - a[0]) * f + ox;
       const pn = a[1] + (b[1] - a[1]) * f + oy;
       const tone = cap ? tint(hex, 0.94 + 0.12 * (((k * 7 + i * 3) % 5) / 4)) : hex;
+      // Gull Britannia: (oddments, item 14) the merlons in bare cement (`cement`), each its own: in plain white paint they were the brightest things in File 6's first frame.
+      const was = kit.surface;
+      const from = kit.col.length;
+      if (cement) kit.surface = DRESS.coping;
       kit.box(pe, top + 0.9, pn, 0.5, 0.65 - cap, 0.8, brg, tone);
+      if (cement) for (let c = from; c < kit.col.length; c += 3) kit.col[c]! += COPING_ENDS_X + 1.8 * (k + 31 * i);
+      kit.surface = was;
       if (cap) kit.box(pe, top + 1.55 - cap, pn, 0.6, cap, 0.9, brg, coping!);
     }
   }

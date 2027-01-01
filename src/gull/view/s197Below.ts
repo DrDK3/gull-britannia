@@ -20,13 +20,15 @@ import { letter, sagging, steps, type Atlas } from './art4';
 import type { Mesher } from './props';
 import { MEN_LIGHT } from './rig';
 import { RoomLight, Shell, lightAlong, lightRoom, plainLight, type Box, type Lamp, type V } from './roomlight';
-import { boards, chequerPlate, lagging, leather, oilcloth, pixels, rgb, noise, mixRgb, steelWall, type RGB } from './roomPaint';
+import { boards, chequerPlate, lagging, leather, lockerDoor, oilcloth, pixels, rgb, noise, mixRgb, steelWall, type RGB } from './roomPaint';
 
 const Y = (h: number) => h - M4_WATER;
 const w = INSIDE;
 const fy = Y(FLOOR);
 const cy = Y(CEIL);
 const high = CEIL - FLOOR;
+/** (oddments) The numbers on the lockers' doors: four pictures for twelve lockers, no two alike side by side. */
+export const LOCKER_DOORS = [7, 12, 4, 19] as const;
 /** A paint tile along her: two frames. */
 const TILE = 2.4;
 type P3 = readonly [number, number, number];
@@ -44,7 +46,9 @@ export function paintBelow(a: Atlas): void {
   a.region('steelC', 1024, 0, 512, 555, wall(CREAM, rgb(0x5f6a62)));
   a.region('steelG', 1536, 0, 512, 555, wall(GREEN, rgb(0x4a5a50)));
   a.region('lagged', 1024, 556, 512, 683, lagging(TILE, 2 * w));
-  a.region('chequer', 1536, 556, 512, 683, chequerPlate(TILE, 2 * w));
+  a.region('chequer', 1536, 556, 512, 683, chequerPlate(TILE, 2 * w, undefined, 0.03));
+  // (oddments) Four lockers' doors, dealt along the crew space (m4props.ts LOCKERS).
+  for (const [i, n] of LOCKER_DOORS.entries()) a.region(`locker${i}`, 1032 + i * 172, 1250, 160, 262, lockerDoor(n));
   const bulk = (paint: RGB, dado: RGB) => steelWall({ paint, dado, long: 2 * w, high, dadoAt: 0.92, seams: [0.06, 2 * w - 0.06], ups: [2.05] });
   a.region('bulkC', 0, 1024, 512, 416, bulk(CREAM, rgb(0x5f6a62)));
   a.region('bulkG', 512, 1024, 512, 416, bulk(GREEN, rgb(0x4a5a50)));

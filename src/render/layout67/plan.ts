@@ -1231,7 +1231,14 @@ export const KINGSWEAR_OLD_HOUSES: readonly { at: Pt; k: number; what: string; p
  * Gull Britannia: (blocks) those of them nobody listed, whose ranges are all under plain slate: by its number 2478 drew two
  * roofs of bright tile and 2646 four slurried white, which the rule means for one house among many. Drawing only.
  */
-export const SLATED_BLOCKS: ReadonlySet<number> = new Set([3077, 2646, 2644, 2478, /* (plots12) */ 2892, 2888, 2907, 2418, 2436]);
+export const SLATED_BLOCKS: ReadonlySet<number> = new Set([3077, 2646, 2644, 2478, /* (plots12) */ 2892, 2888, 2907, 2418, 2436, /* (oddments) */ 3118]);
+
+/**
+ * Gull Britannia: (oddments, item 13) 3118 stands between File 1's nest and the Embankment, and its bright tile with the pink
+ * gable of 3114 standing over both its slopes filled the first quarter of the game's first frame: it is slated (above), and
+ * the strip of 3114's gable that shows over it is dressed in lead, with no white board at its foot. By number, drawing only.
+ */
+export const LEADED_GABLES: ReadonlySet<number> = new Set([3114]);
 
 /**
  * The parts a flat-topped Kingswear house is drawn as (KINGSWEAR_HOUSES), and a listed block of Dartmouth's

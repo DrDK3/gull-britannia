@@ -1181,6 +1181,7 @@ const BLIND: Record<string, readonly (readonly [number, number, number, number])
   R: [[0, 0, 0, 1], [0, 1, 0.8, 1], [0.8, 1, 1, 0.8], [1, 0.8, 0.8, 0.48], [0.8, 0.48, 0, 0.48], [0.5, 0.48, 1, 0]],
   S: [[1, 0.9, 0.7, 1], [0.7, 1, 0.2, 1], [0.2, 1, 0, 0.78], [0, 0.78, 0.2, 0.55], [0.2, 0.55, 0.8, 0.45], [0.8, 0.45, 1, 0.22], [1, 0.22, 0.8, 0], [0.8, 0, 0.3, 0], [0.3, 0, 0, 0.1]],
   T: [[0, 1, 1, 1], [0.5, 1, 0.5, 0]],
+  V: [[0, 1, 0.5, 0], [0.5, 0, 1, 1]],
   U: [[0, 1, 0, 0.2], [0, 0.2, 0.25, 0], [0.25, 0, 0.75, 0], [0.75, 0, 1, 0.2], [1, 0.2, 1, 1]],
 };
 
@@ -1213,10 +1214,106 @@ function destination(k: Kit, y: number, zNose: number, w = 1.1, place = 'DARTMOU
   });
 }
 
-/** Gold-on-green fleetname, as a strip of letters along a side (WESTERN NATIONAL: 15 letters and a space). */
+/** A word of BLIND's letters as strokes, `H` high, in the plane z = 0 and read from +z, its middle at the origin. */
+function strokes(word: string, H: number, T: number, pitch: number, each: (g: THREE.BufferGeometry) => void): void {
+  const W = pitch * 0.68;
+  [...word].forEach((ch, i) => {
+    const x0 = (i - (word.length - 1) / 2) * pitch - W / 2;
+    for (const [ax, ay, bx, by] of BLIND[ch] ?? []) {
+      const dx = (bx - ax) * W;
+      const dy = (by - ay) * (H - T);
+      each(new THREE.PlaneGeometry(Math.hypot(dx, dy) + T * 0.7, T).rotateZ(Math.atan2(dy, dx)).translate(x0 + ((ax + bx) / 2) * W, ((ay + by) / 2 - 0.5) * (H - T), 0));
+    }
+  });
+}
+
+/**
+ * The fleetname along a side. Gull Britannia: (oddments, item 16) in letters, where sixteen cream squares were: the
+ * county, and no operator. The squares stay in the measured shape.
+ */
 function fleetname(k: Kit, y: number, z0: number): void {
   if (k.far) return;
-  for (const sx of [-1, 1]) for (let i = 0; i < 16; i++) if (i !== 7) k.box('cream', 0.006, 0.12, 0.11, sx * (k.W / 2 + 0.006), y, z0 + i * 0.16);
+  k.as('measure', () => {
+    for (const sx of [-1, 1]) for (let i = 0; i < 16; i++) if (i !== 7) k.box('cream', 0.006, 0.12, 0.11, sx * (k.W / 2 + 0.006), y, z0 + i * 0.16);
+  });
+  k.as('draw', () => {
+    for (const sx of [-1, 1]) strokes('DEVON', 0.19, 0.028, 0.27, (g) => k.add('cream', g.rotateY(sx * Math.PI / 2).translate(sx * (k.W / 2 + 0.007), y, k.z(z0 + 1.2))));
+  });
+}
+
+/**
+ * Gull Britannia: (oddments, item 16) the black rail along a bus's foot, from z0 to z1. It stops at the wheels: it was one
+ * piece and ran across their hubs. The one piece is still what is measured, and no cell of the bake sees it (the cream
+ * band over it stands further out).
+ */
+function busRail(k: Kit, w: number, y: number, h: number, z0: number, z1: number, axles: readonly number[], r: number): void {
+  k.as('measure', () => k.box('black', w, h, z1 - z0, 0, y, (z0 + z1) / 2));
+  k.as('draw', () => {
+    const cut = [z0, ...axles.flatMap((a) => [a - r - 0.085, a + r + 0.085]), z1];
+    for (let i = 0; i + 1 < cut.length; i += 2) {
+      const l = cut[i + 1]! - cut[i]!;
+      // (Its two faces: what is behind them is the body.)
+      if (l > 0.05) for (const sx of [-1, 1]) k.add('black', new THREE.PlaneGeometry(l, h).rotateY((sx * Math.PI) / 2).translate((sx * w) / 2, y, k.z(cut[i]! + l / 2)));
+    }
+  });
+}
+
+/**
+ * Gull Britannia: (oddments, item 16) a bus's flanks under the windows, near to: the panels they are made of, a bead along
+ * them that takes the light, road dirt thrown up behind each wheel and washed down between the joints. One skin 3 mm
+ * proud of the body (the glass, the bands and the name stand further out), cut round the arches, its marks a tint at each
+ * corner. Drawing only, parked or on the move. `bead` is the bead's height, where it stops; `ends` by side (−1, 1).
+ */
+function busFlanks(k: Kit, o: { axles: readonly number[]; r: number; bead: number; foot?: number; ends: readonly [readonly [number, number], readonly [number, number]] }): void {
+  if (k.far) return;
+  const foot = o.foot ?? 0.35;
+  const arch = o.r + 0.086;
+  const dirt = roadDirt(foot, o.axles, o.r, 0.55, 0.9);
+  for (const [n, sx] of [-1, 1].entries()) {
+    const [z0, z1] = o.ends[n]!;
+    const joints: number[] = [];
+    const bays = Math.round((z1 - z0) / 1.6);
+    for (let i = 1; i < bays; i++) joints.push(z0 + ((z1 - z0) * i) / bays);
+    const cols: { z: number; k: number }[] = [{ z: z0, k: 1 }, { z: z1, k: 1 }];
+    for (const j of joints) cols.push({ z: j - 0.014, k: 1 }, { z: j, k: 0.34 }, { z: j + 0.014, k: 1.14 });
+    for (const a of o.axles) for (const t of [-1, -0.8, 0, 0.8, 1]) cols.push({ z: a + t * arch, k: 1 });
+    const at = cols.filter((c) => c.z >= z0 && c.z <= z1).sort((p, q) => p.z - q.z).filter((c, i, l) => i === 0 || c.z - l[i - 1]!.z > 0.004);
+    const pos: number[] = [];
+    const tint: number[] = [];
+    const idx: number[] = [];
+    const rows = 4;
+    for (const c of at) {
+      let y0 = foot;
+      for (const a of o.axles) if (Math.abs(c.z - a) < arch) y0 = Math.max(y0, o.r + Math.sqrt(arch * arch - (c.z - a) ** 2));
+      y0 = Math.min(y0, o.bead - 0.02);
+      const ys = [y0, y0 + (o.bead - 0.014 - y0) * 0.45, o.bead - 0.014, o.bead];
+      ys.forEach((y, i) => {
+        const d = dirt(c.z, y) ?? [1, 1, 1];
+        // Washed down from the bead in streaks; a little dull everywhere.
+        const wash = 0.93 - 0.13 * (0.5 + 0.5 * Math.sin(c.z * 9.1 + n * 2) * Math.sin(c.z * 3.7)) * (i < 3 ? 1 : 0.3);
+        const line = i === 2 ? 0.5 : i === 3 ? 1.7 : 1;
+        pos.push(sx * (k.W / 2 + 0.003), y, k.z(c.z));
+        // (Dust is lighter than this green, not darker: towards a dry grey brown.)
+        const dust = 1 - d[0];
+        tint.push((d[0] + dust * 3.1) * wash * c.k * line, (d[1] + dust * 1.3) * wash * c.k * line, (d[2] + dust * 1.4) * wash * c.k * line);
+      });
+    }
+    for (let c = 0; c + 1 < at.length; c++)
+      for (let i = 0; i + 1 < rows; i++) {
+        const a = c * rows + i;
+        const b = a + rows;
+        // Seen from outside: z runs aft, and +x is the reader's near side.
+        if (sx > 0) idx.push(a, a + 1, b, a + 1, b + 1, b);
+        else idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+    g.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    k.as('draw', () => k.add('body', g));
+  }
 }
 
 /**
@@ -1346,7 +1443,8 @@ function decker(k: Kit): void {
   k.box('cream', W - 0.3, 0.2, 0.03, 0, 2.28, 0.235);
   destination(k, 3.7, 0.24);
   fleetname(k, 0.95, 2.3);
-  k.box('black', W + 0.02, 0.18, L - 1.5, 0, 0.45, L / 2 + 0.7);
+  busRail(k, W + 0.02, 0.45, 0.18, 1.45, L - 0.05, [1.6, 6.1], r);
+  busFlanks(k, { axles: [1.6, 6.1], r, bead: 1.16, ends: [[0.24, L - 0.98], [0.24, L - 0.1]] });
   busGear(k, { front: 1.6, rear: 6.1, r, screenZ: 0.14, screenY: 1.27, rain: 3.52, vents: { y: 3.42, z0: 0.45, z1: 7.75, n: 6 } });
   // (craft) The nearside's wing over the front wheel beside the bonnet; the cab's door on the offside.
   if (!k.far) {
@@ -1379,7 +1477,8 @@ function singleDecker(k: Kit): void {
   k.headlamps(0.0, 0.85, 0.9, 0.1);
   destination(k, 2.72, -0.01, 1.3, 'TOTNES');
   fleetname(k, 1.05, 2.6);
-  k.box('black', W + 0.02, 0.16, L - 0.4, 0, 0.44, L / 2);
+  busRail(k, W + 0.02, 0.44, 0.16, 0.2, L - 0.2, [1.75, 6.6], r);
+  busFlanks(k, { axles: [1.75, 6.6], r, bead: 1.19, foot: 0.4, ends: [[1.32, L - 0.25], [0.25, L - 0.25]] });
   busGear(k, { front: 1.75, rear: 6.6, r, screenZ: 0.0, screenY: 1.45, rain: 2.54, vents: { y: 2.42, z0: 1.4, z1: L - 0.6, n: 7 } });
   // (craft) The entrance's two leaves.
   if (!k.far) k.as('loose', () => k.box('body', 0.035, 1.9, 0.04, -W / 2 - 0.004, 1.35, 0.85));
@@ -1401,6 +1500,7 @@ function coach(k: Kit): void {
   // A chrome waistband and a coloured flash along the side.
   k.pair('chrome', 0.02, 0.04, L - 0.2, W / 2 + 0.004, 1.6, L / 2);
   k.pair('flash', 0.02, 0.3, L - 2.0, W / 2 + 0.004, 1.2, L / 2 + 0.6);
+  busFlanks(k, { axles: [1.8, 6.6], r, bead: 1.0, foot: 0.4, ends: [[0.4, L - 0.35], [0.4, L - 0.35]] });
   k.box('chrome', 1.4, 0.4, 0.05, 0, 0.9, 0.04);
   k.headlamps(0.04, 0.95, 0.95, 0.1);
   k.bumper(0.02, 0.5, W - 0.1, true);

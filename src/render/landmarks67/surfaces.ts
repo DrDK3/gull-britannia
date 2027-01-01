@@ -276,6 +276,9 @@ const COPING_RGB = (() => {
   return [c.r, c.g, c.b].map((x) => (x * 0.72).toFixed(4)).join(', ');
 })();
 
+/** Gull Britannia: (oddments, item 14) a coping piece that says it lies this far along (m) is a battlement's end, in bare cement: nothing else is so long. */
+export const COPING_ENDS_X = 900;
+
 /** GLSL: the surfaces, in kitFaces' block: kn the normal, kp the place on the face (m), kfw its footprint, kNear. */
 export const DRESS_GLSL = /* glsl */ `
           if (vFaceK > 5.5) {
@@ -324,7 +327,9 @@ export const DRESS_GLSL = /* glsl */ `
               // own way off true, which is what makes old glass twinkle.
               if (kn.y < 0.7) {
                 vec2 qn = vFaceK > 6.5 ? floor(home ? kp / vec2(0.14, 0.18) : vec2(kp.x / 0.16 + kp.y / 0.22, kp.x / 0.16 - kp.y / 0.22)) : floor(q * 2.0);
-                float kh1 = kHash(qn + vColor.z * 31.0);
+                // (oddments, item 20) The window's number comes here through the rasteriser, a hair different from pixel to pixel, and the hash made
+                // a new number of every hair: a pane seen along its wall was salt and pepper. To the nearest 1/256 it is one number again.
+                float kh1 = kHash(qn + floor(vColor.z * 256.0 + 0.5) * 0.121);
                 float kFine = 1.0 - smoothstep(0.02, 0.08, max(kfw.x, kfw.y));
                 vec3 kT = vec3(kn.z, 0.0, -kn.x);
                 vec3 kN = kn + (kT * (kh1 - 0.5) + vec3(0.0, fract(kh1 * 91.3) - 0.5, 0.0)) * (vFaceK > 6.5 ? 0.2 * kFine : 0.065);
@@ -417,18 +422,23 @@ export const DRESS_GLSL = /* glsl */ `
             } else if (vFaceK > 22.5) {
               // Gull Britannia: (leads) coping in lengths of 0.9 m, painted once and weathered since: a joint in mortar, the stain that
               // comes through it and runs down the face, soot along the drip, crusts on top; the paint has gone to the cement in places.
-              float cx = vColor.x / 0.9;
+              float cx = (vColor.x + 0.003) / 0.9; // (an end face lies at 0 to a hair: the hash below made noise of the hair)
               float cfw = max(fwidth(vColor.x), 1e-4);
               float cn = 1.0 - smoothstep(0.02, 0.07, cfw);
               float cl = kHash(vec2(floor(cx), 11.0));
               float cj = abs(cx - floor(cx + 0.5)) * 0.9;
               vec3 cc = vec3(${COPING_RGB}) * (0.86 + 0.2 * mix(0.5, cl, 1.0 - smoothstep(0.2, 0.5, cfw)));
+              if (vColor.x > ${(COPING_ENDS_X / 2).toFixed(1)}) cc = vec3(0.285, 0.272, 0.238) * (0.78 + 0.4 * cl); // (oddments) a battlement's ends: bare cement, each of its own batch
               float gone = smoothstep(0.5, 0.78, 0.4 * kA.g + 0.3 * kA.b + 0.3 * kNoise(vec2(vColor.x * 6.1, vColor.y * 9.0 + vColor.z * 7.0)) + 0.1 * kn.y);
               cc = mix(cc, vec3(0.3, 0.285, 0.25), 0.5 * gone);
               float foot = kWall ? vColor.y : 0.4;
-              float weep = (1.0 - smoothstep(0.0, 0.02 + 0.09 * kNoise(vec2(vColor.y * 7.0, floor(cx + 0.5))), cj)) * smoothstep(0.35, 0.8, kHash(vec2(floor(cx + 0.5), 5.0)) + 0.2);
-              float runs = smoothstep(0.55, 0.85, kNoise(vec2(vColor.x * 9.0, 3.0))) * (kWall ? 1.0 : 0.25);
-              cc *= 1.0 - 0.5 * max(weep * (kWall ? 1.0 : 0.4), 0.6 * runs) * cn;
+              // (oddments, item 14) A stain at every joint in step read as a pattern: now one joint in three weeps, and a length has its own
+              // run or none, at its own place, of its own width, and comes as far down as it came.
+              float weep = (1.0 - smoothstep(0.0, 0.02 + 0.09 * kNoise(vec2(vColor.y * 7.0, floor(cx + 0.5))), cj)) * smoothstep(0.58, 0.95, kHash(vec2(floor(cx + 0.5), 5.0)));
+              float cs = kHash(vec2(floor(cx), 23.0));
+              float cr = abs(fract(cx) - 0.12 - 0.76 * kHash(vec2(floor(cx), 17.0)) - 0.03 * kNoise(vec2(vColor.y * 9.0, floor(cx)))) * 0.9;
+              float runs = (1.0 - smoothstep(0.2, 1.0, cr / (0.015 + 0.1 * fract(cs * 7.3)))) * smoothstep(0.45, 0.8, cs) * smoothstep(0.0, 0.25, foot - 0.3 * fract(cs * 13.7)) * (kWall ? 1.0 : 0.25);
+              cc *= 1.0 - 0.5 * max(weep * (kWall ? 1.0 : 0.4), 0.7 * runs) * cn;
               cc *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.07, foot));
               cc = mix(cc, cc * vec3(0.62, 0.66, 0.44), 0.7 * smoothstep(0.5, 0.75, kA.r + (kWall ? 0.0 : 0.08)) * smoothstep(0.3, 0.6, kC.g));
               cc = mix(cc, vec3(0.08, 0.075, 0.065), 0.85 * flLine(cj, -1.0, 0.006, cfw));
