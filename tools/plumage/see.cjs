@@ -5,7 +5,8 @@
 //   tools/cinema/quiet.sh node tools/plumage/see.cjs <url> <outdir> <performance|balanced|ultra> [pattern] [poses.json]
 //   W, H (960×540)  MINUTES (10)  NEW=1  HUD=1  ONLYNEW=1  STRIP=<n>: n frames a twelfth of a second apart from each pose
 // A pose: { name, file, weather, js, step (run before each step of a strip), sun, evening, dark, chase } as tools/cinema/frames.cjs has them, `js` with S (review4/helper.js),
-// R (interiors/rooms.js), T (proof/third.js) and L (page.js). `pair: true`: also without her, for tools/cove/measure.py.
+// R (interiors/rooms.js), T (proof/third.js) and L (page.js). `flock`: [birds], the other gulls set about her and they
+// measured, not she (flock.js). `pair: true`: also without her, for tools/cove/measure.py.
 // Writes <name>_<own|new>.png, and rows to <outdir>/<preset>.json: n her pixels, box on the picture, L* hers and behind, dE, the
 // share (%) of her outline within 10 of its ground, `dash`: the share of her pixels that are a light speck or stroke over 12 L*.
 const fs = require('fs');
@@ -46,7 +47,7 @@ const tool = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
       g.view.renderer.domElement.classList.add('held');
     });
     if (!process.env.HUD) await page.addStyleTag({ content: 'body, body * { visibility: hidden !important } body canvas.held, body .gb-lens { visibility: visible !important }' });
-    for (const f of ['interiors/rooms.js', 'proof/third.js', 'nearlens/page.js', 'nearlens/against.js', 'plumage/page.js']) await page.evaluate(tool(f));
+    for (const f of ['interiors/rooms.js', 'proof/third.js', 'nearlens/page.js', 'nearlens/against.js', 'plumage/page.js', 'plumage/flock.js']) await page.evaluate(tool(f));
     if (look) await page.evaluate(look);
     const rowsFile = path.join(out, `${preset}.json`);
     const rows = fs.existsSync(rowsFile) ? JSON.parse(fs.readFileSync(rowsFile, 'utf8')) : {};
@@ -63,6 +64,7 @@ const tool = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
       const ta = Date.now();
       const said = await page.evaluate((o) => {
         window.CAM = undefined;
+        window.L.flockEnd();
         const v = o.js ? new Function(o.js)() : '';
         const w0 = g.sceneWeather();
         delete g.mission.darkness;
@@ -73,14 +75,14 @@ const tool = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
         for (let i = 0; i < 2; i++) window.L.draw();
         const wd = g.dart?.woodland;
         if (wd) for (let i = 0; i < 8; i++) wd.update(g.view.camera, 1e9);
-        return String(v ?? '');
+        return String(v ?? '') + (o.flock ? ' birds at ' + window.L.flock(o.flock) : '');
       }, s);
       const tb = Date.now();
       for (let f = 0; f < +(process.env.STRIP || 1); f++) {
         // (a twelfth of a second of play, the camera following)
-        if (f) await page.evaluate((js) => { const step = new Function(js || ''); const r = g.view.renderer, d = r.render; r.render = () => {}; try { for (let i = 0; i < 5; i++) { step(); window.S.run(1); } Object.getPrototypeOf(g).renderFrame.call(g, 1 / 12); } finally { r.render = d; } }, s.step);
+        if (f) await page.evaluate((js) => { const step = new Function(js || ''); const r = g.view.renderer, d = r.render; r.render = () => {}; try { for (let i = 0; i < 5; i++) { step(); window.S.run(1); } Object.getPrototypeOf(g).renderFrame.call(g, 1 / 12); window.L.flockRun(1 / 12); } finally { r.render = d; } }, s.step);
         for (const l of looks) {
-          const row = await page.evaluate((spec) => { window.wearNew?.(spec); window.L.draw(); return window.L.measure(); }, specs[l]);
+          const row = await page.evaluate(([spec, fl]) => { window.wearNew?.(spec); if (fl) window.flockNew?.(!!spec); window.L.draw(); return window.L.measure(); }, [specs[l], !!s.flock]);
           const name = `${s.name}${process.env.STRIP ? `_${String(f).padStart(2, '0')}` : ''}_${l}`;
           rows[name] = row;
           await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 240000 });
@@ -92,7 +94,7 @@ const tool = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
           }
           console.log(name, JSON.stringify(row), f ? '' : said.slice(0, 120), `${((tb - ta) / 1000).toFixed(0)}+${((Date.now() - tb) / 1000).toFixed(0)} s`);
         }
-        await page.evaluate(() => window.wearNew?.());
+        await page.evaluate(() => { window.wearNew?.(); window.flockNew?.(false); });
         fs.writeFileSync(rowsFile, JSON.stringify(rows, null, 1));
       }
     }

@@ -19,7 +19,7 @@
     const c = r.domElement;
     if (!this.big) this.big = new T.rt.constructor(c.width, c.height, { depthBuffer: true });
     const meshes = [];
-    g.model.root.traverse((o) => o.isSkinnedMesh && meshes.push(o));
+    (this.of?.() ?? g.model.root).traverse((o) => o.isSkinnedMesh && meshes.push(o)); // (flock) or of another gull's mesh
     const was = meshes.map((o) => o.material);
     for (const o of meshes) o.material = T.pink;
     const [target, auto, tone] = [r.getRenderTarget(), r.shadowMap.autoUpdate, r.toneMapping];
