@@ -1214,15 +1214,20 @@ function destination(k: Kit, y: number, zNose: number, w = 1.1, place = 'DARTMOU
   });
 }
 
-/** A word of BLIND's letters as strokes, `H` high, in the plane z = 0 and read from +z, its middle at the origin. */
-function strokes(word: string, H: number, T: number, pitch: number, each: (g: THREE.BufferGeometry) => void): void {
+/** A word of BLIND's letters as strokes, `H` high and `D` thick (or flat), about the plane z = 0 and read from +z, its middle at the origin. */
+function strokes(word: string, H: number, T: number, pitch: number, each: (g: THREE.BufferGeometry) => void, D = 0): void {
   const W = pitch * 0.68;
   [...word].forEach((ch, i) => {
     const x0 = (i - (word.length - 1) / 2) * pitch - W / 2;
     for (const [ax, ay, bx, by] of BLIND[ch] ?? []) {
       const dx = (bx - ax) * W;
       const dy = (by - ay) * (H - T);
-      each(new THREE.PlaneGeometry(Math.hypot(dx, dy) + T * 0.7, T).rotateZ(Math.atan2(dy, dx)).translate(x0 + ((ax + bx) / 2) * W, ((ay + by) / 2 - 0.5) * (H - T), 0));
+      const long = Math.hypot(dx, dy) + T * 0.7;
+      const edge = D > 0 && Math.abs(dy) < 1e-6 && ay > 0.4;
+      const g = edge ? new THREE.BoxGeometry(long, T, D) : new THREE.PlaneGeometry(long, T).translate(0, 0, D / 2);
+      // (Of a raised letter's upper level strokes, the face and the upper edge, which the light takes: BoxGeometry's fifth and third sides.)
+      if (edge) g.setIndex([...g.index!.array].filter((_, q) => (q >= 12 && q < 18) || (q >= 24 && q < 30)));
+      each(g.rotateZ(Math.atan2(dy, dx)).translate(x0 + ((ax + bx) / 2) * W, ((ay + by) / 2 - 0.5) * (H - T), 0));
     }
   });
 }
@@ -1237,7 +1242,7 @@ function fleetname(k: Kit, y: number, z0: number): void {
     for (const sx of [-1, 1]) for (let i = 0; i < 16; i++) if (i !== 7) k.box('cream', 0.006, 0.12, 0.11, sx * (k.W / 2 + 0.006), y, z0 + i * 0.16);
   });
   k.as('draw', () => {
-    for (const sx of [-1, 1]) strokes('DEVON', 0.19, 0.028, 0.27, (g) => k.add('cream', g.rotateY(sx * Math.PI / 2).translate(sx * (k.W / 2 + 0.007), y, k.z(z0 + 1.2))));
+    for (const sx of [-1, 1]) strokes('DEVON', 0.19, 0.028, 0.27, (g) => k.add('cream', g.rotateY(sx * Math.PI / 2).translate(sx * (k.W / 2 + 0.006), y, k.z(z0 + 1.2))), 0.006);
   });
 }
 

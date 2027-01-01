@@ -100,10 +100,11 @@ describe("File 1's first frame (item 13)", () => {
 });
 
 describe('the blank things (item 16)', () => {
-  it.each([
-    ['the battery', 1024, (a: Atlas) => void paintJobs(a)],
+  const sheets: [string, number, (a: Atlas) => void][] = [
+    ['the battery', 1024, (a) => void paintJobs(a)],
     ['S-197 below', 2048, paintBelow],
-  ] as const)('%s has every picture in a place of its own on its sheet', (_, size, lay) => {
+  ];
+  it.each(sheets)('%s has every picture in a place of its own on its sheet', (_, size, lay) => {
     const a = new Atlas(size, size);
     lay(a);
     const all = [...a.regions];
