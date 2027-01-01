@@ -11,6 +11,11 @@ export const PAL = {
   gullWhite: 0xf7f6f0,
   gullShade: 0xdde2e6,
   mantle: 0x8a95a4,
+  /**
+   * (plumage, D709) The player's own back, L* 56: herring gulls' run from about 50 (the Baltic's) to 68 (the palest of Britain's) on the grey cards
+   * ringers match them to. In full sun the paler grey above came out a second white beside her head and her tail.
+   */
+  mantleHers: 0x7d879b,
   mantleDark: 0x74818f,
   mantleEdge: 0xa9b4c2,
   wingUnder: 0xe9ecee,

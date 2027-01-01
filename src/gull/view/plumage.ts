@@ -43,6 +43,48 @@ export const PLUME = {
   eye: 10,
 } as const;
 
+/**
+ * (plumage) The wing's flight feathers by number (`aPlume.z` mod 60; the right wing's are 60 on): ten primaries from the wrist out,
+ * then the secondaries from the body out.
+ */
+export const FEATHER = { primary: 20, secondary: 30, wing: 60 } as const;
+
+/**
+ * (plumage) The pattern on them, as the bird has it: the secondaries' white ends are the wing's white trailing edge, which runs on over the
+ * inner primaries; the outer six end in black, tipped white, and the two longest have a white mirror in the black.
+ * They are marks of a centimetre or two, and from the chase camera a pixel is a centimetre: cut hard, a triangle a colour, they were a
+ * row of white dashes down the wing. So each is drawn by the pixels it has: an edge is as wide as a pixel and a half, and a mark by
+ * itself (a tip, a mirror) goes down to `least` of its white before it is one pixel (`MARK`), as it does to an eye at that distance. The
+ * trailing edge is one band, not a row of marks, and keeps more.
+ */
+export const WING_PATTERN = {
+  /** Where the trailing edge's white begins on a secondary (0 the root … 1 the tip). */
+  secondary: 0.82,
+  /** Innermost first: where the grey ends, where a mirror begins and ends (0, 0: none), where the white tip begins. */
+  primaries: [
+    [0.84, 0, 0, 0.84],
+    [0.84, 0, 0, 0.84],
+    [0.85, 0, 0, 0.85],
+    [0.86, 0, 0, 0.86],
+    [0.7, 0, 0, 0.9],
+    [0.54, 0, 0, 0.91],
+    [0.42, 0, 0, 0.92],
+    [0.32, 0, 0, 0.93],
+    [0.22, 0.7, 0.81, 0.94],
+    [0, 0.64, 0.83, 0.95],
+  ],
+} as const;
+
+/** A white mark by itself: whole at `whole` pixels long, at `gone` and under only `least` of it left. */
+export const MARK = { gone: 1.5, whole: 6, tip: 0.1, mirror: 0.3, edge: 0.55 } as const;
+/** A feather's own shade, edge and shaft: whole while it is this many pixels wide, gone at this many. */
+export const FEATHER_PX = { whole: 6, gone: 2.6 } as const;
+const step01 = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** How much of a mark's white is drawn when it is `px` pixels long (the shader's rule, for tests). */
+export const markShown = (px: number, least: number): number => least + (1 - least) * step01(MARK.gone, MARK.whole, px);
+/** How much of a feather's own detail is drawn when it is `px` pixels wide (the shader's rule, for tests). */
+export const featherShown = (px: number): number => 1 - step01(2 / FEATHER_PX.whole, 2 / FEATHER_PX.gone, 2 / px);
+
 /** What the game tells the bird's skin each frame. */
 export const GULL_LIGHT = {
   /** 1 with the sun on the bird, 0 with something between. */
@@ -97,6 +139,12 @@ export const GULL_EDGE = {
 /** How much of the sun a vane lets through at its tip, before the feather's own colour (E: a white primary passes about a third). */
 export const THROUGH = { flight: 0.62, tail: 0.72, coverts: 0.2, web: 0.3 } as const;
 
+/**
+ * (plumage) She flies as near a street lamp as her wingtip: there its light has no limit, and by night she was a white paper bird with no
+ * feather on her (L* 94 on the Embankment). Nearer than this (m) it lights her no more than here (lamplight.ts has every other thing's rule).
+ */
+export const LAMP_NEAREST = 5;
+
 const f = (x: number) => x.toFixed(4);
 
 const PARS = /* glsl */ `
@@ -114,10 +162,12 @@ uniform float uGullSky;
 varying vec3 vRigWorld;
 varying vec3 vRest;
 varying vec4 vPlume;
+varying vec3 vPlain;
 float plThrough = 0.0; // how much of the sun comes through here
 vec2 plRise = vec2( 0.0 ); // how much higher the feather stands a pixel across and a pixel up (m), for its slope
 float plLit = 0.0;     // and how much of it is coming through here now
 float plRough = 0.82;
+float plForm = 1.0;    // (plumage) how much of a vane's own camber is left: none when the feather is a few pixels wide
 float plHash( vec2 q ) { return fract( sin( dot( q, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 float plNoise( vec2 q ) {
 	vec2 i = floor( q );
@@ -127,6 +177,25 @@ float plNoise( vec2 q ) {
 }
 // 1 on a line of half-width w; thinner than a pixel it is drawn a pixel wide and as much fainter.
 float plLine( float d, float w, float px ) { float W = max( w, 0.6 * px ); return ( w / W ) * ( 1.0 - smoothstep( W, W + 1.4 * px, abs( d ) ) ); }
+
+// (plumage) An edge in a feather's colour at u = at, never sharper than the pixels it falls on.
+float plEdge( float at, float u, float px ) { float w = max( 0.006, 0.8 * px ); return smoothstep( at - w, at + w, u ); }
+// A mark "px" pixels long, standing alone: down to "least" of its white before it is a pixel (MARK).
+float plMark( float px, float least ) { return mix( least, 1.0, smoothstep( ${f(MARK.gone)}, ${f(MARK.whole)}, px ) ); }
+const vec4 PRIMARY[ 10 ] = vec4[ 10 ]( ${WING_PATTERN.primaries.map((p) => `vec4( ${p.map(f).join(', ')} )`).join(', ')} );
+// The pattern of a wing's flight feather, by its number: on top, or the paler one underneath.
+vec3 plWing( float u, float number, float px, bool below ) {
+	float n = floor( mod( number, ${f(FEATHER.wing)} ) + 0.5 );
+	vec3 grey = below ? UNDER : MANTLE;
+	if ( n > ${f(FEATHER.secondary - 0.5)} ) return mix( grey, WHITE, plEdge( ${f(WING_PATTERN.secondary)}, u, px ) * plMark( ${f(1 - WING_PATTERN.secondary)} / max( px, 1e-4 ), ${f(MARK.edge)} ) );
+	int j = int( n - ${f(FEATHER.primary)} );
+	vec4 b = PRIMARY[ clamp( j, 0, 9 ) ];
+	if ( j < 4 ) return mix( grey, WHITE, plEdge( b.w, u, px ) * plMark( ( 1.0 - b.w ) / max( px, 1e-4 ), ${f(MARK.edge)} ) );
+	vec3 c = mix( grey, below ? TIPUNDER : TIP, b.x > 0.0 ? plEdge( b.x, u, px ) : 1.0 );
+	float mirror = b.z > 0.0 ? plEdge( b.y, u, px ) * ( 1.0 - plEdge( b.z, u, px ) ) * plMark( ( b.z - b.y ) / max( px, 1e-4 ), ${f(MARK.mirror)} ) : 0.0;
+	float tip = plEdge( b.w, u, px ) * plMark( ( 1.0 - b.w ) / max( px, 1e-4 ), ${f(MARK.tip)} );
+	return mix( c, WHITE, max( mirror, tip ) );
+}
 
 // A coat of overlapping feathers. p counts feathers: x across, y towards their tips. Gives how far inside its own tip's edge
 // the point is, how far across the feather (-0.5 to 0.5), how far past the edge of the feather lying on it (1 when clear of it), and its number.
@@ -173,10 +242,11 @@ vec3 plumage( vec3 col ) {
 		float u = vPlume.x;
 		float v = vPlume.y;
 		float n = plHash( vec2( vPlume.z, 7.0 ) );
+		if ( kind < 1.5 ) col = plWing( u, vPlume.z, fp.x, col.g > 0.5 );
 		float dark = 1.0 - smoothstep( 0.02, 0.2, col.g );
-		float seen = 1.0 - smoothstep( 0.35, 1.0, fp.y );
+		float seen = 1.0 - smoothstep( ${f(2 / FEATHER_PX.whole)}, ${f(2 / FEATHER_PX.gone)}, fp.y );
 		float quiet = kind > 1.5 ? 0.6 : 1.0;
-		k *= 1.0 + ( n - 0.5 ) * 0.2 * quiet;
+		k *= 1.0 + ( n - 0.5 ) * 0.2 * quiet * seen;
 		float rim = smoothstep( 0.86 - fp.y, 1.0, abs( v ) );
 		k *= 1.0 - 0.42 * quiet * seen * rim * ( 1.0 - 0.5 * dark );
 		float shaft = plLine( v - 0.12, 0.045 * ( 1.2 - u ), fp.y );
@@ -185,14 +255,27 @@ vec3 plumage( vec3 col ) {
 		float barb = plNoise( vec2( ( u * 5.0 + abs( v - 0.12 ) * 0.9 ) * 13.0, vPlume.z * 3.7 + step( 0.12, v ) * 9.0 ) );
 		k *= 1.0 + ( barb - 0.5 ) * 0.2 * ( 1.0 - smoothstep( 0.0012, 0.004, fw ) );
 		// Its root lies under the coverts.
-		k *= mix( 0.76, 1.0, smoothstep( 0.02, 0.4, u ) );
+		k *= mix( 0.76, 1.0, max( smoothstep( 0.02, 0.4, u ), smoothstep( 0.06, 0.15, fp.x ) ) );
 		plThrough = ( kind > 1.5 ? ${f(THROUGH.tail)} : ${f(THROUGH.flight)} ) * smoothstep( 0.08, 0.9, u ) * ( 1.0 - 0.5 * smoothstep( 0.45, 0.95, abs( v ) ) ) * ( 1.0 - 0.7 * seen * shaft );
 		plRise = vec2( dFdx( v ), dFdy( v ) ) * ( -0.007 * v * seen );
 		plRough = mix( 0.8, 0.58, dark );
+		plForm = seen;
 	} else if ( kind < 3.5 ) {
 		// ---- the wing's coverts: small on the arm, then a row of long ones over the flight feathers' roots
 		float t = vPlume.x;
 		float x = vPlume.y;
+		// (plumage) The hand's black, and the arm's narrow white leading edge, each as soft as its pixels are large.
+		bool below = col.g > 0.5;
+		float hand = 0.004 + fw;
+		if ( ! below ) {
+			float tpx = fwidth( t );
+			col = mix( MANTLE, WHITE, ( 1.0 - plEdge( 0.1, t, tpx ) ) * ( 1.0 - smoothstep( 0.44, 0.48, x ) ) * plMark( 0.1 / max( tpx, 1e-4 ), 0.3 ) );
+			col = mix( col, TIP, smoothstep( 0.53 - hand, 0.53 + hand, x ) );
+		} else {
+			// (plumage) The coat's hind lip is underside too, a few millimetres of it: seen from behind it was a row of white specks along the grey.
+			col = mix( col, MANTLE, 0.8 * smoothstep( 0.8, 0.94, t ) * smoothstep( 0.03, 0.09, fwidth( t ) ) );
+			col = mix( col, TIPUNDER, smoothstep( 0.5 - hand, 0.5 + hand, x ) );
+		}
 		float pale = 1.0 - 0.45 * smoothstep( 0.55, 0.8, col.g );
 		float greater = smoothstep( 0.56, 0.6, t );
 		if ( greater < 0.5 ) k *= plCoat( vec2( x * 0.95, t * 0.085 ), 0.0125, fw, 0.7 * pale, 0.2 );
@@ -200,12 +283,14 @@ vec3 plumage( vec3 col ) {
 			float s = x / 0.0185;
 			float a = fract( s ) - 0.5;
 			float px = fw / 0.0185;
-			float seen = 1.0 - smoothstep( 0.25, 0.7, px );
-			k *= 1.0 + ( plHash( vec2( floor( s ), 3.0 ) ) - 0.5 ) * 0.16;
+			float seen = 1.0 - smoothstep( ${f(1 / FEATHER_PX.whole)}, ${f(1 / FEATHER_PX.gone)}, px );
+			k *= 1.0 + ( plHash( vec2( floor( s ), 3.0 ) ) - 0.5 ) * 0.16 * seen;
 			k *= 1.0 - 0.42 * seen * pale * plLine( 0.5 - abs( a ), 0.06, px );
 			k *= 1.0 - 0.25 * seen * pale * plLine( a, 0.03, px );
-			k *= 1.0 - 0.3 * pale * ( 1.0 - smoothstep( 0.6, 0.68, t ) );
-			k *= 1.0 + 0.22 * smoothstep( 0.86, 0.96, t );
+			// (plumage) The shade at their roots and the pale of their ends are a centimetre: a pixel's width, they were a dotted line.
+			float rows = 1.0 - smoothstep( 0.03, 0.09, fwidth( t ) );
+			k *= 1.0 - 0.3 * pale * rows * ( 1.0 - smoothstep( 0.6, 0.68, t ) );
+			k *= 1.0 + 0.22 * rows * smoothstep( 0.86, 0.96, t );
 			plRise = vec2( dFdx( x ), dFdy( x ) ) * ( -0.6 * a * seen );
 		}
 		// The bones and the muscle along the leading edge are dark to the sun; behind them it begins to show.
@@ -301,6 +386,9 @@ vec3 plumage( vec3 col ) {
 
 ${tiltGLSL('plTilt', 0.004)}`;
 
+/** The black of the primaries from underneath: thinner, and paler. */
+const TIP_UNDER = 0x3a3d45;
+
 const colour = (hex: number) => {
   const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
   return `vec3( ${f(c.r)}, ${f(c.g)}, ${f(c.b)} )`;
@@ -308,6 +396,9 @@ const colour = (hex: number) => {
 
 /** The colours the shader lays on for itself (sRGB hex): the rest are the vertices'. */
 export interface PlumageColours {
+  gullWhite: number;
+  primary: number;
+  wingUnder: number;
   mantle: number;
   iris: number;
   orbital: number;
@@ -327,16 +418,18 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
       uGullSunlit: GULL_LIGHT.sunlit, uGullWater: GULL_LIGHT.overWater, uGullBlink: GULL_LIGHT.blink, uGullGaze: GULL_LIGHT.gaze, uGullSky: GULL_LIGHT.sky,
     });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aPlume;\nvarying vec3 vRigWorld;\nvarying vec3 vRest;\nvarying vec4 vPlume;')
-      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvRigWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n\tvRest = position;\n\tvPlume = aPlume;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aPlume;\nvarying vec3 vRigWorld;\nvarying vec3 vRest;\nvarying vec4 vPlume;\nvarying vec3 vPlain;')
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvRigWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n\tvRest = position;\n\tvPlume = aPlume;')
+      // (plumage) The wing's and the tail's own face, without the camber of each vane (gullRig.ts feather()): what a feather of a few pixels is lit by.
+      .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n\tvPlain = transformedNormal;\n\tif ( aPlume.w > 0.5 && aPlume.w < 2.5 ) vPlain = normalMatrix * ( skinMatrix * vec4( 0.0, normal.y < 0.0 ? -1.0 : 1.0, 0.0, 0.0 ) ).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n#define MANTLE ${colour(c.mantle)}\n#define IRIS ${colour(c.iris)}\n#define ORBITAL ${colour(c.orbital)}\n#define HOOK ${colour(c.billPale)}\n#define SPOT ${colour(c.gonys)}\n${PARS}`)
+      .replace('#include <common>', `#include <common>\n#define MANTLE ${colour(c.mantle)}\n#define WHITE ${colour(c.gullWhite)}\n#define TIP ${colour(c.primary)}\n#define UNDER ${colour(c.wingUnder)}\n#define TIPUNDER ${colour(TIP_UNDER)}\n#define IRIS ${colour(c.iris)}\n#define ORBITAL ${colour(c.orbital)}\n#define HOOK ${colour(c.billPale)}\n#define SPOT ${colour(c.gonys)}\n${PARS}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.rgb = plumage( diffuseColor.rgb );')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = plRough;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tnormal = plTilt( normal, plRise );')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tif ( plForm < 1.0 ) normal = normalize( mix( normalize( vPlain ), normal, plForm ) );\n\tnormal = plTilt( normal, plRise );')
       .replace(
         '#include <lights_fragment_end>',
-        /* glsl */ `#include <lights_fragment_end>
+        /* glsl */ `${THREE.ShaderChunk.lights_fragment_end.replace('max( lampD2, 0.35 )', `max( lampD2, ${f(LAMP_NEAREST ** 2)} )`)}
 #if ( NUM_HEMI_LIGHTS > 0 )
 	{
 		// Feathers pass and scatter light: every face has some of the sky's; what looks down has what comes back up, off the
@@ -370,7 +463,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
         '#include <opaque_fragment>',
         /* glsl */ `{
 		// The bird's own edges, in place of a line round it (GULL_EDGE).
-		float turned = smoothstep( ${f(GULL_EDGE.from)}, 1.0, 1.0 - abs( dot( normalize( vViewPosition ), normalize( vNormal ) ) ) );
+		float turned = smoothstep( ${f(GULL_EDGE.from)}, 1.0, 1.0 - abs( dot( normalize( vViewPosition ), normalize( mix( vPlain, vNormal, plForm ) ) ) ) );
 		// Where the head turns on the neck the two skins cross: no edge there, or a thrown-back head wears a collar.
 		if ( vPlume.w > 5.5 && vPlume.w < 6.5 ) turned *= mix( 0.1, 1.0, smoothstep( 0.012, 0.026, abs( vRest.z + 0.2 ) ) );
 		float white = smoothstep( 0.2, 0.6, diffuseColor.g );
@@ -387,7 +480,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 	#include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'gull-plumage-3';
+  m.customProgramCacheKey = () => 'gull-plumage-4';
   GULL = shared(m);
   return m;
 }
