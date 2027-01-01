@@ -16,7 +16,7 @@
  */
 import * as THREE from 'three';
 import { tiltGLSL } from '../../render/closeDetail';
-import { SUN_THROUGH } from '../../render/materialFx';
+import { SUN_THROUGH, VIEWPORT } from '../../render/materialFx';
 import { shared } from '../../render/dispose';
 import { RIG_ALONG, RIG_LAMP, RIG_WRAP } from './rig';
 
@@ -47,7 +47,7 @@ export const PLUME = {
  * (plumage) The wing's flight feathers by number (`aPlume.z` mod 60; the right wing's are 60 on): ten primaries from the wrist out,
  * then the secondaries from the body out.
  */
-export const FEATHER = { primary: 20, secondary: 30, wing: 60 } as const;
+export const FEATHER = { primary: 20, secondary: 30, wing: 60, /** (flock) Added for the underside of a feather of the flock's. */ below: 120 } as const;
 
 /**
  * (plumage) The pattern on them, as the bird has it: the secondaries' white ends are the wing's white trailing edge, which runs on over the
@@ -77,6 +77,16 @@ export const WING_PATTERN = {
 
 /** A white mark by itself: whole at `whole` pixels long, at `gone` and under only `least` of it left. */
 export const MARK = { gone: 1.5, whole: 6, tip: 0.1, mirror: 0.3, edge: 0.55 } as const;
+/**
+ * (flock) A wing seen edge on is a line a pixel or two deep: its white front, its grey, its white hind edge and its pale underside fell on those
+ * pixels by turns, and she was a broken white line. So a wing this many pixels deep to the lens (`gone`) is one tone across, the arm's or the
+ * hand's, lit by one face; from `whole` on she has her pattern.
+ */
+export const THIN_PX = { gone: 2.4, whole: 8 } as const;
+/** The wing's depth front to back (m), and its thickness: what it shows of itself edge on. */
+export const WING_DEPTH = { chord: 0.15, thick: 0.02 } as const;
+/** How much of the wing's pattern is drawn when it is `facing` (|n.v|) to the lens and a pixel is `mpp` metres (the shader's rule, for tests). */
+export const wingShown = (facing: number, mpp: number): number => step01(THIN_PX.gone, THIN_PX.whole, (WING_DEPTH.chord * facing + WING_DEPTH.thick) / mpp);
 /** A feather's own shade, edge and shaft: whole while it is this many pixels wide, gone at this many. */
 export const FEATHER_PX = { whole: 6, gone: 2.6 } as const;
 const step01 = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -147,6 +157,44 @@ export const LAMP_NEAREST = 5;
 
 const f = (x: number) => x.toFixed(4);
 
+/** (flock) Where the coverts' hind lip begins (0 the leading edge … 1). */
+export const LIP = 0.8;
+
+/** (flock) The flight feathers' pattern by the pixels it has: hers, and every other gull's (fauna/flockSkin.ts). */
+export const WING_GLSL = /* glsl */ `
+// (plumage) An edge in a feather's colour at u = at, never sharper than the pixels it falls on.
+float plEdge( float at, float u, float px ) { float w = max( 0.006, 0.8 * px ); return smoothstep( at - w, at + w, u ); }
+// A mark "px" pixels long, standing alone: down to "least" of its white before it is a pixel (MARK).
+float plMark( float px, float least ) { return mix( least, 1.0, smoothstep( ${f(MARK.gone)}, ${f(MARK.whole)}, px ) ); }
+const vec4 PRIMARY[ 10 ] = vec4[ 10 ]( ${WING_PATTERN.primaries.map((p) => `vec4( ${p.map(f).join(', ')} )`).join(', ')} );
+// The pattern of a wing's flight feather, by its number, in three colours: those of its upper side, or the paler ones underneath.
+vec3 plWing( float u, float number, float px, vec3 grey, vec3 white, vec3 black ) {
+	float n = floor( mod( number, ${f(FEATHER.wing)} ) + 0.5 );
+	if ( n > ${f(FEATHER.secondary - 0.5)} ) return mix( grey, white, plEdge( ${f(WING_PATTERN.secondary)}, u, px ) * plMark( ${f(1 - WING_PATTERN.secondary)} / max( px, 1e-4 ), ${f(MARK.edge)} ) );
+	int j = int( n - ${f(FEATHER.primary)} );
+	vec4 b = PRIMARY[ clamp( j, 0, 9 ) ];
+	if ( j < 4 ) return mix( grey, white, plEdge( b.w, u, px ) * plMark( ( 1.0 - b.w ) / max( px, 1e-4 ), ${f(MARK.edge)} ) );
+	vec3 c = mix( grey, black, b.x > 0.0 ? plEdge( b.x, u, px ) : 1.0 );
+	float mirror = b.z > 0.0 ? plEdge( b.y, u, px ) * ( 1.0 - plEdge( b.z, u, px ) ) * plMark( ( b.z - b.y ) / max( px, 1e-4 ), ${f(MARK.mirror)} ) : 0.0;
+	float tip = plEdge( b.w, u, px ) * plMark( ( 1.0 - b.w ) / max( px, 1e-4 ), ${f(MARK.tip)} );
+	return mix( c, white, max( mirror, tip ) );
+}
+// The folded wing at z (m along the bird), looking up by ny: the grey, a white crescent, and the black with the primaries' white tips along its upper
+// edge. Painted a face at a time they were teeth, and from a few metres a row of dots. (w: the white's share, for what lies on it.)
+vec4 plFolded( vec3 grey, vec3 white, vec3 black, float z, float ny, float pz, float pn ) {
+	pz = max( pz, 1e-5 );
+	vec3 c = mix( grey, black, smoothstep( 0.127 - 0.8 * pz, 0.127 + 0.8 * pz, z ) );
+	float w = max( 0.0015, 0.8 * pz );
+	float pale = smoothstep( 0.118 - w, 0.118 + w, z ) * ( 1.0 - smoothstep( 0.136 - w, 0.136 + w, z ) ) * plMark( 0.018 / pz, ${f(MARK.mirror)} );
+	vec4 at = abs( vec4( 0.186, 0.224, 0.26, 0.294 ) - z );
+	// (each a crescent: widest at the top of the wing)
+	float wide = 0.0085 * sqrt( clamp( ( ny - 0.2 ) * 1.6, 0.0, 1.0 ) );
+	float tip = ( 1.0 - smoothstep( wide - w, wide + w, min( min( at.x, at.y ), min( at.z, at.w ) ) ) ) * smoothstep( 0.2 - pn, 0.3 + pn, ny ) * plMark( 0.015 / pz, ${f(MARK.tip)} );
+	pale = max( pale, tip );
+	return vec4( mix( c, white, pale ), pale );
+}
+`;
+
 const PARS = /* glsl */ `
 uniform float uRigWrap;
 uniform mat4 uRigLampBox;
@@ -163,6 +211,9 @@ varying vec3 vRigWorld;
 varying vec3 vRest;
 varying vec4 vPlume;
 varying vec3 vPlain;
+varying float vMpp;    // (flock) metres a pixel, square to the lens
+varying float vOver;   // and how far the lens is over the wing (-1 under it ... 1)
+float plThin = 0.0;    // (flock) how far the wing is a line (THIN_PX)
 float plThrough = 0.0; // how much of the sun comes through here
 vec2 plRise = vec2( 0.0 ); // how much higher the feather stands a pixel across and a pixel up (m), for its slope
 float plLit = 0.0;     // and how much of it is coming through here now
@@ -175,28 +226,12 @@ float plNoise( vec2 q ) {
 	w = w * w * ( 3.0 - 2.0 * w );
 	return mix( mix( plHash( i ), plHash( i + vec2( 1.0, 0.0 ) ), w.x ), mix( plHash( i + vec2( 0.0, 1.0 ) ), plHash( i + vec2( 1.0, 1.0 ) ), w.x ), w.y );
 }
+// (flock) Of one length, and never a division by none: between two faces that look apart the way to look runs through nothing.
+vec3 plUnit( vec3 v ) { return v * inversesqrt( max( dot( v, v ), 1e-12 ) ); }
 // 1 on a line of half-width w; thinner than a pixel it is drawn a pixel wide and as much fainter.
 float plLine( float d, float w, float px ) { float W = max( w, 0.6 * px ); return ( w / W ) * ( 1.0 - smoothstep( W, W + 1.4 * px, abs( d ) ) ); }
 
-// (plumage) An edge in a feather's colour at u = at, never sharper than the pixels it falls on.
-float plEdge( float at, float u, float px ) { float w = max( 0.006, 0.8 * px ); return smoothstep( at - w, at + w, u ); }
-// A mark "px" pixels long, standing alone: down to "least" of its white before it is a pixel (MARK).
-float plMark( float px, float least ) { return mix( least, 1.0, smoothstep( ${f(MARK.gone)}, ${f(MARK.whole)}, px ) ); }
-const vec4 PRIMARY[ 10 ] = vec4[ 10 ]( ${WING_PATTERN.primaries.map((p) => `vec4( ${p.map(f).join(', ')} )`).join(', ')} );
-// The pattern of a wing's flight feather, by its number: on top, or the paler one underneath.
-vec3 plWing( float u, float number, float px, bool below ) {
-	float n = floor( mod( number, ${f(FEATHER.wing)} ) + 0.5 );
-	vec3 grey = below ? UNDER : MANTLE;
-	if ( n > ${f(FEATHER.secondary - 0.5)} ) return mix( grey, WHITE, plEdge( ${f(WING_PATTERN.secondary)}, u, px ) * plMark( ${f(1 - WING_PATTERN.secondary)} / max( px, 1e-4 ), ${f(MARK.edge)} ) );
-	int j = int( n - ${f(FEATHER.primary)} );
-	vec4 b = PRIMARY[ clamp( j, 0, 9 ) ];
-	if ( j < 4 ) return mix( grey, WHITE, plEdge( b.w, u, px ) * plMark( ( 1.0 - b.w ) / max( px, 1e-4 ), ${f(MARK.edge)} ) );
-	vec3 c = mix( grey, below ? TIPUNDER : TIP, b.x > 0.0 ? plEdge( b.x, u, px ) : 1.0 );
-	float mirror = b.z > 0.0 ? plEdge( b.y, u, px ) * ( 1.0 - plEdge( b.z, u, px ) ) * plMark( ( b.z - b.y ) / max( px, 1e-4 ), ${f(MARK.mirror)} ) : 0.0;
-	float tip = plEdge( b.w, u, px ) * plMark( ( 1.0 - b.w ) / max( px, 1e-4 ), ${f(MARK.tip)} );
-	return mix( c, WHITE, max( mirror, tip ) );
-}
-
+${WING_GLSL}
 // A coat of overlapping feathers. p counts feathers: x across, y towards their tips. Gives how far inside its own tip's edge
 // the point is, how far across the feather (-0.5 to 0.5), how far past the edge of the feather lying on it (1 when clear of it), and its number.
 vec4 plShingle( vec2 p ) {
@@ -237,12 +272,13 @@ vec3 plumage( vec3 col ) {
 	vec3 p = vRest;
 	float k = 1.0;
 	if ( kind < 0.5 ) return col;
+	if ( kind < 3.5 && kind != 2.0 ) plThin = 1.0 - smoothstep( ${f(THIN_PX.gone)}, ${f(THIN_PX.whole)}, ( ${f(WING_DEPTH.chord)} * abs( dot( normalize( vViewPosition ), plUnit( vPlain ) ) ) + ${f(WING_DEPTH.thick)} ) / max( vMpp, 1e-5 ) );
 	if ( kind < 2.5 ) {
 		// ---- a flight feather: u along it, v across, its number
 		float u = vPlume.x;
 		float v = vPlume.y;
 		float n = plHash( vec2( vPlume.z, 7.0 ) );
-		if ( kind < 1.5 ) col = plWing( u, vPlume.z, fp.x, col.g > 0.5 );
+		if ( kind < 1.5 ) { bool below = col.g > 0.5; col = plWing( u, vPlume.z, fp.x, below ? UNDER : MANTLE, WHITE, below ? TIPUNDER : TIP ); }
 		float dark = 1.0 - smoothstep( 0.02, 0.2, col.g );
 		float seen = 1.0 - smoothstep( ${f(2 / FEATHER_PX.whole)}, ${f(2 / FEATHER_PX.gone)}, fp.y );
 		float quiet = kind > 1.5 ? 0.6 : 1.0;
@@ -267,15 +303,15 @@ vec3 plumage( vec3 col ) {
 		// (plumage) The hand's black, and the arm's narrow white leading edge, each as soft as its pixels are large.
 		bool below = col.g > 0.5;
 		float hand = 0.004 + fw;
-		if ( ! below ) {
-			float tpx = fwidth( t );
-			col = mix( MANTLE, WHITE, ( 1.0 - plEdge( 0.1, t, tpx ) ) * ( 1.0 - smoothstep( 0.44, 0.48, x ) ) * plMark( 0.1 / max( tpx, 1e-4 ), 0.3 ) );
-			col = mix( col, TIP, smoothstep( 0.53 - hand, 0.53 + hand, x ) );
-		} else {
-			// (plumage) The coat's hind lip is underside too, a few millimetres of it: seen from behind it was a row of white specks along the grey.
-			col = mix( col, MANTLE, 0.8 * smoothstep( 0.8, 0.94, t ) * smoothstep( 0.03, 0.09, fwidth( t ) ) );
-			col = mix( col, TIPUNDER, smoothstep( 0.5 - hand, 0.5 + hand, x ) );
-		}
+		float tpx = fwidth( t );
+		vec3 top = mix( MANTLE, WHITE, ( 1.0 - plEdge( 0.1, t, tpx ) ) * ( 1.0 - smoothstep( 0.44, 0.48, x ) ) * plMark( 0.1 / max( tpx, 1e-4 ), 0.3 ) );
+		top = mix( top, TIP, smoothstep( 0.53 - hand, 0.53 + hand, x ) );
+		vec3 down = mix( UNDER, TIPUNDER, smoothstep( 0.5 - hand, 0.5 + hand, x ) );
+		// (plumage, flock) The coat's hind lip is a few millimetres of both faces: seen from behind it was a row of white specks along the grey, and from
+		// below a dark dotted line on the white. Where it is finer than its pixels it is of the face the lens is on.
+		float lip = smoothstep( ${f(LIP)}, 0.94, t ) * smoothstep( 0.03, 0.09, tpx );
+		float over = smoothstep( -0.3, 0.3, vOver );
+		col = mix( down, top, below ? lip * over : 1.0 - lip * ( 1.0 - over ) );
 		float pale = 1.0 - 0.45 * smoothstep( 0.55, 0.8, col.g );
 		float greater = smoothstep( 0.56, 0.6, t );
 		if ( greater < 0.5 ) k *= plCoat( vec2( x * 0.95, t * 0.085 ), 0.0125, fw, 0.7 * pale, 0.2 );
@@ -292,6 +328,8 @@ vec3 plumage( vec3 col ) {
 			k *= 1.0 - 0.3 * pale * rows * ( 1.0 - smoothstep( 0.6, 0.68, t ) );
 			k *= 1.0 + 0.22 * rows * smoothstep( 0.86, 0.96, t );
 			plRise = vec2( dFdx( x ), dFdy( x ) ) * ( -0.6 * a * seen );
+				// (flock) Their hind lip turns over in a few millimetres: from behind it was a dark line a pixel wide along the wing. It is lit as the wing is.
+				plForm = mix( 1.0, rows, smoothstep( 0.62, 0.8, t ) );
 		}
 		// The bones and the muscle along the leading edge are dark to the sun; behind them it begins to show.
 		plThrough = ${f(THROUGH.coverts)} * smoothstep( 0.42, 0.95, t );
@@ -312,6 +350,8 @@ vec3 plumage( vec3 col ) {
 		}
 	} else if ( kind < 5.5 ) {
 		// ---- the wing folded: coverts, the tertials long and grey, and the black primaries laid one on another
+		vec4 laid = plFolded( col, WHITE, TIP, p.z, vPlume.y, fwidth( p.z ), fp.y );
+		col = laid.rgb;
 		if ( p.z < 0.136 ) {
 			float size = mix( 0.012, 0.03, smoothstep( -0.04, 0.09, p.z ) );
 			float far = smoothstep( 0.0, 0.03, p.z );
@@ -320,8 +360,8 @@ vec3 plumage( vec3 col ) {
 			float s = ( p.y - 0.03 + ( p.z - 0.136 ) * 0.04 ) * 105.0;
 			float seen = 1.0 - smoothstep( 0.0025, 0.006, fw );
 			float a = fract( s ) - 0.5;
-			col += 0.03 * seen * plLine( a, 0.09, fw * 105.0 );
-			k *= 1.0 + 0.25 * ( plHash( vec2( floor( s ), 5.0 ) ) - 0.5 );
+			col += 0.03 * seen * ( 1.0 - laid.w ) * plLine( a, 0.09, fw * 105.0 );
+			k *= 1.0 + 0.25 * seen * ( plHash( vec2( floor( s ), 5.0 ) ) - 0.5 );
 			plRough = 0.58;
 		}
 	} else if ( kind < 6.5 ) {
@@ -379,6 +419,16 @@ vec3 plumage( vec3 col ) {
 		plRough = mix( 0.12, 0.8, lid );
 		return col;
 	}
+	if ( kind < 3.5 && kind != 2.0 && plThin > 0.0 ) {
+		// (flock) The wing as a line: the arm's tone, the hand's black.
+		vec3 arm = mix( UNDER, MANTLE, 0.5 + 0.5 * vOver );
+		float end = 0.03 + 2.0 * vMpp;
+		col = mix( col, mix( arm, TIP * 1.6, smoothstep( 0.54 - end, 0.54 + end, abs( p.x ) ) ), plThin );
+		k = mix( k, 1.0, plThin );
+		plRise *= 1.0 - plThin;
+		plThrough = mix( plThrough, 0.2, plThin );
+		plRough = mix( plRough, 0.9, plThin );
+	}
 	// The grey is a dry one: under a blue sky the bird is grey yet.
 	col *= mix( vec3( 1.0 ), vec3( 1.05, 1.0, 0.9 ), smoothstep( 1.1, 1.3, col.b / max( col.r, 1e-4 ) ) );
 	return col * k;
@@ -387,7 +437,7 @@ vec3 plumage( vec3 col ) {
 ${tiltGLSL('plTilt', 0.004)}`;
 
 /** The black of the primaries from underneath: thinner, and paler. */
-const TIP_UNDER = 0x3a3d45;
+export const TIP_UNDER = 0x3a3d45;
 
 const colour = (hex: number) => {
   const c = new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
@@ -415,18 +465,28 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
     Object.assign(shader.uniforms, {
       uRigWrap: RIG_WRAP, uRigLampBox: RIG_LAMP.box, uRigLamp: RIG_LAMP.colour, uRigAlong: RIG_LAMP.along,
       uSunDirView: SUN_THROUGH.uSunDirView, uSunLight: SUN_THROUGH.uSunLight,
-      uGullSunlit: GULL_LIGHT.sunlit, uGullWater: GULL_LIGHT.overWater, uGullBlink: GULL_LIGHT.blink, uGullGaze: GULL_LIGHT.gaze, uGullSky: GULL_LIGHT.sky,
+      uGullSunlit: GULL_LIGHT.sunlit, uGullWater: GULL_LIGHT.overWater, uGullBlink: GULL_LIGHT.blink, uGullGaze: GULL_LIGHT.gaze, uGullSky: GULL_LIGHT.sky, uViewportH: VIEWPORT.uViewportH,
     });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aPlume;\nvarying vec3 vRigWorld;\nvarying vec3 vRest;\nvarying vec4 vPlume;\nvarying vec3 vPlain;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aPlume;\nvarying vec3 vRigWorld;\nvarying vec3 vRest;\nvarying vec4 vPlume;\nvarying vec3 vPlain;\nvarying float vMpp;\nvarying float vOver;\nuniform float uViewportH;\nvec3 plUnit( vec3 v ) { return v * inversesqrt( max( dot( v, v ), 1e-12 ) ); }')
       .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\tvRigWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\n\tvRest = position;\n\tvPlume = aPlume;')
       // (plumage) The wing's and the tail's own face, without the camber of each vane (gullRig.ts feather()): what a feather of a few pixels is lit by.
-      .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n\tvPlain = transformedNormal;\n\tif ( aPlume.w > 0.5 && aPlume.w < 2.5 ) vPlain = normalMatrix * ( skinMatrix * vec4( 0.0, normal.y < 0.0 ? -1.0 : 1.0, 0.0, 0.0 ) ).xyz;');
+      // (flock) And of the long coverts' hind lip, which turns over in a few millimetres: whichever face of the wing the lens is on (vOver).
+      .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
+	vMpp = max( - mvPosition.z, 0.1 ) * 2.0 / ( projectionMatrix[ 1 ][ 1 ] * uViewportH );
+	vPlain = transformedNormal;
+	vOver = 1.0;
+	if ( aPlume.w > 0.5 && aPlume.w < 3.5 ) {
+		vPlain = normalMatrix * ( skinMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;
+		vOver = clamp( - 7.0 * dot( plUnit( vPlain ), plUnit( mvPosition.xyz ) ), -1.0, 1.0 );
+		float side = vOver < 0.0 ? -1.0 : 1.0;
+		vPlain *= aPlume.w > 2.5 && aPlume.x > ${f(LIP)} ? side : normal.y < ( aPlume.w > 2.5 ? -0.25 : 0.0 ) ? -1.0 : 1.0;
+	}`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n#define MANTLE ${colour(c.mantle)}\n#define WHITE ${colour(c.gullWhite)}\n#define TIP ${colour(c.primary)}\n#define UNDER ${colour(c.wingUnder)}\n#define TIPUNDER ${colour(TIP_UNDER)}\n#define IRIS ${colour(c.iris)}\n#define ORBITAL ${colour(c.orbital)}\n#define HOOK ${colour(c.billPale)}\n#define SPOT ${colour(c.gonys)}\n${PARS}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\n\tdiffuseColor.rgb = plumage( diffuseColor.rgb );')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = plRough;')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tif ( plForm < 1.0 ) normal = normalize( mix( normalize( vPlain ), normal, plForm ) );\n\tnormal = plTilt( normal, plRise );')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tif ( plForm < 1.0 ) normal = normalize( mix( plUnit( vPlain ), normal, plForm ) );\n\tif ( plThin > 0.0 ) {\n\t\t// (flock) A wing that is a line has one light on it: of the face that is towards the lens, and of its front.\n\t\tvec3 to = normalize( vViewPosition ), up = plUnit( vPlain );\n\t\tfloat s = dot( to, up );\n\t\tnormal = normalize( mix( normal, normalize( up * clamp( s * 12.0, -1.0, 1.0 ) + to * 0.35 ), plThin ) );\n\t}\n\tnormal = plTilt( normal, plRise );')
       .replace(
         '#include <lights_fragment_end>',
         /* glsl */ `${THREE.ShaderChunk.lights_fragment_end.replace('max( lampD2, 0.35 )', `max( lampD2, ${f(LAMP_NEAREST ** 2)} )`)}
@@ -463,7 +523,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
         '#include <opaque_fragment>',
         /* glsl */ `{
 		// The bird's own edges, in place of a line round it (GULL_EDGE).
-		float turned = smoothstep( ${f(GULL_EDGE.from)}, 1.0, 1.0 - abs( dot( normalize( vViewPosition ), normalize( mix( vPlain, vNormal, plForm ) ) ) ) );
+		float turned = smoothstep( ${f(GULL_EDGE.from)}, 1.0, 1.0 - abs( dot( normalize( vViewPosition ), plUnit( mix( vPlain, vNormal, plForm ) ) ) ) );
 		// Where the head turns on the neck the two skins cross: no edge there, or a thrown-back head wears a collar.
 		if ( vPlume.w > 5.5 && vPlume.w < 6.5 ) turned *= mix( 0.1, 1.0, smoothstep( 0.012, 0.026, abs( vRest.z + 0.2 ) ) );
 		float white = smoothstep( 0.2, 0.6, diffuseColor.g );
@@ -473,6 +533,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 #else
 		float lift = 0.0;
 #endif
+		turned *= 1.0 - plThin;
 		outgoingLight *= mix( vec3( 1.0 ), vec3( ${GULL_EDGE.tint.map(f).join(', ')} ), ${f(GULL_EDGE.shade)} * turned * ( 1.0 - lift ) * ( 1.0 - plLit ) );
 		// (nearlens) Before a bright sky, contre-jour (AGAINST_SKY); a vane with the sun coming through it glows yet.
 		outgoingLight *= mix( vec3( 1.0 ), vec3( ${AGAINST_SKY.map(f).join(', ')} ), uGullSky * ( 1.0 - 0.6 * plLit ) );
@@ -480,7 +541,7 @@ export function gullMaterial(c: PlumageColours): THREE.MeshStandardMaterial {
 	#include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'gull-plumage-4';
+  m.customProgramCacheKey = () => 'gull-plumage-5';
   GULL = shared(m);
   return m;
 }

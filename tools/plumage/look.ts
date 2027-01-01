@@ -3,6 +3,7 @@
 import { buildGullGeometry } from '../../src/gull/view/gullRig';
 import { installFinish } from '../../src/gull/view/finish';
 import { PAL } from '../../src/gull/view/palette';
+import { GullFlock } from '../../src/gull/view/gullModel';
 import { gullMaterial } from '../../src/gull/view/plumage';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -44,4 +45,35 @@ w.wearNew = (spec?: { swap?: [string, string][]; mantle?: number }) => {
     w.looks[key] = { geometry: g, material: m };
   }
   Object.assign(mesh, w.looks[key]);
+};
+
+/** (flock) The working tree's other gulls in the place of the page's (flock.js draws whichever is `L.flockNow`), or the page's own. */
+let flock: GullFlock | undefined;
+w.flockNew = (on: boolean) => {
+  if (!on) {
+    if (flock) flock.mesh.visible = false;
+    w.L.flockNow = undefined;
+    return;
+  }
+  const own = w.L.pages().mesh;
+  if (!flock) {
+    flock = new GullFlock(24);
+    const mine = flock.mesh.material as any;
+    const m = own.material.clone();
+    m.onBeforeCompile = (s: any, r: any) => {
+      const fresh: any = { uniforms: {}, vertexShader: s.vertexShader, fragmentShader: s.fragmentShader };
+      own.material.onBeforeCompile(s, r); // (the page's own uniforms, the cascades' among them)
+      mine.onBeforeCompile(fresh, r);
+      s.vertexShader = fresh.vertexShader;
+      s.fragmentShader = fresh.fragmentShader;
+      for (const k of Object.keys(fresh.uniforms)) if (!(k in s.uniforms)) s.uniforms[k] = fresh.uniforms[k];
+    };
+    m.customProgramCacheKey = () => 'flock-new';
+    flock.mesh.material = m;
+    flock.mesh.frustumCulled = false; // (the page's own list of what is never culled does not know it)
+  }
+  if (flock.mesh.parent !== own.parent) own.parent.add(flock.mesh);
+  if (w.L.flockNow === flock) return;
+  w.L.flockNow = flock;
+  w.L.settle();
 };
