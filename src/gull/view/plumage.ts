@@ -271,7 +271,11 @@ vec3 plumage( vec3 col ) {
 			float tpx = fwidth( t );
 			col = mix( MANTLE, WHITE, ( 1.0 - plEdge( 0.1, t, tpx ) ) * ( 1.0 - smoothstep( 0.44, 0.48, x ) ) * plMark( 0.1 / max( tpx, 1e-4 ), 0.3 ) );
 			col = mix( col, TIP, smoothstep( 0.53 - hand, 0.53 + hand, x ) );
-		} else col = mix( col, TIPUNDER, smoothstep( 0.5 - hand, 0.5 + hand, x ) );
+		} else {
+			// (plumage) The coat's hind lip is underside too, a few millimetres of it: seen from behind it was a row of white specks along the grey.
+			col = mix( col, MANTLE, 0.8 * smoothstep( 0.8, 0.94, t ) * smoothstep( 0.03, 0.09, fwidth( t ) ) );
+			col = mix( col, TIPUNDER, smoothstep( 0.5 - hand, 0.5 + hand, x ) );
+		}
 		float pale = 1.0 - 0.45 * smoothstep( 0.55, 0.8, col.g );
 		float greater = smoothstep( 0.56, 0.6, t );
 		if ( greater < 0.5 ) k *= plCoat( vec2( x * 0.95, t * 0.085 ), 0.0125, fw, 0.7 * pale, 0.2 );
