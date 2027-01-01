@@ -6,7 +6,8 @@
  * Local frame: forward is −z, up +y, right +x (three.js camera convention); `pose()` turns it to a compass
  * heading and pitch.
  */
-import { plumage, type GullWear } from './fauna/flockPlumage';
+import { coated, plumage, type GullWear } from './fauna/flockPlumage';
+import { flockMaterial } from './fauna/flockSkin';
 import * as THREE from 'three';
 import { BILL_GRIP, GULL_RIG, VIEW_BILL_LENGTH, buildGullGeometry, buildViewBill, newGullState, poseGull, type GullAnim, type GullBone, type GullState } from './gullRig';
 import { PECK_S } from '../game/gull';
@@ -321,7 +322,7 @@ export class GullFlock {
   private readonly s = new THREE.Vector3();
 
   constructor(readonly capacity: number) {
-    this.batch = new RigBatch([{ geo: gullGeometry('flock'), copies: Math.max(1, capacity) }], rigMaterial(), 'gull-flock');
+    this.batch = new RigBatch([{ geo: gullGeometry('flock'), copies: Math.max(1, capacity) }], flockMaterial(), 'gull-flock');
     this.mesh = this.batch.mesh;
     // The flock's shadows are under a texel of the far shadow map (src/render/shadowCull.ts).
     castWholeOnlyInto(this.mesh, 0b011);
@@ -332,23 +333,6 @@ export class GullFlock {
       this.states.push(newGullState(0.11 + i * 0.618));
       this.shown.push(false);
     }
-  }
-
-  /**
-   * Repaint gull `i` for good: each of its vertices' colours through `f`, in place (File 7's gull of the Baltic Fleet
-   * has a dark back). The flock is one geometry of `capacity` copies, each with its own colours.
-   */
-  tint(i: number, f: (c: THREE.Color) => void): void {
-    const col = this.mesh.geometry.getAttribute('color') as THREE.BufferAttribute | undefined;
-    if (!col || i < 0 || i >= this.capacity) return;
-    const n = col.count / Math.max(1, this.capacity);
-    const c = new THREE.Color();
-    for (let v = Math.round(i * n); v < Math.round((i + 1) * n); v++) {
-      c.fromBufferAttribute(col, v);
-      f(c);
-      col.setXYZ(v, c.r, c.g, c.b);
-    }
-    col.needsUpdate = true;
   }
 
   /** (fauna) Dress gull `i` in a species' and an age's plumage (flockPlumage.ts); nothing to do if it wears it. */
@@ -362,6 +346,11 @@ export class GullFlock {
     (col.array as Float32Array).set(c, i * c.length);
     col.addUpdateRange(i * c.length, c.length);
     col.needsUpdate = true;
+    const is = this.mesh.geometry.getAttribute('aPlume') as THREE.BufferAttribute;
+    const p = coated(geo, w);
+    (is.array as Float32Array).set(p, i * p.length);
+    is.addUpdateRange(i * p.length, p.length);
+    is.needsUpdate = true;
   }
 
   /** Draw gull `i` this frame: its centre (in the frame of the mesh's parent), compass heading, flight-path pitch. */

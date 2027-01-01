@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { GullAge } from '../../game/wildlife';
 import { PAL } from '../palette';
 import type { RigGeometry } from '../rig';
+import { COATS, COAT_STEP, coatNumber } from './flockSkin';
 
 export interface GullWear {
   species: string;
@@ -20,8 +21,8 @@ const white = new Set<number>([PAL.gullWhite, PAL.gullShade]);
 const legs = new Set<number>([PAL.leg, PAL.web]);
 const bill = new Set<number>([PAL.bill, PAL.billPale, PAL.gonys]);
 
-/** Broken brown: two tones, by the place on the bird. */
-const mottle = (a: number, b: number, x: number, y: number, z: number, k = 95) => (Math.sin(x * k + z * k * 0.7) * Math.sin(z * k * 1.3 - y * k) > 0.05 ? a : b);
+const YOUNG = COATS['herring-gull:first']!;
+const SECOND = COATS['herring-gull:second']!;
 
 /** The new colour of a vertex built in `hex` on `bone` at (x, y, z), or undefined to leave it. */
 function repaint(w: GullWear, hex: number, bone: string, x: number, y: number, z: number): number | undefined {
@@ -36,14 +37,16 @@ function repaint(w: GullWear, hex: number, bone: string, x: number, y: number, z
     if (legs.has(hex)) return 0xc79a92;
     if (hex === PAL.primary) return 0x2b2521;
     if (hex === PAL.wingUnder) return first ? 0x9c8a76 : 0xb9ab99;
-    if (back.has(hex)) return first || wing ? mottle(0x86735f, 0xb7a58d, x, y, z) : mottle(0x8f98a4, 0x9b8a74, x, y, z, 60);
+    if (back.has(hex)) return first || wing ? YOUNG.back : SECOND.back; // (flock) broken brown by the shader, out of this its middle tone
     if (white.has(hex)) {
       if (tail) return first ? 0x3a2f28 : 0x5b4d42;
       if (bone === 'head') return first ? 0xb9a995 : 0xe0d6c8;
-      return first ? mottle(0x9d8b77, 0xcdbfac, x, y, z) : mottle(0xcfc2b1, 0xe9e2d6, x, y, z);
+      return first ? YOUNG.white : SECOND.white;
     }
     return undefined;
   }
+  // (File 7) The gull of the Baltic Fleet (Larus fuscus fuscus): the same bird with a back nearly black.
+  if (w.species === 'baltic-gull') return back.has(hex) ? (hex === PAL.mantleEdge ? 0x3a3d43 : COATS['baltic-gull:adult']!.back) : undefined;
   if (w.species === 'great-black-backed-gull' || w.species === 'lesser-black-backed-gull') {
     const great = w.species === 'great-black-backed-gull';
     if (back.has(hex)) return great ? (hex === PAL.mantleEdge ? 0x3a3d43 : 0x22242a) : hex === PAL.mantleEdge ? 0x636a75 : 0x474d57;
@@ -64,12 +67,26 @@ function repaint(w: GullWear, hex: number, bone: string, x: number, y: number, z
   return undefined;
 }
 
+const coatOf = (w: GullWear) => `${w.species}:${w.species === 'herring-gull' ? w.age : 'adult'}`;
+const marks = new Map<string, Float32Array>();
+/** (flock) What each vertex of one copy is, and the coat it wears (flockSkin.ts). */
+export function coated(geo: RigGeometry<string>, w: GullWear): Float32Array {
+  const key = coatOf(w);
+  let out = marks.get(key);
+  if (!out) {
+    out = new Float32Array(geo.plume!);
+    for (let i = 3; i < out.length; i += 4) out[i]! += COAT_STEP * coatNumber(key);
+    marks.set(key, out);
+  }
+  return out;
+}
+
 const cache = new Map<string, Float32Array>();
 const C = new THREE.Color();
 
 /** The colours of one copy of the flock's gull in this plumage (the same vertices, in the same order). */
 export function plumage(geo: RigGeometry<string>, w: GullWear): Float32Array {
-  const key = `${w.species}:${w.species === 'herring-gull' ? w.age : 'adult'}`;
+  const key = coatOf(w);
   let out = cache.get(key);
   if (out) return out;
   out = new Float32Array(geo.color);

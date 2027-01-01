@@ -4,21 +4,23 @@
  */
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { GullModel, gullGeometry, type GullAnim } from '../../src/gull/view/gullModel';
+import { GULL_SIZE, coated, plumage } from '../../src/gull/view/fauna/flockPlumage';
+import { COATS, COAT_STEP, coatNumber, flockMaterial } from '../../src/gull/view/fauna/flockSkin';
+import { GullFlock, GullModel, gullGeometry, type GullAnim } from '../../src/gull/view/gullModel';
 import { PAL } from '../../src/gull/view/palette';
-import { AGAINST_SKY, FEATHER, GULL_LIGHT, MARK, PLUME, WING_PATTERN, againstSky, featherShown, gullMaterial, markShown } from '../../src/gull/view/plumage';
+import { rigMaterial } from '../../src/gull/view/rig';
+import { AGAINST_SKY, FEATHER, GULL_LIGHT, MARK, PLUME, WING_PATTERN, againstSky, featherShown, gullMaterial, markShown, wingShown } from '../../src/gull/view/plumage';
 
 const BASE: GullAnim = { time: 0, airborne: false, flapPhase: 0, flapping: false, braking: false, diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: false, yawRate: 0, speed: 0 };
 const hero = gullGeometry('hero');
 const kindOf = (i: number) => hero.plume![i * 4 + 3]!;
 
 describe("the player's gull close to", () => {
-  it('knows what every part of it is, and the flock is as it was', () => {
+  it('knows what every part of it is', () => {
     const seen = new Map<number, number>();
     for (let i = 0; i < hero.position.length / 3; i++) seen.set(kindOf(i), (seen.get(kindOf(i)) ?? 0) + 1);
     for (const [name, k] of Object.entries(PLUME)) if (name !== 'plain') expect(seen.get(k) ?? 0, name).toBeGreaterThan(50);
     expect(seen.get(PLUME.plain) ?? 0).toBe(0);
-    expect(gullGeometry('flock').plume).toBeUndefined();
   });
 
   it('has no line round it: no second skin, and fewer vertices than when it had one', () => {
@@ -91,6 +93,13 @@ describe("the player's gull close to", () => {
     }
   });
 
+  it('is one tone across a wing that is a line, and has her pattern wherever there is a wing to have it on', () => {
+    expect(wingShown(0.05, 0.011)).toBeLessThan(0.05); // (edge on, from the chase camera: two and a half pixels)
+    expect(wingShown(0.3, 0.03)).toBe(0); // (49 pixels across, at File 6's end)
+    expect(wingShown(0.6, 0.011)).toBe(1); // (over the roofs)
+    for (let a = 0; a < 1; a += 0.01) expect(Math.abs(wingShown(a + 0.01, 0.011) - wingShown(a, 0.011))).toBeLessThan(0.05);
+  });
+
   it('measures each vane from its shaft to its edges, and the eye from its middle to its ring', () => {
     for (let i = 0; i < hero.position.length / 3; i++) {
       const [a, b] = [hero.plume![i * 4]!, hero.plume![i * 4 + 1]!];
@@ -156,5 +165,59 @@ describe("the player's gull close to", () => {
     expect(part).toBeGreaterThan(0.2);
     expect(part).toBeLessThan(0.8);
     for (const v of AGAINST_SKY) expect(v).toBeLessThan(0.5);
+  });
+});
+
+describe('the other gulls (agent flock): the same rule, and no dash on them either', () => {
+  const geo = gullGeometry('flock');
+  const kind = (i: number) => geo.plume![i * 4 + 3]!;
+  const all = Array.from({ length: geo.position.length / 3 }, (_, i) => i);
+  const tone = (c: Float32Array, i: number) => [0, 1, 2].map((k) => c[i * 3 + k]!.toFixed(3)).join();
+  const COAT_LIST = Object.keys(COATS).map((k) => { const [species, age] = k.split(':'); return { species: species!, age: age as 'adult' | 'first' | 'second' }; });
+
+  it('have every flight feather one colour to a side, in every coat: its marks are the shader\'s, by the pixels they have', () => {
+    for (const w of COAT_LIST) {
+      const c = plumage(geo, w);
+      for (const below of [false, true]) {
+        const tones = new Set(all.filter((i) => kind(i) === PLUME.flight && geo.plume![i * 4 + 2]! >= FEATHER.below === below).map((i) => tone(c, i)));
+        // (A black-headed gull's hand is a white blade: its inner primaries' roots are white too.)
+        expect(tones.size, `${w.species} ${w.age} ${below ? 'under' : 'over'}`).toBeLessThanOrEqual(w.species === 'black-headed-gull' && !below ? 2 : 1);
+      }
+      // The coverts and the black of the folded wing are not painted a triangle at a time.
+      expect(new Set(all.filter((i) => kind(i) === PLUME.folded && geo.position[i * 3 + 2]! > 0.119).map((i) => tone(c, i))).size).toBe(1);
+    }
+  });
+
+  it('number their feathers as hers are, with the underside told apart', () => {
+    for (const below of [0, FEATHER.below]) {
+      const ids = new Set(all.filter((i) => kind(i) === PLUME.flight && (geo.plume![i * 4 + 2]! >= FEATHER.below) === below > 0).map((i) => (geo.plume![i * 4 + 2]! - below) % FEATHER.wing));
+      expect([...ids].sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => FEATHER.primary + i));
+    }
+    for (const i of all) if (kind(i) === PLUME.flight || kind(i) === PLUME.tail) expect(Math.sign(geo.normal[i * 3 + 1]!)).toBe(geo.plume![i * 4 + 2]! >= FEATHER.below ? -1 : 1);
+  });
+
+  it('have a coat for every species and age the game sends, and wearing one changes no other bird', () => {
+    for (const species of Object.keys(GULL_SIZE)) expect(COATS[`${species}:adult`], species).toBeDefined();
+    for (const age of ['first', 'second']) expect(COATS[`herring-gull:${age}`]).toBeDefined();
+    const fl = new GullFlock(3);
+    fl.wear(1, { species: 'great-black-backed-gull', age: 'adult' });
+    const a = fl.mesh.geometry.getAttribute('aPlume');
+    const n = a.count / 3;
+    const coat = (i: number) => Math.floor(a.getW(i) / COAT_STEP);
+    expect([0, n, 2 * n].map(coat)).toEqual([0, coatNumber('great-black-backed-gull:adult'), 0]);
+    expect(Array.from(coated(geo, { species: 'herring-gull', age: 'adult' }))).toEqual(Array.from(geo.plume!));
+    fl.dispose();
+  });
+
+  it('keep their own paler grey, so that hers is told apart, and are one material with nothing drawn round them', () => {
+    expect(COATS['herring-gull:adult']!.back).toBe(PAL.mantle);
+    expect(COATS['herring-gull:adult']!.back).not.toBe(PAL.mantleHers);
+    expect(new GullFlock(2).mesh.material).toBe(flockMaterial());
+    expect(flockMaterial()).not.toBe(rigMaterial());
+  });
+
+  it('cost no more corners than when their marks were cut in triangles', () => {
+    expect(all.length).toBeLessThanOrEqual(7134);
+    expect(geo.index.length / 3).toBeLessThanOrEqual(3140);
   });
 });

@@ -73,5 +73,7 @@ w.flockNew = (on: boolean) => {
     flock.mesh.frustumCulled = false; // (the page's own list of what is never culled does not know it)
   }
   if (flock.mesh.parent !== own.parent) own.parent.add(flock.mesh);
+  if (w.L.flockNow === flock) return;
   w.L.flockNow = flock;
+  w.L.settle();
 };

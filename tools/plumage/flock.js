@@ -18,6 +18,7 @@
     for (let i = 0; i < mine.capacity; i++) mine.hide(i);
     mine.commit();
     if (L.flockNow) L.flockNow.mesh.visible = true;
+    for (let i = birds.length; i < F.capacity; i++) F.hide(i);
     for (const [i, b] of birds.entries()) {
       const air = b.does === 'fly' || b.does === 'glide' || b.does === 'brake';
       const a = { time: t, airborne: air, flapPhase: (b.phase ?? i * 0.17) + t * 3, flapping: b.does === 'fly', braking: b.does === 'brake', diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: b.does === 'float', yawRate: 0, speed: air ? 11 : 0, roll: air ? (b.bank ?? 0) : undefined };
@@ -47,9 +48,11 @@
     });
     g.missionView.syncFlock = (dt) => lay(Math.min(dt, 0.1));
     window.N.of = () => (L.flockNow ?? L.pages()).mesh;
-    for (let i = 0; i < 40; i++) lay(0.1);
+    L.settle();
     return birds.map((b) => b.h.toFixed(1)).join(' ');
   };
+  /** Each bird eased into what it does. */
+  L.settle = () => { for (let i = 0; i < 40; i++) lay(0.1); };
   /** The flock back in the game's hands. */
   L.flockEnd = () => {
     birds = undefined;

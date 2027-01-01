@@ -868,16 +868,8 @@ export class MissionView {
     this.fauna = new FaunaView(mission.wildlife, mission.world);
     this.group.add(this.fauna.mesh);
     if (!mission.ambient.length) this.freeGulls = mission.wildlife.wild.filter((c) => c.species in GULL_SIZE);
-    // File 7's gull of the Baltic Fleet (Larus fuscus fuscus): the same bird with a back nearly black.
-    const baltic = mission.allies.findIndex((a) => a.callsign === 'Baklanov');
-    if (baltic >= 0) {
-      const mantle = new THREE.Color(PAL.mantle);
-      const dark = new THREE.Color(0x24272c);
-      this.flock.tint(baltic, (c) => {
-        const d = Math.hypot(c.r - mantle.r, c.g - mantle.g, c.b - mantle.b);
-        if (d < 0.14) c.lerp(dark, 1 - d / 0.14);
-      });
-    }
+    // File 7's gull of the Baltic Fleet.
+    this.flock.wear(mission.allies.findIndex((a) => a.callsign === 'Baklanov'), { species: 'baltic-gull', age: 'adult' });
     for (let i = AMBIENT_MAX - 1; i >= 0; i--) this.ambientFree.push(wing + i);
     this.walkPhase = new Float32Array(wing + AMBIENT_MAX);
     this.footing = new Float64Array((wing + AMBIENT_MAX) * 4).fill(NaN);
