@@ -323,17 +323,30 @@ vec3 gTiltBy(vec3 n, vec2 dH) {
 export const wetFringe = (dip: string, noise: string, p: string): string => `if (gDrench > 0.0) ${dip} += gDrench * (0.13 * (${noise}(${p} * 2.7 + 11.0) - 0.5) + 0.06 * (${noise}(${p} * 7.9 + 4.0) - 0.5));`;
 /** GLSL: how low a place must lie to be dry of water: lower after rain. */
 export const WET_BRIM = '(0.8 - 0.165 * gDrench)';
+/** Gull Britannia: (groundwork) GLSL: the broad noise's share of `dip` under which nothing the smaller ones add (0.3, and `wetFringe`'s 0.095) can bring it to water or silt. */
+export const DIP_LEAST = '(0.46 - 0.2 * gDrench)';
 /** GLSL: a film of water levels the small of the pattern: without this a wet pavement glittered under a lamp. */
 export const WET_LEVELS = '(1.0 - 0.5 * gDrench * gPaved)';
 /** How a wet ground shines (step 2): a film's roughness in the hollows of its pattern and on its crowns, and standing water's. */
-export const WET = { low: 0.42, high: 0.66, pool: 0.07 } as const;
+export const WET = { low: 0.3, lowDay: 0.42, high: 0.64, pool: 0.07 } as const;
 /** GLSL, after the roughness is known: the film and the pools (finish.ts MATT then gives them the sky). */
 export const WET_GROUND = /* glsl */ `if (gDrench > 0.0) {
-          roughnessFactor = mix(roughnessFactor, mix(${f(WET.low)}, ${f(WET.high)}, gHigh), gDrench * gPaved);
+          // (groundwork) Without the cascades the film's mirror is the whole sky and all its blue, by day: there it is a smoother film only as the lamps come up.
+          float gFilm = ${f(WET.low)};
+          #ifndef USE_CSM
+          gFilm = mix(${f(WET.lowDay)}, gFilm, uLamp.z);
+          #endif
+          roughnessFactor = mix(roughnessFactor, mix(gFilm, ${f(WET.high)}, gHigh), gDrench * gPaved);
           roughnessFactor = mix(roughnessFactor, ${f(WET.pool)}, gPool);
         }`;
+/**
+ * Gull Britannia: (groundwork) what a street's lit windows and lamps send back on its paving from the walls and the haze: this share more of the
+ * sky's light with the lamps up (`uLamp.z`, src/gull/view/lamplight.ts), so that the ground between two lamps is dark and not a void. Paving in
+ * the towns alone; the sky, the walls and the guards' own dark (Mission6.darkness) are as they were.
+ */
+export const NIGHT_BOUNCE = 0.45;
 export const CONTACT_AO = /* glsl */ `#include <aomap_fragment>
-reflectedLight.indirectDiffuse *= gContact;
+reflectedLight.indirectDiffuse *= gContact * (1.0 + ${NIGHT_BOUNCE.toFixed(2)} * uLamp.z * gPaved);
 reflectedLight.indirectSpecular *= gContact;
 reflectedLight.directDiffuse *= 0.1 + 0.9 * gOpen;
 reflectedLight.directSpecular *= gOpen;`;

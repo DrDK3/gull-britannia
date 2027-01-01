@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CRICKET } from './grounds';
-import { LAWN_GLSL } from './lawns';
+import { LAWN_EDGE_GLSL, LAWN_GLSL } from './lawns';
 import { HILL_LINES } from '../layout67/plan';
 import { DETAIL } from '../ground67/detail';
 
@@ -159,7 +159,10 @@ const PAINT = /* glsl */ `
     float lawnLow = 0.7 * gcorner.x * gcorner.y;
     float lawn = gm.r * smoothstep(0.84, 0.92, vUpright) * smoothstep(2.4 - lawnLow, 3.0 - lawnLow, vGround.y);
     // Gull Britannia: (limewash) each lawn mown along its own longest side, and walked bare at the corners (./lawns.ts).
+    // Gull Britannia: (groundwork) where the lawn ends: ragged and trodden (LAWN_EDGE_GLSL).
+${LAWN_EDGE_GLSL}
 ${LAWN_GLSL}
+    lawnCol = mix(lawnCol, vec3(0.152, 0.142, 0.072) * (0.8 + 0.4 * lawnT.g), 0.75 * trod);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * lawnCol, lawn * 0.92);
     // Gull Britannia (agent grounds): a cricket field in June: the outfield mown in broad stripes across the pitch, the
     // square closer mown and paler, the pitch in play worn to straw with white creases, a white boundary line.

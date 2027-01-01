@@ -76,6 +76,9 @@ vec3 openGround(vec2 gp, float near, float mpp, float grass, out float h) {
   float broad = ${noise}(gp * 0.12 + 9.0);
   vec3 c = mix(vec3(0.116, 0.106, 0.087), vec3(0.158, 0.146, 0.121), n1 * 0.6 + broad * 0.4);
   c *= 0.93 + 0.14 * mix(0.5, n2, 1.0 - smoothstep(0.1, 0.4, mpp));
+  // Gull Britannia: (groundwork) fines and stones washed apart by the rain, a hand to a few metres across, and old stains.
+  vec4 wash = gTile(gp, 23.0, 0.6 * mpp);
+  c *= (0.8 + 0.22 * wash.r + 0.18 * wash.g) * (1.0 - 0.25 * smoothstep(0.92, 0.99, wash.b));
   // Damp in the hollows: darker, never bright.
   c *= 1.0 - 0.25 * smoothstep(0.6, 0.85, broad);
   h = 0.0;
@@ -112,11 +115,11 @@ vec3 openGround(vec2 gp, float near, float mpp, float grass, out float h) {
     grass *= smoothstep(6.0, 9.0, off);
   }
   float k3 = 1.0 - smoothstep(0.35, 0.9, mpp * 6.5);
-  if (k3 > 0.0) c *= gGrain(gp * 6.5 + n1, 0.17 * (1.0 - 0.6 * rolled), k3);
+  if (k3 > 0.0) c *= gGrain(gp * 6.5 + n1, 0.07 * (1.0 - 0.6 * rolled), k3);
   if (near > 0.0) {
     float k1 = near * (1.0 - smoothstep(0.35, 0.9, mpp * 46.0));
     float k2 = near * (1.0 - smoothstep(0.35, 0.9, mpp * 17.0));
-    float g = gGrain(gp * 46.0, 0.72, k1) * gGrain(gp * 15.0 + n2, 0.5 * (1.0 - 0.75 * rolled), k2);
+    float g = gGrain(gp * 46.0, 0.72, k1) * gGrain(gp * 15.0 + n2, 0.13 * (1.0 - 0.75 * rolled), k2);
     c *= g;
     h = (g - 1.0) * 0.25;
     ragged = (${noise}(gp * 11.0) - 0.5) * near;
