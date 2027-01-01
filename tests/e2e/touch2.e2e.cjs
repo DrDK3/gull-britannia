@@ -147,7 +147,9 @@ const { check, finish } = tally();
   });
 
   // ---------------------------------------------------------------- File 2, whole
-  await playFile({ page, t, check, scan }, 'm2', { width: 667, height: 375, started: true });
+  // (lead, B-42) File 2 cannot be lost, and a thumb on a slow machine takes more passes: 147 to 366 s of the file's clock on
+  // four machines, and once past the 500 s this stood at with no game code changed. The suite is 4 to 6 minutes of 30.
+  await playFile({ page, t, check, scan }, 'm2', { width: 667, height: 375, started: true, cap: 900 });
   check('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
   await browser.close();
   process.exit(finish());
