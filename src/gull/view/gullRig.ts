@@ -15,7 +15,7 @@
  */
 import * as THREE from 'three';
 import { PAL } from './palette';
-import { PLUME } from './plumage';
+import { FEATHER, PLUME } from './plumage';
 import { RigBuilder, RigDef, type RigGeometry, type RigPose } from './rig';
 import { ball, mirrorX, place, slab, tube, type Ring } from './shapes';
 
@@ -137,6 +137,8 @@ const PRIMARY_BANDS: readonly (readonly Band[])[] = [
   [[0.2, K], [0.64, K], [0.83, W], [0.95, K], [1, W]],
 ];
 const SECONDARY_BANDS: readonly Band[] = [[0.88, G], [1, W]];
+/** (plumage) The hero's feathers are one colour to a side here, top or underneath: plumage.ts lays the bands on by how many pixels they have. */
+const PLAIN_BANDS: readonly Band[] = [[1, G]];
 
 const COL = new THREE.Color();
 const under = (c: number) => (c === G ? PAL.wingUnder : c === K ? 0x3a3d45 : c);
@@ -330,6 +332,7 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
       } : undefined,
       paint: (x, _y, z, _nx, ny) => {
         const ax = Math.abs(x);
+        if (hero) return ny < -0.25 ? PAL.wingUnder : undefined; // (plumage) the hand's black and the white leading edge are the shader's
         if (ny < -0.25) return ax > 0.5 ? 0x4a4d55 : PAL.wingUnder;
         if (ax > 0.53) return PAL.primary;
         const { le } = plan(Math.min(ax, 0.49));
@@ -346,7 +349,7 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
       const drift = 0.006 + 0.022 * (i / (nSec - 1));
       const tipZ = plan(x + drift).le + plan(x + drift).chord;
       const len = Math.hypot(drift, tipZ - rootZ);
-      const f = feather(len, hero ? 0.031 : 0.048, SECONDARY_BANDS, hero, PLUME.flight, i + 30 * (s + 2));
+      const f = feather(len, hero ? 0.031 : 0.048, hero ? PLAIN_BANDS : SECONDARY_BANDS, hero, PLUME.flight, i + FEATHER.secondary + 60 * (L ? 0 : 1));
       place(f, 0, 0, 0, 0, 0, -0.06);
       place(f, x, SHOULDER[1] - 0.001 + (i % 2) * 0.0012, rootZ, 0, Math.atan2(drift, tipZ - rootZ), 0);
       b.add(fit(f), null, wingSkin);
@@ -358,7 +361,7 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
       const rz = plan(Math.min(rx, 0.49)).le + 0.04 - 0.012 * u;
       const [tx, tz] = PRIMARY_TIPS[j]!;
       const len = Math.hypot(tx - rx, tz - rz);
-      const f = feather(len, 0.046 - 0.008 * u, PRIMARY_BANDS[j]!, hero, PLUME.flight, j + 50 + 30 * (s + 2));
+      const f = feather(len, 0.046 - 0.008 * u, hero ? PLAIN_BANDS : PRIMARY_BANDS[j]!, hero, PLUME.flight, j + FEATHER.primary + 60 * (L ? 0 : 1));
       place(f, 0, 0, 0, 0, 0, -0.07);
       place(f, rx, SHOULDER[1] - 0.002 - j * 0.0007, rz, 0, Math.atan2(tx - rx, tz - rz), 0);
       b.add(fit(f), null, wingSkin);
@@ -386,7 +389,7 @@ export function buildGullGeometry(detail: GullDetail = 'hero'): RigGeometry<Gull
       const f = (z - p0[0]) / (p1[0] - p0[0]);
       return [z, p0[1] + (p1[1] - p0[1]) * f, p0[2] + (p1[2] - p0[2]) * f, p0[3]! + (p1[3]! - p0[3]!) * f, p0[4]! + (p1[4]! - p0[4]!) * f] as const;
     });
-    b.add(fit(tube('z', FOLD, { seg: hero ? 12 : 8 })), PAL.mantle, L ? 'foldL' : 'foldR', {
+    b.add(fit(tube('z', FOLD, { seg: hero ? 12 : 8 })), hero ? PAL.mantleHers : PAL.mantle, L ? 'foldL' : 'foldR', {
       plume: hero ? { kind: PLUME.folded } : undefined,
       paint: (_x, y, z, _nx, ny) => {
         if (z < 0.118) return y < -0.012 && z > -0.03 ? PAL.mantleEdge : undefined;

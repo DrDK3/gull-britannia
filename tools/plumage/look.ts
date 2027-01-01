@@ -1,13 +1,15 @@
 // The hero as the working tree has her, put in the place of a running build's own (agent plumage): her shape and her shader, so that
 // a change is seen without a build, and before and after are one instant of one page. Bundled and run in the page by see.cjs (NEW=1).
 import { buildGullGeometry } from '../../src/gull/view/gullRig';
+import { installFinish } from '../../src/gull/view/finish';
 import { PAL } from '../../src/gull/view/palette';
 import { gullMaterial } from '../../src/gull/view/plumage';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const w = window as any;
 const geo = buildGullGeometry('hero');
-const mine = gullMaterial(PAL);
+installFinish(); // (this bundle's own three.js: the chunks the page's has)
+const mine = gullMaterial({ ...PAL, mantle: PAL.mantleHers });
 
 /** Her mesh in the page wears the working tree's look (`spec`: with what it changes; words of the shader for others), or the build's own (undefined). */
 w.looks = {};

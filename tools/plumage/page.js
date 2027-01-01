@@ -87,7 +87,7 @@
       }
       const s = own.map((q) => q[0]).sort((a, b) => a - b);
       const f1 = (v) => +v.toFixed(1);
-      return { n: bird.length, box: [x0, H - 1 - y1, x1 - x0 + 1, y1 - y0 + 1], L: f1(B[0]), behind: f1(R[0]), dL: f1(B[0] - R[0]), dE: f1(dE(B, R)), lost: Math.round((100 * lost) / Math.max(1, edge)), dash: f1((100 * dash) / Math.max(1, inside)), rough: f1((100 * over) / Math.max(1, inside) / 10), dark: f1(s[Math.floor(s.length * 0.05)]), light: f1(s[Math.floor(s.length * 0.95)]) };
+      return { n: bird.length, box: [x0, H - 1 - y1, x1 - x0 + 1, y1 - y0 + 1], L: f1(B[0]), behind: f1(R[0]), dL: f1(B[0] - R[0]), dE: f1(dE(B, R)), lost: Math.round((100 * lost) / Math.max(1, edge)), dash: f1((100 * dash) / Math.max(1, inside)), rough: f1((100 * over) / Math.max(1, inside) / 10), dark: f1(s[Math.floor(s.length * 0.05)]), light: f1(s[Math.floor(s.length * 0.95)]), mid: f1(s[Math.floor(s.length * 0.5)]) };
     },
   };
 })();

@@ -19,7 +19,7 @@ export type { GullAnim, GullIdle } from './gullRig';
 
 export const GULL_COLOURS = {
   white: PAL.gullWhite,
-  mantle: PAL.mantle,
+  mantle: PAL.mantleHers,
   tip: PAL.primary,
   bill: PAL.bill,
   spot: PAL.gonys,
@@ -125,7 +125,7 @@ export class GullModel {
 
   constructor() {
     this.root.name = 'player-gull';
-    this.batch = new RigBatch([{ geo: gullGeometry('hero'), copies: 1 }], gullMaterial(PAL), 'player-gull-mesh');
+    this.batch = new RigBatch([{ geo: gullGeometry('hero'), copies: 1 }], gullMaterial({ ...PAL, mantle: PAL.mantleHers }), 'player-gull-mesh');
     this.root.add(this.batch.mesh);
     const mat = new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true });
     this.contact = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat);

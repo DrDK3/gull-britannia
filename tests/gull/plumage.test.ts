@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { GullModel, gullGeometry, type GullAnim } from '../../src/gull/view/gullModel';
 import { PAL } from '../../src/gull/view/palette';
-import { AGAINST_SKY, GULL_LIGHT, PLUME, againstSky, gullMaterial } from '../../src/gull/view/plumage';
+import { AGAINST_SKY, FEATHER, GULL_LIGHT, MARK, PLUME, WING_PATTERN, againstSky, featherShown, gullMaterial, markShown } from '../../src/gull/view/plumage';
 
 const BASE: GullAnim = { time: 0, airborne: false, flapPhase: 0, flapping: false, braking: false, diving: false, tumbling: false, walk: 0, walkPhase: 0, floating: false, yawRate: 0, speed: 0 };
 const hero = gullGeometry('hero');
@@ -37,6 +37,46 @@ describe("the player's gull close to", () => {
     expect(of(PLUME.tail)).toBe(12);
     expect(of(PLUME.flight, 1)).toBe(27);
     expect(of(PLUME.flight, -1)).toBe(27);
+  });
+
+  it('numbers each wing feather so that its pattern is found: ten primaries and seventeen secondaries a side', () => {
+    const at = [new Set<number>(), new Set<number>()];
+    for (let i = 0; i < hero.position.length / 3; i++) if (kindOf(i) === PLUME.flight) at[hero.position[i * 3]! < 0 ? 0 : 1]!.add(hero.plume![i * 4 + 2]!);
+    for (const [side, ids] of at.entries()) {
+      const n = [...ids].map((x) => x - side * FEATHER.wing).sort((a, b) => a - b);
+      expect(n).toEqual(Array.from({ length: 27 }, (_, i) => FEATHER.primary + i));
+    }
+    expect(FEATHER.primary + 10).toBe(FEATHER.secondary);
+    // Each side of a vane is one colour: its bands are the shader's, or they are cut a triangle at a time and dash.
+    const tones = new Set<string>();
+    for (let i = 0; i < hero.position.length / 3; i++) if (kindOf(i) === PLUME.flight) tones.add([0, 1, 2].map((c) => hero.color[i * 3 + c]!.toFixed(3)).join());
+    expect(tones.size).toBe(2);
+  });
+
+  it('has the herring gull\'s own pattern: a white trailing edge, black outer primaries tipped white, mirrors on the last two', () => {
+    const P = WING_PATTERN.primaries;
+    expect(P.length).toBe(10);
+    for (const [j, [grey, from, to, tip]] of P.entries()) {
+      expect(tip - grey > 0.1, `primary ${j} has black`).toBe(j >= 4);
+      expect(to > from, `primary ${j} has a mirror`).toBe(j >= 8);
+      if (j >= 8) { expect(from).toBeGreaterThan(grey); expect(to).toBeLessThan(tip); }
+      if (j > 4) expect(grey).toBeLessThan(P[j - 1]![0]);
+    }
+    expect(WING_PATTERN.secondary).toBeGreaterThan(0.75);
+  });
+
+  it('draws no mark finer than its pixels: whole close to, next to nothing at a pixel, and never a jump between', () => {
+    expect(markShown(8, MARK.tip)).toBe(1);
+    expect(markShown(1, MARK.tip)).toBeLessThan(0.15);
+    expect(markShown(1, MARK.mirror)).toBeLessThan(0.5);
+    expect(featherShown(12)).toBe(1);
+    expect(featherShown(2.5)).toBe(0); // (2.5 pixels: a secondary from the chase camera)
+    for (let px = 0.5; px < 14; px += 0.1) {
+      expect(markShown(px + 0.1, MARK.tip)).toBeGreaterThanOrEqual(markShown(px, MARK.tip));
+      expect(markShown(px + 0.1, MARK.tip) - markShown(px, MARK.tip)).toBeLessThan(0.05);
+      expect(featherShown(px + 0.1)).toBeGreaterThanOrEqual(featherShown(px));
+      expect(featherShown(px + 0.1) - featherShown(px)).toBeLessThan(0.1);
+    }
   });
 
   it('measures each vane from its shaft to its edges, and the eye from its middle to its ring', () => {
