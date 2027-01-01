@@ -17,11 +17,14 @@
   const between = (s, a, b, put) => { const i = s.indexOf(a); const j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error(`no such block: ${a}`); return s.slice(0, i) + put + s.slice(j); };
   const CUTS = {
     // The shore's rock, mud, wrack, rills, stones and wet band.
-    shore: (s) => between(s, 'float rock = steep', '// Gull Britannia: the towns', 'float rock = 0.0, mud = 0.0, wetBand = 0.0, fsWet = 0.0;\n'),
+    shore: (s) => between(s, /float rock = (?:steep|0\.0)/.exec(s)[0], '// Gull Britannia: the towns', `${/float shorePx = [^;]*;/.exec(s)?.[0] ?? ''}float rock = 0.0, mud = 0.0, wetBand = 0.0, fsWet = 0.0;\n`),
     // The towns' paving.
     paving: (s) => s.replace('if (uGroundBox.z > 0.0) {', 'if (false) {'),
     // The tussocks' bump.
     bump: (s) => { const i = s.indexOf('float tussockW'); const j = s.indexOf('if (gNear > 0.0) normal = gTilt', i); return i < 0 || j < 0 ? s : s.slice(0, i) + s.slice(j); },
+    // This sitting's own: the tar's history, and where a lawn ends.
+    tar: (s) => s.replace(/tarC \*= openTar\(gp[^;]*;/, 'lie = vec3(0.0);'),
+    lawnedge: (s) => between(s, 'lawnT.rb = gTile', 'if (gm.r < 1.0)', '').replace('if (gm.r < 1.0) {', 'if (false) {'),
   };
   for (const m of grounds) {
     const was = m.onBeforeCompile;
