@@ -127,17 +127,28 @@ export function buildStation(ring: readonly [number, number][], ground: number, 
     fine.add(g, frame.clone(), hex);
   };
   /**
-   * A valance's teeth hanging under a level line from (x0, z0) to (x1, z1) at height y: pointed boards `pitch` apart
-   * and `drop` deep, in the plane of the run.
+   * A valance's boards hanging under a level line from (x0, z0) to (x1, z1) at height y: each `pitch` wide and some `drop`
+   * deep, in the plane of the run. (oddments, item 20) As bare triangles with as much dark between them they read as a row
+   * of black teeth: now they are boards side by side with a crack between, cut to a point at the foot, each where the
+   * carpenter and sixty winters left it: a little longer or shorter, its point off the middle, and one in forty gone.
    */
-  const teeth = (x0: number, z0: number, x1: number, z1: number, y: number, hex: number, pitch = 0.24, drop = 0.17) => {
+  const teeth = (x0: number, z0: number, x1: number, z1: number, y: number, hex: number, pitch = 0.16, drop = 0.17) => {
     const len = Math.hypot(x1 - x0, z1 - z0);
     const n = Math.max(1, Math.round(len / pitch));
+    const chance = (k: number, j: number) => Math.abs(Math.sin((k + 1) * 12.9898 + x0 * 7.1 + z0 * 3.7 + j * 78.233) * 43758.5453) % 1;
     for (let k = 0; k < n; k++) {
-      const f0 = k / n;
-      const f1 = (k + 1) / n;
-      const fm = (k + 0.5) / n;
-      leaf([x0 + (x1 - x0) * f0, y, z0 + (z1 - z0) * f0], [x0 + (x1 - x0) * fm, y - drop, z0 + (z1 - z0) * fm], [x0 + (x1 - x0) * f1, y, z0 + (z1 - z0) * f1], hex);
+      if (n > 20 && chance(k, 0) < 0.025) continue;
+      const P = (f: number, down: number): [number, number, number] => [x0 + ((x1 - x0) * (k + f)) / n, y - down, z0 + ((z1 - z0) * (k + f)) / n];
+      const foot = drop + 0.018 * (chance(k, 1) - 0.5);
+      const shoulder = foot - 0.075;
+      const tip = P(0.5 + 0.06 * (chance(k, 2) - 0.5), foot);
+      const a = P(0.045, -0.01);
+      const b = P(0.045, shoulder);
+      const c = P(0.955, shoulder);
+      const d = P(0.955, -0.01);
+      leaf(a, b, c, hex);
+      leaf(a, c, d, hex);
+      leaf(b, tip, c, hex);
     }
   };
 

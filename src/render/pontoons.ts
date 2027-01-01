@@ -96,8 +96,11 @@ function corrugatedTex(): THREE.Texture | undefined {
   return canvasTex('pontoon-corrugated', 208, 128, (g) => {
     for (let x = 0; x < 208; x++) {
       const c = 0.5 + 0.5 * Math.cos((x / 8) * Math.PI * 2);
-      const v = Math.round(44 + 30 * c);
-      g.fillStyle = `rgb(${v}, ${v + 3}, ${v + 5})`;
+      // Gull Britannia: (oddments, item 13) iron that was galvanised once and has gone dull, no two sheets alike (0.6 m each);
+      // at 44 to 74 of 255 it was the blackest thing in File 1's first frame.
+      const sheet = [0, 9, -7, 4, 12, -3, 6][Math.floor(x / 64) % 7]! + (x % 64 < 2 ? -26 : 0);
+      const v = Math.round(92 + 34 * c + sheet);
+      g.fillStyle = `rgb(${v + 2}, ${v + 2}, ${v - 1})`;
       g.fillRect(x, 0, 1, 128);
     }
     // Rust: streaks down from the sheets' top edges and the odd sheet worse than its neighbours.

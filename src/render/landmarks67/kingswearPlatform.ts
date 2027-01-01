@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Kit } from '../landmarks';
-import { KIT_FACE, insideRing } from '../landmarks';
+import { KIT_FACE, ROOF_ENDS, ROOF_PLAN, UNDER_ROOF, insideRing } from '../landmarks';
 import { pathPoint, type RailPath, type RailwayFeatures } from '../../sim/env/railway';
-import { CANOPY, SHED } from '../railway';
+import { CANOPY, CANOPY_FORM, SHED, SHED_FORM } from '../railway';
 import { Front, ccw } from './front';
 import type { Placed } from './signs';
 import { STYLE } from './signs';
@@ -127,6 +127,16 @@ export function platformRamp(ends: readonly { a: [number, number]; b: [number, n
   return { pts, foot };
 }
 
+/** Gull Britannia: (oddments, item 18) tells the kit's shader where the shed's and the canopy's roof is: the line is straight to 0.2 m over its 100 m. */
+export function setRoofPlan(frame: { at: (s: number) => { p: { e: number; n: number }; re: number; rn: number; far: number } }, top: number): void {
+  const a = frame.at(SHED.from);
+  const b = frame.at(CANOPY.to);
+  const l = Math.hypot(b.p.e - a.p.e, b.p.n - a.p.n);
+  const [de, dn] = [(b.p.e - a.p.e) / l, (b.p.n - a.p.n) / l];
+  ROOF_PLAN.line.value.set(a.p.e, a.p.n, de, dn);
+  ROOF_PLAN.edge.value.set(frame.at(ROOF_ENDS.shed + 1).far + SHED_FORM.sideOut, b.far + SHED_FORM.sideOut, top + CANOPY_FORM.nearUp - CANOPY_FORM.valance, a.re * dn - a.rn * de > 0 ? 1 : -1);
+}
+
 /**
  * The platform's faces, coping, paving, ramp and numbers. `frame` is ./kingswear.ts kingswearPlatform's; `top` the
  * platform's level (m ODN); `roads` the two roads beside it; `buildings` the outlines that close its other sides.
@@ -147,6 +157,9 @@ export function buildPlatformDetail(
   const two = features.lines.find((l) => (l as { id?: string }).id === 'platform-2');
   const roads = [frame.main, ...(two ? [asPath(two.line)] : [])];
   const edges = platformEdges(ring, roads, buildings);
+  setRoofPlan(frame, top);
+  const was = [kit.surface, thin.surface] as const;
+  kit.surface = thin.surface = KIT_FACE.plain + UNDER_ROOF; // (oddments, item 18) what lies under the roofs, or is looked up as if it did
   for (const x of edges) {
     const F = new Front(x.a, x.b);
     const L = F.length;
@@ -213,9 +226,9 @@ export function buildPlatformDetail(
     }
     const w0 = Math.max(a[0], b[0]);
     const w1 = Math.min(a[1], b[1]);
-    thin.surface = KIT_FACE.paving; // Gull Britannia: (groundeye) its grit and stains (landmarks.ts kitFaces)
+    thin.surface = KIT_FACE.paving + UNDER_ROOF; // Gull Britannia: (groundeye) its grit and stains (landmarks.ts kitFaces)
     flat(thin, [point(s, w0), point(s, w1), point(s + P.course, w1), point(s + P.course, w0)], top + 0.01, C.paving[(k * 7 + (k >> 2) * 3) % 5]!);
-    thin.surface = KIT_FACE.plain;
+    thin.surface = KIT_FACE.plain + UNDER_ROOF;
     flat(thin, [point(s, w0), point(s, w1), point(s + 0.014, w1), point(s + 0.014, w0)], top + 0.013, C.pavingJoint);
     reached = s + P.course;
     if (!run) run = { s, w0, w1 };
@@ -226,6 +239,7 @@ export function buildPlatformDetail(
     if (k % RUN === RUN - 1) endRun(s + P.course);
   }
   endRun(reached);
+  [kit.surface, thin.surface] = was;
   // The ramp at the north end (solid): a wedge from the platform's level to the ground, its sides faced and coped.
   const ramp = platformRamp(
     edges.filter((x) => x.kind === 'end'),

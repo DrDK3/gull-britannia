@@ -40,7 +40,7 @@ const PAPER = 0xf0ead8;
 export function paintOffices(a: Atlas): void {
   a.region('paperO', 1024, 0, 256, 820, panelled({ long: 1, high: TOP - F, dadoAt: 0.94, oak: rgb(0x6b4527), paper: rgb(0x6f7d5e), stripe: rgb(0x5f6f52), panels: 1, grain: 0.45 }));
   a.region('paperA', 1284, 0, 256, 820, panelled({ long: 1, high: TOP - F, dadoAt: 0.94, oak: rgb(0x74806e), paper: rgb(0xe2d8bb), panels: 1, grain: 0.06 }));
-  a.region('parquet', 1544, 0, 500, 500, herringbone(rgb(0x9a6a3e), 5));
+  a.region('parquet', 1544, 0, 500, 500, herringbone(rgb(0x9a6a3e), 5, 32));
   a.region('floorA', 1544, 504, 500, 256, boards(rgb(0x8c6844), 5, 31));
   a.region('ceiling', 1544, 764, 256, 256, plaster(rgb(0xe9e1cb), 81));
   a.region('hide', 1804, 764, 240, 256, leather(rgb(0x6a3222)));

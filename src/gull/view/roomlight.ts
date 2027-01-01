@@ -539,15 +539,18 @@ export class DayRoom {
     shell.patches.forEach((_, i) => this.jobs.push(() => this.lay(i)));
   }
 
-  /** A part that is moved by itself, lit where it stands now (its geometry in the room's own frame). */
-  part(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  /**
+   * A part that is moved by itself, lit where it stands now (its geometry in the room's own frame). (oddments) `own`: the
+   * room's light with other boxes in its way, for a part whose skin is inside the box that stands for it.
+   */
+  part(g: THREE.BufferGeometry, own?: { lamps: RoomLight; sky: RoomLight }): THREE.BufferGeometry {
     plainLight(g, this.sheet.white());
-    this.light(g, 0);
+    this.light(g, 0, own);
     return g;
   }
 
   /** The corners of `g` from `from` on are lit one by one, whatever part of them is a lamp's glass (coloured over 1) apart. */
-  private light(g: THREE.BufferGeometry, from: number): void {
+  private light(g: THREE.BufferGeometry, from: number, by: { lamps: RoomLight; sky: RoomLight } = { lamps: this.lamps, sky: this.sky }): void {
     const n = g.getAttribute('position').count;
     const a = new Float32Array(n * 4);
     for (let i = from; i < n; i++) a.set([0.2, 0.2, 0.2, 0.2], i * 4);
@@ -571,8 +574,8 @@ export class DayRoom {
           const key = `${Math.round(p[k]! * 200)},${Math.round(p[k + 1]! * 200)},${Math.round(p[k + 2]! * 200)},${Math.round(q[k]! * 4)},${Math.round(q[k + 1]! * 4)},${Math.round(q[k + 2]! * 4)}`;
           let v = known.get(key);
           if (!v) {
-            this.lamps.at(p[k]!, p[k + 1]!, p[k + 2]!, q[k]!, q[k + 1]!, q[k + 2]!, l, true);
-            this.sky.at(p[k]!, p[k + 1]!, p[k + 2]!, q[k]!, q[k + 1]!, q[k + 2]!, d, true);
+            by.lamps.at(p[k]!, p[k + 1]!, p[k + 2]!, q[k]!, q[k + 1]!, q[k + 2]!, l, true);
+            by.sky.at(p[k]!, p[k + 1]!, p[k + 2]!, q[k]!, q[k + 1]!, q[k + 2]!, d, true);
             known.set(key, (v = [Math.min(MOST, l[0]), Math.min(MOST, l[1]), Math.min(MOST, l[2]), Math.min(MOST, d[0])]));
           }
           a.set(v, i * 4);

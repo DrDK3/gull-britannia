@@ -17,7 +17,7 @@ import { nearRails, RAIL_TREES_M } from './layout67/kingswearTrack'; // Gull Bri
 import { collegeDetails, collegeGlazing } from './landmarks67/college'; // Gull Britannia: (the lead, O-22)
 import { buildWalkShops } from './landmarks67/butterwalk'; // Gull Britannia: (houses2)
 import { ccw as counterClockwise } from './landmarks67/front'; // Gull Britannia: (houses2)
-import { BUILDINGS_1967, COLLEGE, SLATED_BLOCKS, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
+import { BUILDINGS_1967, COLLEGE, LEADED_GABLES, SLATED_BLOCKS, inKingswear, kingswearParts, onKingswearHill, treelessAt } from './layout67/plan'; // handoff: (layout); Gull Britannia (kingswear4): inKingswear; (kingswear5) kingswearParts
 import { SANDQUAY_BUILDINGS } from './sandquay67/plan'; // Gull Britannia: (terraces) never split
 import { acrossCut, planTerrace, roofAt, type House, type Terrace } from './fabric/terrace'; // Gull Britannia: (terraces) E-25
 import { ROOF_SLOGAN, WALL_ANCHORS } from './dressing/plan'; // Gull Britannia: (terraces) outlines the dressing hangs things on stay whole
@@ -1539,7 +1539,7 @@ export class DartScene {
       if (look) {
         // On a roof sloping up from the parapet ('p'), the parapet stands at the eaves.
         const top = look.shape === 'p' ? b.t - (look.roofDrop ?? 3) : b.t;
-        if (look.parapet === 'battlements' || look.parapet === 'corbelled-battlements') battlements(kit, ccwRing, top, look.walls, look.parapet === 'corbelled-battlements', look.parapetCoping); // Gull Britannia (agent landmarks2): a coping
+        if (look.parapet === 'battlements' || look.parapet === 'corbelled-battlements') battlements(kit, ccwRing, top, look.walls, look.parapet === 'corbelled-battlements', look.parapetCoping, undefined, look.parapetCoping === undefined); // Gull Britannia (agent landmarks2): a coping
         // (A landmark in ranges has its extras once, from the whole building's base, top and outline.)
         if (spec?.extras && !ranged) {
           for (const x of spec.extras(b0.b, b0.t, ccwRing)) buildExtra(kit, x);
@@ -1848,6 +1848,7 @@ export class DartScene {
         } else if (!windows && !look) {
           finish = FINISH.rubble;
         }
+        if (!windows && LEADED_GABLES.has(num)) [colour, finish, flags] = [[0.135, 0.142, 0.15], FINISH.paint, FLAG.gable | FLAG.noBoard]; // Gull Britannia: (oddments) a gable's head in lead
         if (look?.finish) finish = FINISH[look.finish]; // Gull Britannia: (fronts)
         if (spec?.masonry) finish = FINISH.masonry; // Gull Britannia: (groundeye) St Saviour's stone
         if (spec?.stone || church || chapel) flags |= FLAG.noBoard; // Gull Britannia: (churches) no eaves board on a stone church
