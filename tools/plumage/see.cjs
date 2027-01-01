@@ -1,3 +1,4 @@
+/* global g */
 // The player's gull at play size (agent plumage, O-118): poses held still in the page, the picture the chase camera's own, and she
 // measured against what is behind her; the build's own look and, with NEW=1, the working tree's in the same instant (look.ts);
 // NEW='{"a":{},"b":{"mantle":8162200,"swap":[["words","others"]]}}' several trials of it.

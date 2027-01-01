@@ -76,7 +76,7 @@ export const WING_PATTERN = {
 } as const;
 
 /** A white mark by itself: whole at `whole` pixels long, at `gone` and under only `least` of it left. */
-export const MARK = { gone: 1.5, whole: 6, tip: 0.1, mirror: 0.45, edge: 0.55 } as const;
+export const MARK = { gone: 1.5, whole: 6, tip: 0.1, mirror: 0.3, edge: 0.55 } as const;
 /** A feather's own shade, edge and shaft: whole while it is this many pixels wide, gone at this many. */
 export const FEATHER_PX = { whole: 6, gone: 2.6 } as const;
 const step01 = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

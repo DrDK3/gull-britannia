@@ -65,6 +65,18 @@ describe("the player's gull close to", () => {
     expect(WING_PATTERN.secondary).toBeGreaterThan(0.75);
   });
 
+  it('has a back as grey as a herring gull\'s, a clear step from her white and her black, and cooler than either', () => {
+    const c = (hex: number) => new THREE.Color().setHex(hex, THREE.SRGBColorSpace);
+    const L = (hex: number) => { const q = c(hex); return 116 * Math.cbrt(0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b) - 16; };
+    expect(L(PAL.mantleHers)).toBeGreaterThan(50);
+    expect(L(PAL.mantleHers)).toBeLessThan(60);
+    expect(L(PAL.gullWhite) - L(PAL.mantleHers)).toBeGreaterThan(35);
+    expect(L(PAL.mantleHers) - L(PAL.primary)).toBeGreaterThan(40);
+    const grey = c(PAL.mantleHers);
+    expect(grey.b / grey.r).toBeGreaterThan(1.2);
+    expect(grey.b / grey.r).toBeLessThan(1.7);
+  });
+
   it('draws no mark finer than its pixels: whole close to, next to nothing at a pixel, and never a jump between', () => {
     expect(markShown(8, MARK.tip)).toBe(1);
     expect(markShown(1, MARK.tip)).toBeLessThan(0.15);
