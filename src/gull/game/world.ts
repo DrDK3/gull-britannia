@@ -726,6 +726,15 @@ export class World {
     if (i >= 0) this.rooms.splice(i, 1);
   }
 
+  /**
+   * (B-44) Take away every room but the scenery's own: a file's rooms go with the file. File 4's were left behind, so on
+   * a second go in one visit `roomAt` found the first go's room, the mission did not know it for its own, and the gull
+   * was not aboard inside the boat.
+   */
+  keepRooms(keep: readonly Room[]): void {
+    this.rooms.splice(0, this.rooms.length, ...keep);
+  }
+
   /** The room (e, n, h) is in, if any: the first that holds it, `margin` metres of slack above and below. */
   roomAt(e: number, n: number, h: number, margin = 0.3): Room | undefined {
     for (const r of this.rooms) if (inRoom(r, e, n, h, margin)) return r;

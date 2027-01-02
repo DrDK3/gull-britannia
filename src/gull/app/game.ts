@@ -52,7 +52,7 @@ import { ScoreWatch, wirelessAt } from './sound/scoreWatch';
 import { AllyState } from '../game/parade';
 import { KNOT } from '../game/flight/wind';
 import { gustPatches, readWind, type GustPatch, type WeatherId } from '../game/weather';
-import { World, insideSolid2d, type Solid, type V3 } from '../game/world';
+import { World, insideSolid2d, type Room, type Solid, type V3 } from '../game/world';
 import { PLAY_BOUNDS } from '../game/playArea';
 import { tideReaches } from '../game/tideMask';
 import { coverToInt16, dropToInt16, gridToInt16, loadCollision } from '../view/collisionData';
@@ -978,7 +978,7 @@ export class GullGame {
     addSceneryLists(this.world, this.scenery);
     // (passages) the Old Battery's rooms: still air, a hop, the camera kept inside (src/gull/game/passages.ts), once the
     // bake has hollowed it (its over-air parts are the list `passages`).
-    if (this.scenery.some((l) => l.kind === 'passages')) for (const r of passageRooms()) this.world.addRoom(r);
+    if (this.scenery.some((l) => l.kind === 'passages')) for (const r of passageRooms()) this.sceneryRooms.push(this.world.addRoom(r));
     this.addMovers(dart);
     view.setWeather(this.sceneWeather());
     this.publish({ progress: 'Painting the town…', loaded: 0.7 });
@@ -1160,6 +1160,9 @@ export class GullGame {
     void this.warmMission();
   }
 
+  /** (B-44) The rooms that are the scenery's own (the Old Battery's), kept when a file's rooms are taken away. */
+  private readonly sceneryRooms: Room[] = [];
+
   /** Build an operation's world: its day, its mission and what the mission draws. It is not started. */
   private buildMission(id: string, weather?: WeatherId, sitting: Sitting = 1, from?: Stage9): void {
     const world = this.world;
@@ -1167,6 +1170,7 @@ export class GullGame {
     if (!world || !view) return;
     this.endMission();
     world.solids.splice(0, world.solids.length);
+    world.keepRooms(this.sceneryRooms); // (B-44) the last file's rooms go with it
     world.dropBox(); // handoff: (File 9) its own water off the Range goes with it
     const w = id === 'free' ? weather : undefined;
     this.applyConditions(conditionsFor(id, w), false);
