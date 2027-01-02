@@ -110,6 +110,8 @@ export interface GuardHost {
   readonly running: boolean;
   lineOfSight(a: V3, b: V3): boolean;
   noteworthiness(g: Guard, dist: number): number;
+  /** (hatchway, B-43) He would not notice the gull where it is even with a whistle in his ears (File 4's pipes). */
+  unnoticed?(g: Guard): boolean;
   onGuardAlert(g: Guard): void;
   onGuardState(g: Guard, prev: GuardStateId, now: GuardStateId): void;
   onTheftDiscovered(g: Guard): void;
@@ -716,7 +718,7 @@ export class Guard {
     this.seesGull = senses;
     if (!senses) return;
     let note = this.host.noteworthiness(this, d);
-    if (this.alarmTimer > 0 && d < 18 && !this.civilian) note = Math.max(note, 0.45);
+    if (this.alarmTimer > 0 && d < 18 && !this.civilian && !this.host.unnoticed?.(this)) note = Math.max(note, 0.45);
     if (note <= 0) return;
     this.noticing = true;
     this.lastSeen = { ...g.pos };

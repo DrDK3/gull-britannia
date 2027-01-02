@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Coach } from '../../src/gull/game/coach';
-import { NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
+import { Mode, NO_CONTROLS, RADIUS } from '../../src/gull/game/gull';
 import { ItemState } from '../../src/gull/game/items';
 import { M3_WATER, Mission3 } from '../../src/gull/game/m3';
 import { HEARD, IN_GO, M4_WATER, Mission4, OUT_GO, OUT_WAIT_A } from '../../src/gull/game/m4';
@@ -17,6 +17,7 @@ import { DECK, FLOOR, SPOT } from '../../src/gull/game/m4boat';
 import { M3_STORY, M4_STORY } from '../../src/gull/game/story';
 import { v3 } from '../../src/gull/game/world';
 import { realTown } from './realtown';
+import { Stranger } from './stranger';
 
 const DT = 1 / 60;
 
@@ -267,6 +268,61 @@ describe('File 4: the plan after Golubev is tagged (middles: he does not leave h
       // One wingbeat is a question to him and no rung.
       expect(m.alert.level).toBe(0);
     }
+  });
+
+  // (hatchway, B-43) The build machine's player by thumb, which came down in the hatch without watching it first.
+  it('(B-43) in by the hatch under Borovsky’s eye, a second’s pause, then as the screen says: one incident, and the wheel is got out', () => {
+    for (const at of [6, 12, 14]) {
+      const m = new Mission4(realTown(M4_WATER), 1967).init();
+      const s = new Stranger(m);
+      m.start();
+      while (m.elapsed < at) s.step();
+      // Gliding in from the west, looking at the hatch's mouth with {land} held, and a second on the ramp to read.
+      const mouth = m.inside(SPOT.hatch, DECK + 0.2);
+      const g = m.gull;
+      g.spawn(v3(mouth.e - 14, mouth.n, mouth.h + 3), Math.PI / 2);
+      g.perch = undefined;
+      g.launched = true;
+      g.mode = Mode.Air;
+      g.airSpeed = 11;
+      g.flyDir = v3(1, 0, -0.1);
+      for (let i = 0; i < 300 && m.gull.mode !== Mode.Ground; i++) {
+        const eye = g.eye();
+        g.look(Math.atan2(mouth.e - eye.e, mouth.n - eye.n) - g.yaw, Math.atan2(mouth.h - eye.h, Math.hypot(mouth.e - eye.e, mouth.n - eye.n)) - g.pitch);
+        s.step({ land: true });
+      }
+      expect(m.aboard(), `at ${at} s`).toBe(true);
+      for (let i = 0; i < 60; i++) s.step();
+      expect(m.stats.spotted, `at ${at} s: he saw it`).toBeGreaterThan(0);
+      // On the pipes, where it was sent, no man below sees it for his whistle; out with the wheel, as told.
+      while (m.running && m.elapsed < 200 && m.objectiveState('deliver') !== 'done') s.think();
+      expect(m.objectiveState('deliver'), `at ${at} s: ${m.outcome}, ${JSON.stringify(m.alert.log)}`).toBe('done');
+      expect(m.alert.incidents, `at ${at} s: ${JSON.stringify(m.alert.log)}`).toBe(1);
+    }
+  }, 120_000);
+
+  it('(B-43) a whistle does not make the men below look up at the pipes; on the plates, or with the boat searched, they see the gull as before', () => {
+    const noticed = (place: 'pipes' | 'plates', searched: boolean) => {
+      const m = new Mission4(realTown(M4_WATER), 7).init();
+      m.start();
+      m.skipTutorial();
+      for (let i = 0; i < 30; i++) m.step(DT, NO_CONTROLS);
+      if (searched) m.alert.raise('script', 60, m.elapsed);
+      if (searched) m.alert.raise('script', 60, m.elapsed + 10);
+      const a = 7;
+      const on = place === 'pipes' ? m.inside({ a, c: -0.9 }, FLOOR + 1.9 + RADIUS + 0.02) : m.inside({ a, c: 0 }, FLOOR + RADIUS + 0.02);
+      m.gull.spawn(on, 0, 0);
+      for (const c of m.watch.crew) c.hearNoise(v3(on.e, on.n, on.h), 'whistle');
+      let seen = 0;
+      for (let i = 0; i < 4 * 60; i++) {
+        m.step(DT, NO_CONTROLS);
+        if (m.watch.crew.some((c) => c.noticing)) seen++;
+      }
+      return seen;
+    };
+    expect(noticed('pipes', false)).toBe(0);
+    expect(noticed('pipes', true)).toBeGreaterThan(30);
+    expect(noticed('plates', false)).toBeGreaterThan(30);
   });
 
   it('the wheel comes off its spindle with a click he hears at his set: a question; with him aft, nothing', () => {
