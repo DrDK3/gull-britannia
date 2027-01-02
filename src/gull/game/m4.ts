@@ -632,8 +632,7 @@ export class Mission4 extends Mission {
     if (this.inBucket) return 0;
     if (this.isCrew(g) && !this.watch.onDeck.has(g)) {
       if (!this.aboard()) return 0;
-      const roused = g.state === GuardState.Alert || g.state === GuardState.Search;
-      if (this.overhead() && this.alert.level < 2 && !roused) return 0;
+      if (this.unnoticed(g)) return 0;
       if (g === this.watch.golubev && this.watch.golubevListening() && d > EYES_SHUT) return 0;
       // The captain at his periscope has his eyes to it.
       if (g === this.watch.chaikin && this.watch.atPeriscope()) return 0;
@@ -645,6 +644,17 @@ export class Mission4 extends Mission {
       return this.beak ? 1.4 : 0.75;
     }
     return super.noteworthiness(g, d);
+  }
+
+  /**
+   * Overhead, nobody below looks (submariners look down, for their shins), unless he is after the gull already or the
+   * boat is being searched. (hatchway, B-43) Nor for a whistle: Borovsky's, for a gull seen once at the hatch, reached
+   * every man aboard, and for twenty seconds each saw it on the pipes the screen had sent it to ("Nobody below looks
+   * up"): one mistake became four rungs and the file, with the gull doing as it was told.
+   */
+  unnoticed(g: Guard): boolean {
+    if (!this.isCrew(g) || this.watch.onDeck.has(g) || !this.aboard()) return false;
+    return this.overhead() && this.alert.level < 2 && g.state !== GuardState.Alert && g.state !== GuardState.Search;
   }
 
   /** How the gull looks to a man, for the HUD: to the crew, by the rules above (overhead it is nothing; below, a lot). */

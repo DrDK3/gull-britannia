@@ -78,6 +78,11 @@ async function thumbs(context, page) {
       const g = window.__gull.game;
       cancelAnimationFrame(g.raf);
       g.frozen = true;
+      // (hatchway, B-43) The thumbs are where the page knows them to be before its clock moves. A browser gives a page
+      // a finger's slide with its next frame and not before (a tap it gives at once), and the protocol says "sent" long
+      // before that: on a quick machine every turn of the stick came a step late, and on one still drawing the file's
+      // first frames none came for seconds, so the gull flew straight on, over the marker and down the open hatch.
+      if (n) await new Promise((r) => requestAnimationFrame(() => r()));
       for (let i = 0; i < n && g.state.gate === 'flying' && g.mission.running; i++) {
         g.step(1 / 60);
         if (i % 6 === 5 && i < n - 1) g.publishHud(g.mission);
