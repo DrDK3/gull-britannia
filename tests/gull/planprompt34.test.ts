@@ -286,7 +286,7 @@ describe('File 4: the plan after Golubev is tagged (middles: he does not leave h
       g.mode = Mode.Air;
       g.airSpeed = 11;
       g.flyDir = v3(1, 0, -0.1);
-      for (let i = 0; i < 300 && g.mode !== Mode.Ground; i++) {
+      for (let i = 0; i < 300 && m.gull.mode !== Mode.Ground; i++) {
         const eye = g.eye();
         g.look(Math.atan2(mouth.e - eye.e, mouth.n - eye.n) - g.yaw, Math.atan2(mouth.h - eye.h, Math.hypot(mouth.e - eye.e, mouth.n - eye.n)) - g.pitch);
         s.step({ land: true });
