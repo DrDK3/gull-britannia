@@ -7,10 +7,10 @@ itch.io embeds it: a 960×600 frame on another origin, with `allowfullscreen` (b
 
 | | In the frame |
 | --- | --- |
-| Loading to the title screen | Works. The frame is wide enough, so the phone page is not shown. Every path in the build is relative, so it runs from itch.io's sub-folder as it does from GitHub Pages. |
+| Loading to the title screen | Works. The frame is wide enough, so the phone page is not shown. Every path in the build is relative, so it runs from itch.io's sub-folder as it does from the main site (gull-britannia.pages.dev). |
 | "Click to fly" (mouse capture, pointer lock) | Works: the click inside the frame captures the mouse; Esc releases it. |
 | Full screen | Works when the frame allows it (itch.io's "Fullscreen button" option adds `allowfullscreen`). Without it the button does nothing and nothing breaks. |
-| Saving progress, settings and Form 7G | Works, in the browser's storage for that site. Progress on itch.io is separate from progress on GitHub Pages: a player starting there starts at File 1. |
+| Saving progress, settings and Form 7G | Works, in the browser's storage for that site. Progress on itch.io is separate from progress on the main site (gull-britannia.pages.dev): a player starting there starts at File 1. |
 | Keyboard | Works once the frame has been clicked (the first click on the title screen does it). |
 | Phones | itch.io's own mobile view shows the same landing page. Thumbs can fly File 1 and free flight only, so mark the game as not for mobile. |
 
@@ -29,7 +29,7 @@ itch.io embeds it: a 960×600 frame on another origin, with `allowfullscreen` (b
 6. Cover image 630 × 500: cut it from `docs/screenshots/launch/og_base.jpg` (the
    link preview without its title), the sentry and the gull in it. Screenshots: the eight in `press/`
    (`shots/`), 960 × 540.
-7. Link back to the home page, https://drdk3.github.io/gull-britannia/, and to the source code.
+7. Link back to the home page, https://gull-britannia.pages.dev/, and to the source code.
 
 ## Short text for the page
 
@@ -44,4 +44,4 @@ itch.io embeds it: a 960×600 frame on another origin, with `allowfullscreen` (b
 ## Counting
 
 If the owner switches counting on (`VITE_GOATCOUNTER_CODE`), plays on itch.io are counted too: the page path is the
-itch.io frame's, so they can be told apart from GitHub Pages in GoatCounter.
+itch.io frame's, so they can be told apart from the main site (gull-britannia.pages.dev) in GoatCounter.

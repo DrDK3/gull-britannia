@@ -13,7 +13,7 @@ A free, single-player seagull stealth comedy that plays in the browser. You are 
 
 ## Play
 
-**https://drdk3.github.io/gull-britannia/** (press kit: [`press/`](https://drdk3.github.io/gull-britannia/press/))
+**https://gull-britannia.pages.dev/** (press kit: [`press/`](https://gull-britannia.pages.dev/press/))
 
 A computer with a browser that has WebGL 2 (current Chrome, Edge, Firefox or Safari). A mouse and keyboard is best; keyboard alone, a trackpad and a controller all work. The first visit downloads about 4 MB and lays the town out in a few seconds. On a telephone or tablet held on its side every file can be flown with two thumbs: the left steers, the right has the buttons. A phone, or a window narrower than 560 px, is shown a landing page first (the premise, pictures, "send yourself the link", and "Try anyway"); nothing of the town is fetched until the player chooses to.
 
@@ -90,7 +90,7 @@ npm run preview    # serve dist/
 | --- | --- |
 | `VITE_GOATCOUNTER_CODE` | Cookieless counting with GoatCounter: page views and a few events (file started, first take-off, file finished with outcome, approach, grade and time, abandoned, settings opened, share copied, card saved, mobile landing, Try anyway, WebGL failed). Empty: nothing is loaded or sent. |
 | `VITE_FEEDBACK_URL` | A "Send feedback" link on the title, the pause menu and the review. Empty: not shown. |
-| `VITE_SITE_URL` | The address in shared results, cards and the phone page (default: the GitHub Pages address). |
+| `VITE_SITE_URL` | The address in shared results, cards and the phone page (default: the Cloudflare Pages address). |
 
 ## Testing
 
@@ -121,7 +121,7 @@ npm run e2e -- --only launch    # one suite
 | `padmenus` | The whole of File 1's screens with a fake controller alone: title, briefing, settings, remapping, the end-of-file sheets; no key or mouse event is sent |
 | `launch` | The phone landing page at 390×844 (nothing under `geo/` before "Try anyway"); Copy result and Save card (PNG size and words); nothing leaves the page with counting off; the press page; the game inside an iframe |
 
-CI (`.github/workflows/ci.yml`) runs the type check, lint, unit tests and build on every push, then each browser suite as its own job, and deploys `main` to GitHub Pages. The suites use headless Chromium with software WebGL (`CHROMIUM_PATH`, or `/opt/pw-browsers/chromium`).
+CI (`.github/workflows/ci.yml`) runs the type check, lint, unit tests and build on every push, then each browser suite as its own job. Once they all pass on `main`, it still publishes `main` to GitHub Pages (the old address, kept up for now). Cloudflare Pages separately builds and publishes every push to `main` at https://gull-britannia.pages.dev/, which is now the main address; it does not wait for CI. The suites use headless Chromium with software WebGL (`CHROMIUM_PATH`, or `/opt/pw-browsers/chromium`).
 
 ### The collision bake
 

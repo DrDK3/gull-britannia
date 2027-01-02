@@ -14,7 +14,7 @@
  */
 const env = import.meta.env as Record<string, string | undefined>;
 
-export const SITE_URL: string = env.VITE_SITE_URL || 'https://drdk3.github.io/gull-britannia/';
+export const SITE_URL: string = env.VITE_SITE_URL || 'https://gull-britannia.pages.dev/';
 
 export const GOATCOUNTER_CODE: string = env.VITE_GOATCOUNTER_CODE || '';
 
